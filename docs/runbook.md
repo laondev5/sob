@@ -416,7 +416,9 @@ pnpm db:cohort --check
 `--check` validates and prints the table without writing. **Fill the four dates yourself** — the script
 refuses to guess, because `REG_OPEN`/`REG_CLOSE` are rendered on `/apply` as the deadline applicants are
 held to, and `COHORT_STARTS`/`ENDS` drive the timetable and the nine-month promise. Bare `YYYY-MM-DD` is
-read as Lagos midnight, and the table prints Lagos dates, so what you see is what the portal shows.
+read as Lagos midnight, and the table prints Lagos dates, so what you see is what the portal shows. Which
+means `REG_CLOSE=2027-01-15` closes applications at the *start* of the 15th: the script says so, and
+`REG_CLOSE=2027-01-15T23:59:59+01:00` is how you mean the whole day.
 
 It lands as `status: "draft"`, which keeps `registrationState()` answering `not_started` — the apply
 form stays shut. `COHORT_STATUS=open` is refused unless you repeat it as `COHORT_CONFIRM=open`, because

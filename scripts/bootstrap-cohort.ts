@@ -15,7 +15,8 @@ loadEnv();
  *
  * Every value that reaches the public is required rather than guessed. The script
  * refuses to invent a date, because a wrong `regCloseAt` is a deadline printed on
- * the apply form and quoted to applicants.
+ * the apply form and quoted to applicants. `YYYY-MM-DD` with no clock is that day
+ * at 00:00 in Lagos, which is how the portal renders it.
  *
  *   COHORT_YEAR=2027 COHORT_STARTS=2027-02-01 COHORT_ENDS=2027-10-31 \
  *   REG_OPEN=2026-12-08 REG_CLOSE=2027-01-15 BOOTSTRAP_ACTOR=you@example.org \
@@ -90,6 +91,8 @@ const name = process.env.COHORT_NAME?.trim() || `Cohort C${year}`;
 const idFormat = process.env.COHORT_ID_FORMAT?.trim() || `SOB/C{year}/{seq:3}`;
 if (!idFormat.includes("{seq")) fail("COHORT_ID_FORMAT must contain {seq} or registration ids will collide.");
 
+/** A date with no clock lands at 00:00, which closes applications a day early in a human's eyes. */
+const REG_CLOSE_BARE = /^\d{4}-\d{2}-\d{2}$/.test(process.env.REG_CLOSE?.trim() ?? "");
 const months = (endsAt.getTime() - startsAt.getTime()) / (1000 * 60 * 60 * 24 * 30.44);
 const warnings: string[] = [];
 if (months < 8 || months > 10) warnings.push(`the programme spans ${months.toFixed(1)} months; the requirement is nine.`);
@@ -146,6 +149,9 @@ async function main() {
   });
   for (const warning of warnings) console.log(`⚠ ${warning}`);
   if (status === "draft") console.log("○ status=draft → /apply stays closed and answers \"not_started\" until you change it.");
+  if (REG_CLOSE_BARE) {
+    console.log(`○ REG_CLOSE was a bare date, so applications close at 00:00 in Lagos on ${lagosDay(regCloseAt)} — the *start* of that day. Pass REG_CLOSE=${lagosDay(regCloseAt)}T23:59:59+01:00 to mean the end of it.`);
+  }
 
   if (CHECK) {
     console.log("\n✓ everything validated. Re-run without --check to write it.\n");
