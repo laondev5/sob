@@ -292,7 +292,9 @@ Specialist briefs live in `.qoder/agents/`:
       `deploy` was correctly skipped. `scripts/deploy-vps.sh` (`pnpm deploy`) runs the same recipe from
       the laptop — typecheck and tests first, `git archive HEAD` as the transport, the same
       `--build-arg`s including `NEXT_PUBLIC_GIT_SHA`, then the same health-gated `deploy.sh`. It refuses
-      a dirty tree and a nearly-full disk. The workflow stays in the repo for the day a runner exists.
+      a dirty tree and a nearly-full disk. Ran for real on 7 Dec 2026: `fd4f930` built on the box, health
+      gate passed, `/api/health` now reports the commit it is running. The workflow stays in the repo for
+      the day a runner exists.
 - [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
       ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
       `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as

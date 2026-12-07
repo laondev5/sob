@@ -648,11 +648,12 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
 - **No screen creates or edits a cohort.** `pnpm db:cohort` is the workaround, not the feature. Until
   `/admin` grows the form, a cohort's dates are effectively permanent, and the wording on
   `/admin/settings` points at a screen that does not exist.
-- **The first push-to-deploy has not run yet.** The secret is pasted and the gate was proved by hand,
-  but no push has gone through the pipeline end to end — §4. `/api/health` reports `version: "dev"`
-  while that is true, because the image on the box was built by hand without `NEXT_PUBLIC_GIT_SHA`;
-  the first CI deploy is what turns that field into the commit it built, so the endpoint is itself the
-  proof the pipeline ran.
+- **No deploy has come through GitHub Actions.** The secret is pasted and the gate was proved by hand,
+  but the account is locked for billing and no card is being added, so run #1 never started — §4. The
+  first real deploy happened on 7 Dec 2026 via `pnpm deploy` instead, and `/api/health` proves it:
+  `{"ok":true,"db":"up","version":"fd4f930"}`. That field is the commit the image was built from, so it
+  is the check that the running site matches `main`; if it ever reads `dev` again, somebody built without
+  `--build-arg NEXT_PUBLIC_GIT_SHA`.
 - Cloudflare Worker cron — §8. Until then no reminder or notification email is sent.
 - Resend DKIM/SPF records are published (§3 step 2) and should verify, but **no email has actually
   been sent** since. Until one is, treat delivery as unproven; the app still falls back to the Resend
@@ -669,22 +670,25 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
   `/api/auth/google/callback` to `/api/google/callback` and verified: Google now returns the account
   chooser for the production URI and still returns `redirect_uri_mismatch` for the old path, which is the
   control that proves the test means something.
-  What is left is a deploy, and it is not only the credentials. While testing this, the running container
-  was found to build redirects from `request.url`, which in production is
-  `http://0.0.0.0:3000` — Docker sets `HOSTNAME=0.0.0.0`, and Next uses its own bind address rather than
-  the `Host` header, so the final hop of the OAuth dance would have landed a facilitator on a host that
-  does not answer. Fixed by building from `appOrigin()` (`src/lib/google/config.ts`), covered in
-  `config.test.ts`. So recreate via §4/§5 rather than restarting, and check it took:
+  A deploy then proved a second defect, in the app rather than in Google: the container built its
+  redirects from `request.url`, which in production is `http://0.0.0.0:3000` — Docker sets
+  `HOSTNAME=0.0.0.0` and Next uses its own bind address instead of the `Host` header nginx sends, so the
+  last hop of the OAuth dance would have landed a facilitator on a host that does not answer. Fixed by
+  building from `appOrigin()` (`src/lib/google/config.ts`), covered in `config.test.ts`, and confirmed
+  after deploying `fd4f930`:
 
-  ```bash
-  curl -s --noproxy '*' -o /dev/null -w '%{redirect_url}\n' \
-    https://schoolofbiodiversity.pigds.org/api/google/connect
-  # want: https://schoolofbiodiversity.pigds.org/sign-in?next=/admin/timetable
-  # if it says 0.0.0.0:3000 the new code is not what is running
-  ```
+```bash
+curl -s --noproxy '*' -o /dev/null -w '%{redirect_url}\n' \
+  https://schoolofbiodiversity.pigds.org/api/google/connect
+# https://schoolofbiodiversity.pigds.org/sign-in?next=/admin/timetable  ← what it answers now
+# 0.0.0.0:3000 would mean an older build is still serving
+```
 
-  Then, in a browser as a staff member whose Gmail is listed under *Test users* on the consent screen:
-  **Connect Google** → pick the account → expect `/admin/timetable?google=connected`.
+  The production `GOOGLE_TOKEN_KEY` was regenerated while `google_connections` was still `0`, so nothing
+  was orphaned; from the first successful connect onward the key is load-bearing, and rotation means
+  everyone reconnects rather than a rollback recovering a bundle.
+  What remains is one browser click, which only you can do: add the teacher's Gmail under *Test users*
+  on the consent screen, then **Connect Google** from `/admin/timetable` and expect `?google=connected`.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if
   anyone flips it by accident.
