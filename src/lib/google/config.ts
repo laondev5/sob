@@ -36,6 +36,25 @@ export type GoogleConfig = {
 };
 
 /**
+ * The origin this deployment is *called by*, which is not the origin it is bound to.
+ *
+ * Inside the production container Docker sets `HOSTNAME=0.0.0.0`, and Next builds
+ * `request.url` from its own bind address rather than from the `Host` header — proved
+ * on the box by curling `127.0.0.1:3000` with a correct `Host:` and still getting
+ * `http://0.0.0.0:3000/...` back. So a redirect made from `request.url` sends a
+ * browser to an address that does not exist. Every outbound URL in this flow is
+ * therefore built from here, and that here is the same base the redirect URI Google
+ * is given — if the two disagreed, the exchange would fail on its way home.
+ */
+export function appOrigin(): string {
+  const base =
+    process.env.BETTER_AUTH_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    "http://localhost:3000";
+  return base.replace(/\/$/, "");
+}
+
+/**
  * The address Google is told about in the Cloud Console must match this exactly,
  * including the port in development, or the exchange fails with `redirect_uri_mismatch`.
  * `GOOGLE_REDIRECT_URI` overrides the derived value for a deployment behind a
@@ -44,11 +63,7 @@ export type GoogleConfig = {
 export function redirectUri(): string {
   const explicit = process.env.GOOGLE_REDIRECT_URI?.trim();
   if (explicit) return explicit;
-  const base =
-    process.env.BETTER_AUTH_URL?.trim() ||
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    "http://localhost:3000";
-  return `${base.replace(/\/$/, "")}/api/google/callback`;
+  return `${appOrigin()}/api/google/callback`;
 }
 
 export function googleConfig(): GoogleConfig | null {

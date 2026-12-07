@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { authorizeUrl } from "@/lib/google/oauth";
 import { createState } from "@/lib/google/state";
-import { googleReady } from "@/lib/google/config";
+import { appOrigin, googleReady } from "@/lib/google/config";
 import { getSession } from "@/lib/session";
 import { isStaff, roleOf } from "@/lib/session";
 
@@ -23,14 +23,14 @@ const RETURN_TARGETS = ["/admin/timetable", "/admin/settings"] as const;
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session) {
-    return NextResponse.redirect(new URL("/sign-in?next=/admin/timetable", request.url));
+    return NextResponse.redirect(new URL("/sign-in?next=/admin/timetable", appOrigin()));
   }
   if (!isStaff(roleOf(session))) {
-    return NextResponse.redirect(new URL("/portal?google=not_staff", request.url));
+    return NextResponse.redirect(new URL("/portal?google=not_staff", appOrigin()));
   }
   if (!googleReady()) {
     return NextResponse.redirect(
-      new URL("/admin/timetable?google=not_configured", request.url),
+      new URL("/admin/timetable?google=not_configured", appOrigin()),
     );
   }
 
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   const { state, nonce } = createState({ userId: session.user.id, returnTo });
   const target = authorizeUrl({ state, nonce });
   if (!target) {
-    return NextResponse.redirect(new URL("/admin/timetable?google=not_configured", request.url));
+    return NextResponse.redirect(new URL("/admin/timetable?google=not_configured", appOrigin()));
   }
 
   // A second, independent guard on top of the signed state: the callback checks

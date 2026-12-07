@@ -650,17 +650,30 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
   predates the code that reads it, so the landing-page assistant answers "not configured on this
   deployment yet" until the next deploy (§5 recreate, after §4). The chat panel has never been opened
   in a browser.
-- **Google Meet is configured but not live.** `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` were appended
+- **Google Meet is configured but not yet live.** `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` were appended
   to `/opt/sob/secrets/app.env` on 7 Dec 2026 (backup: `app.env.bak-pre-google`), and the flow was proved
   as far as Google allows: `/api/google/connect` 302s to `accounts.google.com` with
-  `redirect_uri=…/api/google/callback`, the nonce cookie is set for 10 minutes, and an unsigned
-  `state` is refused before any token exchange. Two things stand between that and a working Meet link:
-  the OAuth client's *Authorized redirect URIs* in Cloud Console are all saved as
-  `/api/auth/google/callback`, which is not a route this app has — see the list in
-  [the integration standard](integrations-google-meet.md) §6 — and the container has not been recreated,
-  so it is still running with no `GOOGLE_CLIENT_ID` in its environment and the Connect button correctly
-  says "not configured". Fix the Console first; recreating the container before that only turns an
-  honest "not configured" into a Google error page.
+  `redirect_uri=…/api/google/callback`, the nonce cookie is set for 10 minutes, and an unsigned `state`
+  is refused before any token exchange. The Cloud Console redirect URIs were then corrected from
+  `/api/auth/google/callback` to `/api/google/callback` and verified: Google now returns the account
+  chooser for the production URI and still returns `redirect_uri_mismatch` for the old path, which is the
+  control that proves the test means something.
+  What is left is a deploy, and it is not only the credentials. While testing this, the running container
+  was found to build redirects from `request.url`, which in production is
+  `http://0.0.0.0:3000` — Docker sets `HOSTNAME=0.0.0.0`, and Next uses its own bind address rather than
+  the `Host` header, so the final hop of the OAuth dance would have landed a facilitator on a host that
+  does not answer. Fixed by building from `appOrigin()` (`src/lib/google/config.ts`), covered in
+  `config.test.ts`. So recreate via §4/§5 rather than restarting, and check it took:
+
+  ```bash
+  curl -s --noproxy '*' -o /dev/null -w '%{redirect_url}\n' \
+    https://schoolofbiodiversity.pigds.org/api/google/connect
+  # want: https://schoolofbiodiversity.pigds.org/sign-in?next=/admin/timetable
+  # if it says 0.0.0.0:3000 the new code is not what is running
+  ```
+
+  Then, in a browser as a staff member whose Gmail is listed under *Test users* on the consent screen:
+  **Connect Google** → pick the account → expect `/admin/timetable?google=connected`.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if
   anyone flips it by accident.

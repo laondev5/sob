@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { audit } from "@/lib/audit";
-import { googleReady } from "@/lib/google/config";
+import { appOrigin, googleReady } from "@/lib/google/config";
 import { safeEqual } from "@/lib/google/crypto";
 import { exchangeCode, identityFromIdToken } from "@/lib/google/oauth";
 import { readState } from "@/lib/google/state";
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 
   const state = readState(url.searchParams.get("state"));
   const back = (code: string) =>
-    NextResponse.redirect(new URL(`${state?.returnTo ?? "/admin/timetable"}?google=${code}`, request.url));
+    NextResponse.redirect(new URL(`${state?.returnTo ?? "/admin/timetable"}?google=${code}`, appOrigin()));
 
   if (!googleReady()) return back("not_configured");
   if (url.searchParams.get("error")) {
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
       },
       redact: true,
     });
-    return NextResponse.redirect(new URL(`${state.returnTo}?google=connected`, request.url));
+    return NextResponse.redirect(new URL(`${state.returnTo}?google=connected`, appOrigin()));
   } catch (error) {
     console.error("[google] could not store the connection", error);
     return back("storage");

@@ -60,6 +60,12 @@ Do not swap a layer without recording the decision in `docs/standards/adr/` and 
   `notifications` document with a unique `{ userId, dedupeKey }`; the same document produces the
   in-app entry and queues an email via the outbox. Never email inline. See
   [docs/standards/notifications.md](docs/standards/notifications.md).
+- **Absolute URLs come from `appOrigin()`, never `request.url`.** In production the container binds
+  `0.0.0.0:3000` and Docker sets `HOSTNAME=0.0.0.0`, and Next builds `request.url` from that rather than
+  from the `Host` header — a redirect made from the request sends the browser to an unreachable host.
+  Proved on the box: `curl -H 'Host: <real>' 127.0.0.1:3000/api/google/connect` answered
+  `http://0.0.0.0:3000/sign-in?…`. Read the *query* from `request.url`; build the *location* from the
+  env-derived origin, which is also the only origin that can match what Google was told.
 - **Emails** are sent through the `email/send.ts` wrapper only (logs to `email_log`, retries, never
   throws into the request path).
 - **Scheduling** is driven by the Cloudflare Worker (`infra/cron-worker`) calling

@@ -190,6 +190,13 @@ are trying to invalidate.
       `BETTER_AUTH_URL` nor `NEXT_PUBLIC_APP_URL` names. The key seal is per-environment: the dev box
       has its own `GOOGLE_TOKEN_KEY`, and production's was generated on the server so it never crossed
       a chat log. Rotating a key invalidates that environment's stored tokens — reconnect, don't roll back.
+- [ ] **No `request.url` in a redirect.** Both routes build their `Location` from `appOrigin()`, and the
+      reason is worth knowing before "simplifying" it: the production container binds `0.0.0.0:3000`
+      (Docker sets `HOSTNAME=0.0.0.0`) and Next builds `request.url` from that bind address, not from the
+      `Host` header nginx sends. A request-derived redirect therefore finishes the OAuth dance by sending
+      the facilitator's browser to `http://0.0.0.0:3000/…` — which was observed live, and which would have
+      looked like a Google problem. Reading `?code=` and `?state=` off `request.url` is still correct; only
+      the outbound origin is not.
 - [ ] Each facilitator signs in and presses **Connect Google** once
 - [ ] Smoke test, in this order: create class → link appears on the admin row → the event is on
       the *host's* calendar with that same link → move the class → link unchanged, time changed →
