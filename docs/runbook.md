@@ -407,14 +407,17 @@ Finally, the throttle: `/api/auth/request-password-reset` allows **5 requests pe
 campus behind one NAT address can trip it together — the answer is to wait, not to raise the limit,
 because the endpoint is the cheapest way to spray emails at arbitrary addresses.
 
-### The first cohort — there is no screen that creates one
+### The first cohort
 
-`/admin/settings` tells you to "create a cohort to open applications" and to "edit it where cohorts are
-managed". Both are dead ends: nothing in `src/` writes to `cohorts` — check with `grep -rn
-"cohorts\.\(insertOne\|updateOne\|bulkWrite\)" src/`, which returns nothing. The only insert in the
-repository is `scripts/seed.ts`, which also invents students, facilitators and news — never run that
-against production. So the cohort comes from a script, and it is the one piece of programme data that
-cannot be clicked into place:
+`/admin/cohorts` creates, edits and deletes cohorts, and that is the right way to do it: the change is
+audited, the application window is checked against the year before it is written, and the deadline is
+typed with a clock. Sign in as an admin and use **New cohort**. The script below exists because there is
+not always a browser handy — and because `ssh` into the box is sometimes the only path that works.
+
+Before 7 Dec 2026 nothing in `src/` wrote to `cohorts` at all, which is why the script exists. Check with
+`grep -rn "cohorts\.insertOne" src/`: the only hits now are `src/lib/actions/cohorts.ts` (the admin
+screen) and `scripts/seed.ts`, which also invents students, facilitators and news — never run that
+against production.
 
 ```bash
 export MONGODB_URI="$(grep '^MONGODB_URI=' <(ssh -i ~/.ssh/sob_vps root@77.216.171.32 'cat /opt/sob/secrets/app.env') | cut -d= -f2- | sed 's#mongo:27017#127.0.0.1:27027#')"
@@ -451,9 +454,25 @@ Observed on 7 Dec 2026 with no cohort in the database: **307 → `/programme?not
 `draft` then renders "Registration opens soon" on `/apply`, and a status of `open` inside the window
 renders the form. `/apply` returning 307 is therefore the check that the cohort landed, not an error.
 
-Everything else in that empty database has a UI and should be filled from it, so the change is audited:
-modules at `/admin/modules`, news at `/admin/news`, programme settings at `/admin/settings`. Students
-are not data entry — they arrive when an application is admitted.
+Everything else in that empty database also has a UI now, and should be filled from it, so the change is
+audited: modules at `/admin/modules`, news at `/admin/news`, programme settings at `/admin/settings`.
+Students are not data entry — they arrive when an application is admitted.
+
+What `/admin/cohorts` will not let you do, and will tell you why:
+
+- **`open` without the confirmation tick.** One word publishes a deadline to strangers, which is the same
+  reason `COHORT_STATUS=open` is refused on the command line without `COHORT_CONFIRM=open`.
+- **Change `idFormat` once the cohort has students.** Two numbering schemes in one cohort cannot be
+  reconciled afterwards, and the field is disabled in the form before the action ever sees it.
+- **Rename a cohort that has certificate serials.** `nextCertificateSerial` counts from a `counters`
+  document named after the cohort, so a rename restarts that series at 1 and the next certificate hits
+  `uniq_serial`. Registration ids are unaffected — that counter is keyed by the cohort's `_id`.
+- **Delete a cohort anything points at.** The edit page prints the counts; the action refuses while any
+  of students, enrolments, applications, sessions, modules, assignments, assessments, results or
+  certificates reference it. Mark it `completed` instead, which closes the window and keeps the record.
+- **Save a certificate template without `{seq}`.** The first graduate would get the serial and every one
+  after would collide with it in `uniq_serial`, so the cohort stalls partway through issuing. Leaving the
+  field empty is allowed and derives `SOB-<year>-{seq:3}`; the registration template has the same rule.
 
 ### Give another project its own database
 
@@ -643,11 +662,16 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
 - **Production has no programme data at all**: 0 cohorts, 0 modules, 0 students, 0 publications, and no
   `settings` document with `key: "programme"`. So `/programme` renders defaults, the newsroom is empty,
   and `programmeContext()` has nothing to ground the assistant on. Modules, news and settings all have
-  working admin forms and are waiting to be clicked through. The cohort has **no UI at all** (§6) and is
-  waiting on four dates only the office can give. Do not run `pnpm db:seed` here (§6).
-- **No screen creates or edits a cohort.** `pnpm db:cohort` is the workaround, not the feature. Until
-  `/admin` grows the form, a cohort's dates are effectively permanent, and the wording on
-  `/admin/settings` points at a screen that does not exist.
+  working admin forms and are waiting to be clicked through, and so is the cohort (`/admin/cohorts`).
+  What is still owed here is four dates only the office can give, not a missing screen. Do not run
+  `pnpm db:seed` here (§6).
+- **No cohort has been created through `/admin/cohorts` in a browser yet.** The build, the type checker
+  and 16 unit tests over `cohortSchema` and the delete guard pass, and the route renders in the build
+  output, but the create → tick-open → apply flow has not been clicked through. `pnpm db:cohort` remains
+  the proven path (§6) until it has.
+- **`/apply` bounces without saying why.** With no cohort it redirects to `/programme?note=no-cohort`,
+  and nothing under `/programme` reads `note` — so the Apply button looks broken rather than telling the
+  visitor admissions are not open. The redirect is correct; the missing banner is not.
 - **No deploy has come through GitHub Actions.** The secret is pasted and the gate was proved by hand,
   but the account is locked for billing and no card is being added, so run #1 never started — §4. The
   first real deploy happened on 7 Dec 2026 via `pnpm deploy` instead, and `/api/health` proves it:
@@ -687,8 +711,41 @@ curl -s --noproxy '*' -o /dev/null -w '%{redirect_url}\n' \
   The production `GOOGLE_TOKEN_KEY` was regenerated while `google_connections` was still `0`, so nothing
   was orphaned; from the first successful connect onward the key is load-bearing, and rotation means
   everyone reconnects rather than a rollback recovering a bundle.
-  What remains is one browser click, which only you can do: add the teacher's Gmail under *Test users*
-  on the consent screen, then **Connect Google** from `/admin/timetable` and expect `?google=connected`.
+  What remains is a Cloud Console decision, not a code change — and the *Test users* list is not the
+  answer, it is the workaround. There are two ways out of Testing and only one of them is production.
+
+  **Publishing the app is not verification.** With `calendar.events` — a **restricted** scope — an
+  unverified app that is live in production shows every facilitator a "Google hasn't verified this app"
+  screen and is capped at **100 new users in total**; after that sign-in stops working outright, which is
+  the worst possible day for it to happen. The warning screen alone should decide it: the school is asking
+  a teacher to hand over their calendar, and Google will label that app unverified in the same breath.
+
+  Verification needs these, in this order:
+
+  1. **A privacy policy on the same domain as the home page.** Built 7 Dec 2026: `/privacy` and `/terms`,
+     linked from the footer of every public page and asserted against the filesystem by `nav.test.ts`, so
+     a policy URL cannot quietly 404 the way `/admin` once did. Both are written from what this code
+     actually does rather than from a template — **have counsel read them before you paste the URL into
+     the console**, because after approval they are what Google and your applicants hold you to.
+  2. **The consent screen filled in**: app name, support email, developer email, homepage, and both policy
+     URLs — and the scopes listed there must match `src/lib/google/config.ts` exactly. A scope requested in
+     code but absent from the console shows the unverified screen even after the app is approved.
+  3. **Brand verification** (app name, logo, domain): typically 2-3 business days, and a compliant result
+     must be published within 7 days.
+  4. **Domain ownership in Search Console** for `schoolofbiodiversity.pigds.org`, verified by the *same*
+     Google account that is owner of the Cloud project. Google will not approve the request before this.
+  5. **Data-access verification**: an unlisted screen recording in English walking through the connect
+     flow, the permitted application type, and written justification for why a facilitator's calendar is
+     needed. Documented as potentially several weeks.
+  6. **A third-party security assessment (CASA)**, renewed at least every 12 months after the assessor's
+     Letter of Assessment. This is the price of holding a restricted scope through a server-mediated
+     flow: Google does not set the fee, the approved assessor does, so get quotes rather than budgeting a
+     guess.
+
+  Freeze the redirect URI list *before* submitting: adding a redirect URI or JavaScript origin, or changing
+  the product name afterwards, requires going through verification again. If you want a dev port on the list
+  later, decide now.
+  Then **Connect Google** from `/admin/timetable` and expect `?google=connected`.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if
   anyone flips it by accident.

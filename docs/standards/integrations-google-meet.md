@@ -166,9 +166,14 @@ are trying to invalidate.
 
 - [ ] Google Cloud project; **Calendar API enabled**
 - [ ] OAuth consent screen: External. While it stays in **Testing**, only the addresses listed under
-      *Test users* can connect — a facilitator outside that list gets a "not verified" wall, so either
-      add every teacher's Gmail or publish the app. Verification for `calendar.events` is a separate,
-      slower Google process; don't count on it landing before the first class.
+      *Test users* can connect. That is a dev convenience and not the plan: the owner's decision
+      (7 Dec 2026) is to take the app through verification. Publishing without it is not production
+      either — an unverified app using a restricted scope shows every facilitator a "hasn't been
+      verified" warning and is capped at 100 new users in total. Steps and the CASA consequence are
+      in [../runbook.md](../runbook.md) §11.
+- [ ] Privacy policy URL, on the same domain as the home page and linked from it. `/privacy` and
+      `/terms` exist since 7 Dec 2026 and are written from this codebase, not from a template; they
+      need a lawyer's read before they are published as binding.
 - [ ] OAuth client id + secret of type **Web application**
 - [ ] Authorised redirect URIs, each one ending in **`/api/google/callback`** — the path
       `redirectUri()` derives in `src/lib/google/config.ts`, and the route that exists on disk.

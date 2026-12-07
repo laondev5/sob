@@ -187,14 +187,30 @@ Specialist briefs live in `.qoder/agents/`:
       `.env.local` (own `GOOGLE_TOKEN_KEY`) and `/opt/sob/secrets/app.env` — and the flow was proved to
       Google's door on 7 Dec 2026: the connect route 302s with
       `redirect_uri=…/api/google/callback`, `access_type=offline`, and a 10-minute nonce cookie, and an
-      unsigned `state` is refused before any code is redeemed. Two things keep it from working, both
-      outside this repo: every Authorized redirect URI in the Cloud Console was saved as
-      `/api/auth/google/callback`, which is not a route here (proved — that path answers 404, and Google
-      returns `redirect_uri_mismatch`), and the consent screen is still External/Testing, so only listed
-      test users can connect. `GOOGLE_REDIRECT_URI` stays empty: `redirectUri()` derives the right value
-      from `BETTER_AUTH_URL`, and `env_file: /opt/sob/secrets/app.env` in
+      unsigned `state` is refused before any code is redeemed. One thing keeps it from working, outside
+      this repo: the consent screen is still External/Testing, so only addresses listed under *Test
+      users* can connect — proved on 7 Dec 2026, when a real browser reached Google's
+      `Error 403: access_denied` with the correct `redirect_uri` in the request details. The owner has
+      declined that workaround and wants the app verified. That is a compliance path, not a toggle:
+      `calendar.events` is a **restricted** scope, so production means brand verification, domain
+      ownership in Search Console, data-access verification, and an **annual third-party CASA security
+      assessment**; publishing without any of it shows teachers an unverified-app warning and caps the
+      app at 100 users. The ordered checklist is in
+      [docs/runbook.md](docs/runbook.md) §11. The first prerequisite — a privacy policy on this domain,
+      linked from the home page — shipped the same day; see the next entry. The earlier
+      blocker (every Console URI saved as `/api/auth/google/callback`, which is not a route here) is
+      fixed and verified. `GOOGLE_REDIRECT_URI` stays empty:
+      `redirectUri()` derives the right value from `BETTER_AUTH_URL`, and
+      `env_file: /opt/sob/secrets/app.env` in
       `infra/deploy/docker-compose.prod.yml` feeds it to the container, so a deploy picks it up with no
       extra step.
+- [x] **`/privacy` and `/terms` exist** (7 Dec 2026), linked from the footer of every public page and
+      from the consent tick on `/apply`. They are written from this codebase — the fields come from
+      `src/lib/validation/application.ts`, the retention periods from `src/lib/jobs/cleanup.ts`, the
+      scrubbing rules from `src/lib/sentry-filter.ts`, and what a verifier sees from
+      `src/app/(public)/verify/[token]/page.tsx` — so they say what is true rather than what a template
+      assumes. `nav.test.ts` fails if a footer link has no page, because a policy URL that 404s fails
+      Google's review. **They still need a lawyer's read before being relied on as binding.**
 - [x] Dashboards coloured: `Stat` tiles are saturated tint cards (gold/leaf/water/berry), not
       cream cards with a small coloured icon. Four identical tiles read as one grey block.
 - [x] Programme assistant on the landing FAQ — Vercel AI SDK v7 (`ai@7`, `@ai-sdk/react`),
@@ -350,13 +366,22 @@ Specialist briefs live in `.qoder/agents/`:
       no `settings` document with `key: "programme"`, so `/programme` shows defaults, the newsroom is
       empty and `programmeContext()` has nothing to ground the assistant on. Most of it is admin work
       in the UI: modules (`/admin/modules`), news (`/admin/news`) and settings (`/admin/settings`) all
-      have working forms. **The cohort does not** — nothing in the app writes to `cohorts`, so
-      `pnpm db:cohort` exists to create the first one and is deliberately blocked on real dates: the
-      application window is printed on `/apply` and quoted to applicants, so a guessed deadline is a
-      wrong promise to strangers, not a placeholder. Students arrive through admissions, not data entry.
-- [ ] **No admin screen creates or edits a cohort.** `/admin/settings` says "Create a cohort to open
-      applications" and "edit it where cohorts are managed"; neither screen exists. Until one does, the
-      dates on a cohort are permanent except through the script.
+      have working forms, and so does the cohort (`/admin/cohorts`). `pnpm db:cohort` is deliberately
+      blocked on real dates: the application window is printed on `/apply` and quoted to applicants,
+      so a guessed deadline is a wrong promise to strangers, not a placeholder. Students arrive
+      through admissions, not data entry.
+- [x] **`/admin/cohorts` manages cohorts.** List with per-cohort counts, a create form, an edit page
+      with the delete guard, and a delete that only a super admin can run and only on a cohort nothing
+      points at. `pnpm db:cohort` still exists and still refuses to guess dates, but it is no longer
+      the only way in. The rules the UI cannot be trusted to hold are held in
+      `src/lib/actions/cohorts.ts`: `admin` writes, `super_admin` deletes, `status: open` needs the
+      confirmation tick (the same gate `COHORT_CONFIRM=open` enforces on the command line),
+      `idFormat` is frozen once the cohort has students, and the name is frozen once it has
+      certificate serials — because `nextCertificateSerial` counts from a counter named after the
+      cohort, so a rename restarts the series at 1 against an existing `uniq_serial`.
+- [ ] **`/apply` still bounces silently when no cohort exists.** The redirect to
+      `/programme?note=no-cohort` is deliberate, but nothing under `/programme` reads `note`, so an
+      applicant sees the button do nothing rather than being told admissions are not open.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
       production browser stacks arrive as minified offsets. The build degrades rather than failing.
 - [ ] **No deploy has come through GitHub.** `main` is pushed (`7ee7dd5`, 14 commits), run #1 exists, and
