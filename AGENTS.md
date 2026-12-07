@@ -13,6 +13,8 @@ public programme page → application → review/admission → student portal �
 graduation, certificates and certificate verification → news/publications CMS.
 
 Full requirements: [docs/product/requirements.md](docs/product/requirements.md).
+Operating the live deployment — SSH, logs, restarts, deploys, database, DNS:
+[docs/runbook.md](docs/runbook.md).
 
 ## 2. Non-negotiable stack
 
@@ -109,7 +111,7 @@ src/
   lib/              # auth, db, email, storage, meet, validation, utils
   db/collections.ts # typed Mongo collections + index bootstrap
   emails/           # React Email templates
-docs/               # product + standards + agents
+docs/               # product + standards + agents + runbook (how to operate the live box)
 design/             # approved static UI prototype
 infra/cron-worker/  # Cloudflare Worker cron trigger (calls the VPS)
 infra/nginx/        # site config + security/proxy header snippets (installed on the VPS)
