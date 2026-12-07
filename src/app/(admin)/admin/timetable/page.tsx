@@ -383,7 +383,9 @@ export default async function TimetablePage({
             );
           })}
           {cohorts.length === 0 ? (
-            <span className="text-[12px] text-muted-foreground">No cohorts exist yet</span>
+            <Link href="/admin/cohorts/new" className="text-[12px] text-muted-foreground no-underline underline-offset-4 hover:text-heading hover:underline">
+                No cohorts yet — create one
+              </Link>
           ) : null}
         </div>
 

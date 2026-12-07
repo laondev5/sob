@@ -74,7 +74,15 @@ export default async function AdminAssignmentsPage({
       <Empty
         icon={<Users />}
         title="No cohort to mark for yet"
-        hint="Assignments belong to a cohort. Create one in settings, attach admitted students to it, publish an assignment, and whatever comes back in appears here."
+        hint="Assignments belong to a cohort. Create one, attach admitted students to it, publish an assignment, and whatever comes back in appears here."
+        action={
+          <Link
+            href="/admin/cohorts/new"
+            className="press inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+          >
+            Create a cohort
+          </Link>
+        }
       />
     );
   }
@@ -273,7 +281,9 @@ export default async function AdminAssignmentsPage({
             );
           })}
           {cohorts.length === 0 ? (
-            <span className="text-[12px] text-muted-foreground">No cohorts exist yet</span>
+            <Link href="/admin/cohorts/new" className="text-[12px] text-muted-foreground no-underline underline-offset-4 hover:text-heading hover:underline">
+                No cohorts yet — create one
+              </Link>
           ) : null}
         </div>
 

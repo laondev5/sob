@@ -7,6 +7,7 @@ import {
   FileText,
   GraduationCap,
   Inbox,
+  Layers,
   LayoutDashboard,
   Megaphone,
   ScrollText,
@@ -69,7 +70,8 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
       { href: "/admin/applications", label: "Application review", icon: Inbox },
-      { href: "/admin/students", label: "Students & cohorts", icon: Users },
+      { href: "/admin/cohorts", label: "Cohorts", icon: Layers },
+      { href: "/admin/students", label: "Students & roster", icon: Users },
     ],
   },
   {

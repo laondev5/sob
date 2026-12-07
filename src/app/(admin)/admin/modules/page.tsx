@@ -192,9 +192,12 @@ export default async function AdminModulesPage({
             );
           })}
           {cohorts.length === 0 ? (
-            <span className="text-[12px] text-muted-foreground">
-              No cohorts exist yet — create one before writing the syllabus
-            </span>
+            <Link
+              href="/admin/cohorts/new"
+              className="text-[12px] text-muted-foreground no-underline underline-offset-4 hover:text-heading hover:underline"
+            >
+              No cohorts yet — create one before writing the syllabus
+            </Link>
           ) : null}
         </div>
 

@@ -22,7 +22,7 @@ import { listRoster, rosterCohorts, type RosterStatus } from "@/lib/services/ros
 import { formatWat, relativeTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Students & cohorts" };
+export const metadata = { title: "Students & roster" };
 
 const PAGE_SIZE = 25;
 
@@ -191,7 +191,9 @@ export default async function StudentsPage({
             );
           })}
           {cohorts.length === 0 ? (
-            <span className="text-[12px] text-muted-foreground">No cohorts exist yet</span>
+            <Link href="/admin/cohorts" className="press inline-flex h-8 items-center rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-accent-strong no-underline hover:border-accent">
+              No cohorts yet — create one
+            </Link>
           ) : null}
         </div>
 

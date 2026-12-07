@@ -196,6 +196,14 @@ export default async function AdminSettingsPage() {
             icon={<CalendarClock />}
             title="No cohorts to gate"
             hint="A release gate exists per cohort. Create the cohort first, then its assessments carry their own publish-results date — this table just shows what the portal will honour."
+            action={
+              <Link
+                href="/admin/cohorts/new"
+                className="press inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+              >
+                Create a cohort
+              </Link>
+            }
           />
         ) : (
           <>
@@ -289,12 +297,20 @@ export default async function AdminSettingsPage() {
               <strong className="font-semibold text-heading">{reg.status}</strong>. That window lives on the cohort
               document, not in settings: <code className="rounded bg-surface px-1 py-0.5 text-[11.5px]">{reg.code}</code>{" "}
               reads the row directly, so a second copy editable here would disagree with the apply form the moment
-              someone changed one of them. Edit it where cohorts are managed.
+              someone changed one of them.{" "}
+              <Link href="/admin/cohorts" className="font-semibold text-accent-strong underline">
+                Edit it on the cohorts page
+              </Link>
+              .
             </>
           ) : (
             <>
               There is no cohort yet, so the public apply form is closed for everyone. Results dates, check-in windows
-              and Meet rooms all hang off a cohort, so create one before relying on anything on this page.
+              and Meet rooms all hang off a cohort, so{" "}
+              <Link href="/admin/cohorts/new" className="font-semibold text-accent-strong underline">
+                create one
+              </Link>{" "}
+              before relying on anything on this page.
             </>
           )}
         </p>

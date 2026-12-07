@@ -56,7 +56,15 @@ export default async function AdminResultsPage({
       <Empty
         icon={<Users />}
         title="No cohort to grade yet"
-        hint="Results are computed per cohort. Create the cohort in settings, attach admitted students to it, and the records build themselves from graded papers, returned assignments and attendance."
+        hint="Results are computed per cohort. Create one, attach admitted students to it, and the records build themselves from graded papers, returned assignments and attendance."
+        action={
+          <Link
+            href="/admin/cohorts/new"
+            className="press inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+          >
+            Create a cohort
+          </Link>
+        }
       />
     );
   }

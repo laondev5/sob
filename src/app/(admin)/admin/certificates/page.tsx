@@ -41,6 +41,14 @@ export default async function AdminCertificatesPage({
         icon={<ScrollText />}
         title="No cohort to certify"
         hint="A serial is minted per cohort, from the cohort's own numbering format. Create a cohort and attach released results, then certificates can be issued."
+        action={
+          <Link
+            href="/admin/cohorts/new"
+            className="press inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+          >
+            Create a cohort
+          </Link>
+        }
       />
     );
   }

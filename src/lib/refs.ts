@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { collections } from "@/lib/db/collections";
+import { renderId } from "@/lib/id-template";
 
 /**
  * Every human-readable identifier in the programme comes from here.
@@ -24,21 +25,11 @@ export async function nextSequence(name: string): Promise<number> {
  * Fills a `{seq}` token in a configured template. `SOB/{year}/{seq:3}` with
  * seq=14 becomes `SOB/2027/014`; a template without the token still gets the
  * number appended so a misconfigured format cannot produce duplicate ids.
+ *
+ * Lives in `id-template.ts` so the admin form can preview an id without importing
+ * this module's crypto and database dependencies.
  */
-export function renderId(template: string, seq: number, vars: Record<string, string> = {}) {
-  let out = template;
-  for (const [key, value] of Object.entries(vars)) {
-    out = out.replaceAll(`{${key}}`, value);
-  }
-  const token = /\{seq(?::(\d+))?\}/.exec(out);
-  if (token) {
-    const width = token[1] ? Number(token[1]) : 3;
-    out = out.replace(token[0], String(seq).padStart(Math.min(Math.max(width, 1), 8), "0"));
-  } else {
-    out = `${out}-${String(seq).padStart(4, "0")}`;
-  }
-  return out.replace(/\{[^}]+\}/g, "").replace(/\/{2,}/g, "/");
-}
+export { renderId } from "@/lib/id-template";
 
 export async function nextApplicationRef(format: string, vars: Record<string, string>) {
   const seq = await nextSequence(`application:${vars.year ?? "all"}`);

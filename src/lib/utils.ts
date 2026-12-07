@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** `${n} ${one|many}` — the count and the noun must never disagree in a sentence about records. */
+export function plural(count: number, one: string, many = `${one}s`) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
 export function initials(name: string) {
   return name
     .split(/\s+/)

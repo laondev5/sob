@@ -75,13 +75,13 @@ export default async function AdminAssessmentsPage({
       <Empty
         icon={<Users />}
         title="No cohort to write a paper for"
-        hint="Papers belong to a cohort. Create the cohort in settings, attach admitted students to it, then build its two quarterly assessments and the final exam here."
+        hint="Papers belong to a cohort. Create the cohort, attach admitted students to it, then build its two quarterly assessments and the final exam here."
         action={
           <Link
-            href="/admin/students"
+            href="/admin/cohorts/new"
             className="press inline-flex h-10 items-center rounded-xl border border-border bg-surface px-4 text-[13px] font-semibold text-heading no-underline transition-colors hover:border-accent"
           >
-            Open the roster
+            Create a cohort
           </Link>
         }
       />
@@ -228,7 +228,9 @@ export default async function AdminAssessmentsPage({
               );
             })}
             {cohorts.length === 0 ? (
-              <span className="text-[12px] text-muted-foreground">No cohorts exist yet</span>
+              <Link href="/admin/cohorts/new" className="text-[12px] text-muted-foreground no-underline underline-offset-4 hover:text-heading hover:underline">
+                No cohorts yet — create one
+              </Link>
             ) : null}
           </div>
           <NewAssessmentButton cohortId={String(cohortId)} />

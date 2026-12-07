@@ -3,20 +3,20 @@ import { loadEnv } from "./_env";
 loadEnv();
 
 /**
- * Creates a cohort, because nothing else in the product can.
+ * Creates a cohort from the command line.
  *
- * Not one screen writes to `cohorts` — there is no create form, no server action,
- * no route: the only other insert in the repository is `scripts/seed.ts`, which
- * also invents students, facilitators and news articles. That makes this the
- * production counterpart of `create-admin.ts`, for the same reason: `/apply` reads
- * the cohort row to decide whether applications are open, so without a cohort the
- * programme has no admissions at all — and `/admin/settings` prints "Create a
- * cohort to open applications" while providing no way to do it.
+ * `/admin/cohorts` is the normal way to do this and is preferred: it audits the change
+ * under the acting user's own session rather than under a name you type into an
+ * environment variable. This script is for the case where there is no browser — and it
+ * is what proved the shape of the row before the screen existed. The only other insert
+ * in the repository is `scripts/seed.ts`, which also invents students, facilitators and
+ * news articles.
  *
  * Every value that reaches the public is required rather than guessed. The script
  * refuses to invent a date, because a wrong `regCloseAt` is a deadline printed on
  * the apply form and quoted to applicants. `YYYY-MM-DD` with no clock is that day
- * at 00:00 in Lagos, which is how the portal renders it.
+ * at 00:00 in Lagos, which is how the portal renders it. The admin form is stricter:
+ * it will not accept a closing date without a time at all.
  *
  *   COHORT_YEAR=2027 COHORT_STARTS=2027-02-01 COHORT_ENDS=2027-10-31 \
  *   REG_OPEN=2026-12-08 REG_CLOSE=2027-01-15 BOOTSTRAP_ACTOR=you@example.org \
