@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BrandLockupOnDark } from "@/components/brand";
-import { APPLY_HREF, APPLY_LABEL, PUBLIC_NAV } from "@/lib/site";
+import { APPLY_HREF, APPLY_LABEL, LEGAL_LINKS, PUBLIC_NAV } from "@/lib/site";
 
 export function SiteFooter({ contactEmail }: { contactEmail: string }) {
   const year = new Date().getFullYear();
@@ -80,9 +80,21 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-[12px]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 py-6 text-[12px]">
           <span>&copy; {year} PIGD. All rights reserved.</span>
-          <span>Filed in Africa/Lagos time (WAT).</span>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {LEGAL_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="transition-colors hover:text-forest-panel-foreground"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <span className="sm:ml-auto">Filed in Africa/Lagos time (WAT).</span>
         </div>
       </div>
     </footer>

@@ -14,6 +14,18 @@ export const PUBLIC_NAV = [
 ] as const;
 
 /**
+ * In the footer of every public page, which is where Google's verification review looks for
+ * them: a restricted-scope consent screen cannot be published without a privacy-policy URL,
+ * and the review opens the link from the home page rather than typing it in. Both are declared
+ * here so `nav.test.ts` can hold them against the filesystem — a policy URL that 404s fails the
+ * review and blocks the Meet flow for every facilitator.
+ */
+export const LEGAL_LINKS = [
+  { href: "/privacy", label: "Privacy notice" },
+  { href: "/terms", label: "Terms of use" },
+] as const;
+
+/**
  * Used when the settings document is unavailable — the public site must not 500 over a
  * contact address. `pigds.org` is the organisation's real domain; `pigd.org`, without the
  * "s", is a parked domain owned by somebody else, so a mailto pointing there bounces and a

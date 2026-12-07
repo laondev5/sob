@@ -473,6 +473,25 @@ function Review({
           application and the documents attached to it.
         </span>
       </label>
+      {/* Outside the <label> deliberately: a link inside a label activates the control it
+          wraps, so an applicant opening the policy would have ticked their own consent. */}
+      <p className="text-[12px] leading-relaxed text-muted-foreground">
+        Processing works exactly as set out in our{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-accent-strong underline underline-offset-4"
+        >
+          privacy notice
+        </Link>
+        , and the application is governed by the{" "}
+        <Link
+          href="/terms"
+          className="font-semibold text-accent-strong underline underline-offset-4"
+        >
+          terms of use
+        </Link>
+        .
+      </p>
       <FieldError>{consentError}</FieldError>
     </div>
   );

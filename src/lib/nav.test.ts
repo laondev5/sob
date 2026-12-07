@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_NAV, STUDENT_NAV, crumbFor } from "./nav";
+import { APPLY_HREF, LEGAL_LINKS, PUBLIC_NAV } from "./site";
 
 /**
  * A `planned` flag used to be a hand-kept list, which meant every page added had
@@ -79,5 +80,20 @@ describe("ADMIN_NAV", () => {
     expect(crumbFor("/admin", ADMIN_NAV)).toBe("Overview");
     expect(crumbFor("/admin/news", ADMIN_NAV)).toBe("News & publications");
     expect(crumbFor("/admin", STUDENT_NAV)).toBe("Overview");
+  });
+});
+
+describe("links on every public page", () => {
+  /* The footer carries the privacy-policy URL that Google's verification review opens before a
+     restricted-scope consent screen can be published. `/admin` 404ed for the same reason once:
+     a CTA was written before the route existed. So the footer is checked against the disk. */
+  it("points only at routes that have a page", () => {
+    const routes = builtRoutes();
+    const hrefs = [...PUBLIC_NAV, ...LEGAL_LINKS, { href: APPLY_HREF }, { href: "/sign-in" }].map(
+      (link) => link.href,
+    );
+    for (const href of hrefs) {
+      expect(routes.has(href), `${href} is linked from the public header, footer or a CTA`).toBe(true);
+    }
   });
 });
