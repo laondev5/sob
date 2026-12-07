@@ -32,37 +32,28 @@ containers, so "I cannot connect to Mongo from my laptop" is the design working 
 
 ---
 
-## 1. Open the site today (before DNS exists)
+## 1. Open the site
 
-`schoolofbiodiversity.pigds.org` does not resolve yet, so a normal browser visit fails. To look at
-the real deployment now, add one line to your hosts file.
-
-1. Open Notepad **as Administrator**.
-2. File → Open → `C:\Windows\System32\drivers\etc\hosts`.
-3. Add:
-
-   ```
-   77.216.171.32  schoolofbiodiversity.pigds.org
-   ```
-
-4. Save. Open `https://schoolofbiodiversity.pigds.org` in the browser.
-5. You will get a certificate warning — the box currently serves a self-signed bootstrap certificate
-   because Let's Encrypt cannot validate a domain that does not resolve. Click through
-   (Advanced → Continue). It disappears the moment §3 is finished.
+`https://schoolofbiodiversity.pigds.org` works from any browser on any machine — the domain resolves
+to the box and nginx serves a real Let's Encrypt certificate, so there is no hosts-file trick and no
+certificate warning. If you *do* see a warning, the certificate has stopped renewing; §3 has the fix.
 
 Do this in a real browser rather than only with `curl`: the design gate (390 / 834 / 1440 px, light
 and dark) and the CSP report-only review both need a browser, and both are still owed.
 
-From Git Bash, without touching the hosts file:
+From Git Bash:
 
 ```bash
-curl -sk --noproxy '*' --resolve schoolofbiodiversity.pigds.org:443:77.216.171.32 \
-  https://schoolofbiodiversity.pigds.org/api/health
+curl -s https://schoolofbiodiversity.pigds.org/api/health
 # {"ok":true,"db":"up",...}
 ```
 
-`--noproxy '*'` matters on this machine: curl otherwise goes through a local proxy that returns a
-502 for direct-IP requests, which reads exactly like a broken deployment.
+No `-k` is needed and none should be added: a valid certificate is the thing being checked. If a
+command *does* need `-k`, treat that as the finding rather than as a flag to remember.
+
+`--noproxy '*'` still matters when you address the box by IP instead of by name: curl otherwise goes
+through a local proxy that returns a 502 for direct-IP requests, which reads exactly like a broken
+deployment.
 
 ---
 
@@ -116,44 +107,77 @@ fail2ban-client status sshd
 
 ---
 
-## 3. Point the domain at the box, then get a real certificate
+## 3. DNS and the certificate (done 7 Dec 2026 — this is the reference)
 
-One-time, and it is the only thing standing between you and a normal URL.
+The A record exists and Let's Encrypt is serving the site, so nothing here is a task. It is here for
+the day the certificate stops renewing, or a record needs adding, or someone edits DNS and the site
+goes quiet.
+
+**The trap that wasted an hour on 7 Dec 2026:** records added in **cPanel's Zone Editor** for
+`pigds.org` are published to nobody. The domain's nameservers are Namecheap BasicDNS
+(`dns1/dns2.registrar-servers.com`), so the cPanel zone is a complete, plausible-looking zone that
+the internet never reads. Resend reported every record "Failed" and the domain did not resolve, while
+the cPanel screen showed all of them present.
+
+Tell the two panels apart instantly: cPanel prints full host names with a trailing dot and a numeric
+TTL (`schoolofbiodiversity.pigds.org.  14400  A`); Namecheap Advanced DNS prints short hosts and
+`Automatic`/`30 min` TTLs. Then confirm which one is authoritative before believing either:
+
+```bash
+dig +short NS pigds.org                        # registrar-servers.com ⇒ BasicDNS is authoritative
+dig +short A autodconfig.schoolofbiodiversity.pigds.org   # cPanel's own auto-record; empty ⇒ cPanel zone is dead
+```
+
+A record that *was* NXDOMAIN can stay invisible for a while after you add it, because resolvers cache
+the negative answer. Query the authoritative server directly to see the truth immediately:
+
+```bash
+dig +short A schoolofbiodiversity.pigds.org @dns1.registrar-servers.com   # answers at once
+dig +short A schoolofbiodiversity.pigds.org @1.1.1.1                      # what visitors see
+```
 
 1. namecheap.com → **Account Dashboard** → **Domain List** → `pigds.org` → **Advanced DNS**.
-   (`pigds.org` is on Namecheap BasicDNS — `dns1/dns2.registrar-servers.com` — *not* Cloudflare.)
-2. **Add New Record**:
+2. Records now published there:
 
    ```
-   Type: A    Host: schoolofbiodiversity    Value: 77.216.171.32    TTL: Automatic
+   Type: A      Host: schoolofbiodiversity                          Value: 77.216.171.32
+   Type: TXT    Host: resend._domainkey.schoolofbiodiversity        Value: p=MIGf…   (Resend DKIM)
+   Type: CNAME  Host: rsend.schoolofbiodiversity                    Value: rsend-euw1.forge.rmta.net
+   Type: CNAME  Host: send.schoolofbiodiversity                     Value: send.forge.rmta.net
+   Type: TXT    Host: _dmarc                                        Value: v=DMARC1; p=none;
    ```
 
-3. Wait for it to propagate, then verify from your laptop:
-
-   ```bash
-   nslookup schoolofbiodiversity.pigds.org
-   ```
-
-4. Issue the certificate (nginx is already configured for the ACME webroot):
+   In that panel the Host field is relative to `pigds.org`, so every subdomain record has to carry
+   `.schoolofbiodiversity` itself — the suffix Resend's own Host column already shows you.
+3. Issue or re-issue (nginx is already configured for the ACME webroot, and the Let's Encrypt account
+   is already registered on the box, so no `--email` is needed any more):
 
    ```bash
    ssh -i ~/.ssh/sob_vps root@77.216.171.32
-   certbot certonly --webroot -w /var/www/certbot \
-     -d schoolofbiodiversity.pigds.org --agree-tos -m <you@youremail.com> --no-eff-email
-   systemctl reload nginx
+   certbot certonly --webroot -w /var/www/certbot -d schoolofbiodiversity.pigds.org
+   nginx -t && systemctl reload nginx
    ```
+
+   Use `certonly`, never the `--nginx` plugin: the plugin rewrites the server block, and it converts
+   `listen 443 ssl http2` into the `http2 on;` directive that nginx 1.24 on Ubuntu 24.04 does not
+   have — the box then fails `nginx -t` on a config nobody typed.
 
    The site file already points at `/etc/letsencrypt/live/schoolofbiodiversity.pigds.org/`, so no
    nginx edit is needed after issuance.
 
-5. Confirm renewal is automatic (certbot installs a systemd timer on Ubuntu):
+4. Confirm renewal is automatic (certbot installs a systemd timer on Ubuntu):
 
    ```bash
    systemctl list-timers | grep -i certbot
    certbot certificates
+   curl -sI https://schoolofbiodiversity.pigds.org | grep -i strict-transport   # proves real TLS
    ```
 
-6. Remove the hosts-file line from §1.
+   If certbot ever refuses with `live directory exists`, something put plain files at those paths
+   before certbot owned them — which is exactly what the self-signed bootstrap this morning did.
+   Archive and remove `/etc/letsencrypt/live/<name>/` and the matching empty
+   `/etc/letsencrypt/renewal/<name>.conf`, then re-run; the running nginx keeps serving the
+   certificate it already loaded, so there is no outage window.
 
 ---
 
@@ -465,14 +489,19 @@ from the provider panel rather than hunting for it.
 
 ## 11. Still open (so you know what you are *not* looking for)
 
-- DNS record and certbot — §3. Until then the certificate is self-signed.
-- `DEPLOY_SSH_KEY` in GitHub — §4. Until then pushes run the checks but cannot deploy.
+Closed on 7 Dec 2026, so do not go looking: the DNS record and the Let's Encrypt certificate (§3,
+real TLS with HSTS now serving), and `DEPLOY_SSH_KEY` in GitHub Actions.
+
+- **The first push-to-deploy has not run yet.** The secret is pasted and the gate was proved by hand,
+  but no push has gone through the pipeline end to end — §4.
 - Cloudflare Worker cron — §8. Until then no reminder or notification email is sent.
-- Resend DNS (DKIM/SPF) on `pigds.org` — until it is set, emails go to the Resend test sandbox only.
-- `NVIDIA_API_KEY` in `/opt/sob/secrets/app.env` — the code is in the repo, the key is in
-  `.env.local` only, so until it is copied to the box the landing-page assistant answers
-  "not configured on this deployment yet". Needs §5 recreate *after* the image that reads it is
-  deployed. The chat panel has also never been opened in a browser.
+- Resend DKIM/SPF records are published (§3 step 2) and should verify, but **no email has actually
+  been sent** since. Until one is, treat delivery as unproven; the app still falls back to the Resend
+  sandbox.
+- `NVIDIA_API_KEY` is in `/opt/sob/secrets/app.env` and in `.env.local`, but the deployed image
+  predates the code that reads it, so the landing-page assistant answers "not configured on this
+  deployment yet" until the next deploy (§5 recreate, after §4). The chat panel has never been opened
+  in a browser.
 - `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` / `REDIRECT_URI` — live-class Meet links stay disabled.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if

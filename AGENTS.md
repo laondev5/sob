@@ -252,7 +252,8 @@ Specialist briefs live in `.qoder/agents/`:
       the box and reported healthy: `/api/health` answers `{"ok":true,"db":"up"}` through nginx,
       `/portal` 307s to `/sign-in`, and `content-security-policy-report-only` is present with a
       per-request nonce — which is the proof that `src/proxy.ts` runs in production, not just in
-      dev. TLS is a self-signed bootstrap until DNS exists, so `curl` from outside needs `-k`.
+      dev. TLS is a real Let's Encrypt certificate (ECDSA, renewing on the `certbot.timer` systemd
+      unit) and `Strict-Transport-Security` is live, so `curl` from outside needs no `-k`.
 - [x] **MongoDB is reusable across projects, deliberately.** Single-node replica set (transactions
       need it, ADR 0001) with `--auth`; the app's credential is scoped to `readWrite@sob` and
       nothing else, so a new project gets its own user and its own database name in the same URI.
@@ -279,13 +280,26 @@ Specialist briefs live in `.qoder/agents/`:
       buckets on sign-in, apply, exam submit and `/api/chat`. `sob-proxy-headers.conf` now
       overwrites it with `$remote_addr`; the reason it is a shared snippet rather than six copies is
       that `proxy_set_header` does not merge into a location that declares its own.
-- [ ] DNS: `A schoolofbiodiversity.pigds.org → 77.216.171.32`, then `certbot certonly --webroot
-      -w /var/www/certbot -d schoolofbiodiversity.pigds.org`. Until then the domain does not resolve
-      and the box serves a self-signed certificate.
-- [ ] GitHub Actions secrets pasted (`DEPLOY_SSH_KEY`, then the Sentry pair) — the workflow cannot
-      run without the first.
+- [x] **DNS + TLS are live (7 Dec 2026).** `A schoolofbiodiversity.pigds.org → 77.216.171.32` in
+      Namecheap **BasicDNS** — not cPanel's Zone Editor, whose zone is published to nobody because the
+      domain's nameservers are `dns1/dns2.registrar-servers.com`; records added there look correct and
+      resolve as NXDOMAIN. `certbot certonly --webroot` issued a real ECDSA certificate (Let's
+      Encrypt, 89 days, renewing on the `certbot.timer` unit) and nginx reloaded, so the site is
+      reachable from anywhere with no certificate warning and `Strict-Transport-Security` is on.
+      Verified from outside without `-k`: `/` 200, `/api/health` 200, `/portal` 307 → `/sign-in`.
+      Resend's DKIM + both SPF CNAMEs are published in the same zone.
+- [x] **`DEPLOY_SSH_KEY` pasted (7 Dec 2026).** The private half of the `sob-deploy` key pair, in
+      **repository** secrets — the `production` environment has no secrets of its own, which is fine,
+      because a job reads repository secrets unless an environment secret of the same name shadows it.
+      Proved against the box rather than assumed: the key authenticates as `sob-deploy`, an arbitrary
+      command is refused by `ci-gate`, and `gunzip | docker load` passes the gate. The pinned host
+      fingerprint matches the live server key.
+- [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
+      production browser stacks arrive as minified offsets. The build degrades rather than failing.
+- [ ] **No push has gone through the pipeline yet** — 8 commits are local. The deploy job has never
+      run for real, so push-to-deploy is wired and individually proved, but not end to end.
 - [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
-- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 82 unit
+- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 106 unit
       tests and `next build` pass; the design gate (390/834/1440, light + dark) is still owed,
       and the Google OAuth flow has never run against real credentials.
 

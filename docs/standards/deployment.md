@@ -149,13 +149,18 @@ ones above it.
 2. [x] nginx 1.24 site + security-header snippet installed; HTTP→HTTPS and ACME webroot live.
 3. [x] CI/CD: `.github/workflows/ci-cd.yml` builds the image, ships it over `docker save | ssh |
       docker load`, and runs `/opt/sob/deploy.sh` (health-gated, rolls back on a bad container).
-4. [ ] DNS: `A schoolofbiodiversity.pigds.org → 77.216.171.32`, then
-      `certbot certonly --webroot -w /var/www/certbot -d schoolofbiodiversity.pigds.org`
-      (renewal is a systemd timer: `certbot renew`). Until the record exists the site serves a
-      self-signed bootstrap certificate so the 443 listener and the ACME path stay testable.
-5. [ ] GitHub secrets: `DEPLOY_SSH_KEY` (the `sob-deploy` key pair, private half), plus
-      `SENTRY_AUTH_TOKEN` / `NEXT_PUBLIC_SENTRY_DSN` and the `SENTRY_ORG` / `SENTRY_PROJECT` vars.
-      With no token the Sentry SDK stays inert rather than failing the build.
+4. [x] DNS + TLS: `A schoolofbiodiversity.pigds.org → 77.216.171.32` in Namecheap **BasicDNS**, then
+      `certbot certonly --webroot -w /var/www/certbot -d schoolofbiodiversity.pigds.org` issued a real
+      ECDSA certificate; renewal is the `certbot.timer` systemd unit (`certbot renew`). The
+      self-signed bootstrap that used to sit at those paths is gone — certbot owns the directory now,
+      and `live directory exists` is the error you get if something else puts plain files there first.
+      **Records must go in Namecheap, not cPanel**: the domain's nameservers are
+      `dns1/dns2.registrar-servers.com`, so cPanel's Zone Editor edits a zone nobody serves.
+5. [x] GitHub secret `DEPLOY_SSH_KEY` (the `sob-deploy` key pair, private half) — pasted as a
+      *repository* secret. The `production` environment carries no secrets, which works because a job
+      falls back to repository secrets unless an environment secret of the same name shadows it.
+   [ ] `SENTRY_AUTH_TOKEN` at build time (client source maps) and the `SENTRY_ORG` / `SENTRY_PROJECT`
+      vars. With no token the Sentry SDK stays inert rather than failing the build.
 6. [ ] Create the first staff account and set the registration window; seed cohort/module rows
       through `/admin`, not `scripts/seed.ts` (that script is fixture data and belongs to dev).
       Indexes are not a step — they are bootstrapped in `src/instrumentation.ts` on every boot.
