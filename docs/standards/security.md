@@ -1,0 +1,110 @@
+# Security Standard
+
+The platform holds minors' and applicants' PII (DOB, photos, certificates, phone numbers) and
+controls admissions and grades. Treat it as sensitive by default. OWASP ASVS L2 as the baseline.
+
+## 1. Identity & sessions
+
+- Better Auth with DB-backed sessions, httpOnly + secure + sameSite=lax cookies, rolling expiry
+  (7 days idle / 30 days absolute). Rotate session on password change and role change.
+- Passwords: min 10 chars, zxcvbn strength ≥ 3, hashed with argon2id (or Better Auth default scrypt).
+  Never log, never email, never store plaintext.
+- Activation and password-reset links: single-use, hashed at rest, 24h expiry (activation) / 1h
+  (reset), bound to user id + purpose. Rate-limited.
+- Optional email OTP / magic link for students who prefer no password.
+- Admin accounts: enforce 2FA (TOTP) before launch; separate elevated session for destructive actions.
+
+## 2. Authorization
+
+- Roles: `SUPER_ADMIN`, `ADMIN`, `FACILITATOR`, `STUDENT`. Applicants are not users.
+- Central `requireRole` / `requireStudentSelf` guards in every server action and route handler.
+- Student queries always scoped by `session.user.id`; IDs in URLs are verified against ownership.
+- Facilitators see only their modules' rosters/grades; admins see cohort; super admin sees all.
+- Deny by default. New routes must declare their access explicitly.
+
+## 3. Input & output
+
+- Zod validation on every boundary (form, action, route, webhook). Reject unknown fields.
+- XSS: React escapes by default. **Never** `dangerouslySetInnerHTML` with user data. Admin-authored
+  news body may use MDX sanitized with a strict allow-list; strip `<script>`, event handlers, `javascript:`.
+- SQL injection: Drizzle parameterized queries only; no string-built SQL.
+- CSRF: Server Actions + same-site cookies; route handlers that accept cookies verify origin.
+- SSRF: never fetch arbitrary user URLs server-side.
+- File uploads are content-sniffed (magic bytes), not just extension; re-encode images.
+- Content-Disposition and `X-Content-Type-Options: nosniff` on downloads.
+
+## 4. Headers & transport
+
+CSP (nonce-based, no `unsafe-inline` in prod), HSTS, `X-Frame-Options: DENY` (public pages may
+allow SAMEORIGIN for embeds), Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy
+minimal. HTTPS only. Secrets in Vercel env; never in the repo or client bundle.
+
+## 5. Files & storage
+
+- Private R2 bucket; no public object URLs for documents/photos used in review.
+- Uploads via short-lived presigned PUT scoped to key + content-type + size.
+- Allow-list: PDF/JPG/PNG/WebP. Certificates ≤ 5 MB, photo ≤ 3 MB. Verify on server after upload;
+  delete invalid objects.
+- Download via 5-minute signed GET after authorization check. Log access to sensitive docs.
+- Serve user-uploaded images from a separate origin or with `Content-Disposition: attachment` where
+  possible. Strip EXIF (including GPS) from photos.
+- Optional malware scan hook before making a document available.
+
+## 6. Abuse & rate limits
+
+- Application submit: 3/hour/IP, 1 per email (duplicates flagged, not silently dropped).
+- Login: 5 attempts / 15 min / account+IP, exponential backoff, generic error text.
+- Activation/reset/track lookups: 5/hour/IP; tracking requires email **and** reference.
+- Attendance/exam submit: session-bound idempotency.
+- Upload: 20/hour/user.
+- Public certificate verification: rate-limit and require exact verification number (no listing).
+
+## 7. Data protection & privacy
+
+- Consent recorded for application processing and separately for public use of photos/testimonials.
+- PII at rest encrypted by the DB provider; application documents in private storage only.
+- Backups: Neon PITR + nightly encrypted `pg_dump` to R2, 30-day retention, quarterly restore test.
+- Retention: unsuccessful applications purged/anonymized after 12 months; student records retained
+  per PIGD policy; deletion requests honored where lawful.
+- Field-level minimization: no data collected that the Word spec doesn't require.
+- Audit logs immutable (append-only), retained 2 years, include actor, IP, action, entity, diff.
+
+## 8. Third parties
+
+- Resend: verified sending domain with SPF/DKIM/DMARC; webhook signing verified.
+- Cloudflare R2: separate API tokens per environment, least privilege.
+- Google: OAuth per facilitator (no service account, no Workspace delegation) scoped to Calendar
+  event creation only. Client secret in the VPS env, never the client. The refresh tokens we hold
+  for named individuals are encrypted with AES-256-GCM under `GOOGLE_TOKEN_KEY`, so a database dump
+  alone yields nothing usable; the key lives only in the server env (mode 600). Rotating the key
+  invalidates every connection and staff must reconnect — see
+  [ADR 0003](adr/0003-per-facilitator-google-oauth.md). Disconnecting revokes at Google first.
+- Upstash, Sentry: scrub PII from events (no emails, no document contents, no passwords).
+  For Sentry that rule lives in one file — `src/lib/sentry-filter.ts` — and is tested, because a
+  scrubber that quietly stops working is a leak nobody can see. Two layers: `dataCollection` stops
+  the SDK gathering Mongo query parameters and result documents, HTTP bodies, `/api/chat` prompt
+  text, cookies and the client IP at all; `beforeSend` then redacts what those switches cannot
+  reach, which is a bearer token carried in a *path* (`/verify/<token>`), an OAuth `code`/`state`
+  on the callback, an `X-Amz-Signature` quoted in a fetch error, and the local part of any email
+  address (`g***@pigds.org`). Session replay is sampled at zero and runs only on a session that
+  errored, with every text node masked and all media blocked.
+
+## 9. Exam integrity
+
+- One attempt per student per assessment (DB unique constraint).
+- Server-side timer: opening/closing enforced on submit, not just UI.
+- Answers saved incrementally with server timestamp; late submit rejected.
+- Shuffle questions/options per attempt; do not reveal correct answers until results are published.
+- Log suspicious actions (multiple tabs, repeated submits) for admin review.
+
+## 10. Review checklist (security-reviewer agent)
+
+- [ ] Every new action/route has explicit authz + zod validation
+- [ ] No user input reaches HTML/SQL/filesystem unsanitized
+- [ ] Uploads validated server-side, stored private, served signed
+- [ ] Idempotency on all retryable mutations
+- [ ] Rate limits on public/enumerable endpoints
+- [ ] No secrets/PII in logs, Sentry, URLs, or client bundles
+- [ ] Audit entry for admin mutations
+- [ ] CSP/headers intact; no new `unsafe-*`
+- [ ] Dependencies scanned (`pnpm audit`), no criticals

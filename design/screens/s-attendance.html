@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="attendance" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Attendance</h1><p class="page-sub">7 of 8 held classes attended · 88%</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export record</button></div>
+  </div>
+
+  <!-- check-in -->
+  <div class="card" style="overflow:hidden;border-color:#C9DFD0;margin-bottom:18px">
+    <div style="display:grid;grid-template-columns:1.5fr 1fr">
+      <div style="padding:26px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="pill pill-open"><span class="dot"></span>Live class in session</span><span class="fine">Check-in open</span></div>
+        <h2 class="display-3" style="font-size:1.55rem;margin-top:12px">Module 9 · Capstone Project & Careers</h2>
+        <p class="fine" style="margin-top:3px">12 December 2026 · 10:00–12:00 WAT · Prof. Emeka Nwankwo</p>
+        <div class="notice notice-warn" style="margin-top:14px"><i data-lucide="clock"></i><span>Check-in opened at <strong>11:50 WAT</strong> (10 minutes before the class ends) and closes at <strong>12:15 WAT</strong>.</span></div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-gold btn-lg"><i data-lucide="check-check"></i> Check in now</button>
+          <button class="btn btn-outline btn-lg" style="height:52px"><i data-lucide="video"></i> Join class</button>
+        </div>
+        <p class="fine" style="margin-top:10px"><i data-lucide="shield-check" style="width:12px;height:12px;vertical-align:-2px"></i> Your registration ID, class and check-in time will be recorded automatically.</p>
+      </div>
+      <div style="background:var(--sand-soft);border-left:1px solid var(--line-soft);padding:24px;display:flex;flex-direction:column;justify-content:center">
+        <div class="eyebrow" style="font-size:10px">Your record</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-top:8px"><span style="font-family:Fraunces,serif;font-size:42px;color:var(--forest-900);line-height:1">88<span style="font-size:20px">%</span></span><span class="pill pill-open" style="margin-left:8px">Good standing</span></div>
+        <div class="progress" style="margin-top:12px"><span style="width:88%"></span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Attended</div><div class="strong" style="font-size:16px">7</div></div>
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Missed</div><div class="strong" style="font-size:16px">1</div></div>
+        </div>
+        <div class="fine" style="margin-top:14px;font-size:11.5px">Minimum 70% required for certificate eligibility.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-main grid" style="gap:18px;align-items:start">
+    <div class="card card-pad">
+      <div class="card-head"><h3 class="card-title">Attendance history</h3><span class="pill pill-neutral">Cohort C2026</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Class</th><th>Date</th><th>Check-in</th><th>Method</th><th class="right">Status</th></tr></thead>
+          <tbody>
+            <tr><td class="cell-main">Module 9 · Capstone Project</td><td class="num">12 Dec 2026</td><td class="fine">—</td><td class="fine">Portal</td><td class="right"><span class="pill pill-warn">Open now</span></td></tr>
+            <tr><td class="cell-main">Module 8 · Climate Change</td><td class="num">10 Oct 2026</td><td class="num">11:54 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 7 · Policy, Law & Ethics</td><td class="num">12 Sep 2026</td><td class="num">11:58 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 6 · Community Conservation</td><td class="num">8 Aug 2026</td><td class="fine">—</td><td class="fine">—</td><td class="right"><span class="pill pill-danger">Absent</span></td></tr>
+            <tr><td class="cell-main">Module 5 · Wildlife Monitoring</td><td class="num">11 Jul 2026</td><td class="num">11:52 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 4 · Field Methods</td><td class="num">13 Jun 2026</td><td class="num">11:56 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 3 · Conservation Genetics</td><td class="num">9 May 2026</td><td class="num">11:51 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 2 · Taxonomy</td><td class="num">11 Apr 2026</td><td class="num">11:59 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+            <tr><td class="cell-main">Module 1 · Foundations</td><td class="num">14 Mar 2026</td><td class="num">11:53 WAT</td><td class="fine">Portal</td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="fine" style="margin-top:10px">Absences can be excused by the programme team. Contact the office if a record is incorrect.</p>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">How check-in works</div>
+        <div class="timeline" style="margin-top:12px">
+          <div class="tl-item done"><div class="tl-title">Join the live class</div><div class="tl-meta">Click the Meet link in your portal</div></div>
+          <div class="tl-item now"><div class="tl-title">Check in</div><div class="tl-meta">Opens 10 minutes before the class ends</div></div>
+          <div class="tl-item"><div class="tl-title">Recorded</div><div class="tl-meta">Saved once, automatically, to your record</div></div>
+        </div>
+      </div>
+      <div class="notice notice-info"><i data-lucide="info"></i><span>You can only check in once per class. The button appears only during the check-in window.</span></div>
+      <div class="card card-pad">
+        <div class="strong" style="font-size:13px">Need a correction?</div>
+        <p class="fine" style="margin-top:4px">Ask the programme office within 7 days. Corrections are made by an administrator and logged.</p>
+        <a class="btn btn-outline btn-sm btn-block" href="mailto:sob@pigd.org" style="margin-top:10px"><i data-lucide="mail"></i> Contact the office</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

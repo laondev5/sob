@@ -1,0 +1,44 @@
+# Local MongoDB for development. Transactions need a replica set, so the single
+# node joins `rs0` and every client connects with `directConnection=true` — that
+# keeps the driver from rediscovering the member as an unreachable hostname.
+#
+#   docker compose up -d          # start + auto-initiate
+#   pnpm db:setup                 # create collections and indexes
+#   pnpm db:seed                  # settings + demo cohort (dev only)
+#
+# Production runs the same image behind the app on a private network
+# (see docs/standards/deployment.md).
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: sob-mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      mongo:
+        condition: service_healthy
+    entrypoint:
+      [
+        "mongosh",
+        "--host",
+        "mongo",
+        "--quiet",
+        "--eval",
+        "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }",
+      ]
+    restart: "no"
+
+volumes:
+  mongo-data:

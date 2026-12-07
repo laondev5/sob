@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Results — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="results" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Results</h1><p class="page-sub">Cohort C2026 · provisional until examination board approval</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export sheet</button><button class="btn btn-primary btn-sm"><i data-lucide="send"></i> Publish results</button></div>
+  </div>
+
+  <div class="notice notice-warn" style="margin-bottom:18px"><i data-lucide="clock"></i><span><strong>Final examination pending (18 Dec).</strong> Overall grades below are projections. Publishing is disabled until exam scores are imported.</span></div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">Cohort average</div><div class="stat-value">81<span style="font-size:16px">%</span></div><div class="stat-foot">Projected</div><div class="stat-ico"><i data-lucide="bar-chart-3"></i></div></div>
+    <div class="stat"><div class="stat-label">Highest</div><div class="stat-value">90%</div><div class="stat-foot">Fatima Bello</div><div class="stat-ico"><i data-lucide="trophy"></i></div></div>
+    <div class="stat"><div class="stat-label">Pass rate</div><div class="stat-value">96<span style="font-size:16px">%</span></div><div class="stat-foot">46 of 48</div><div class="stat-ico"><i data-lucide="check-circle-2"></i></div></div>
+    <div class="stat"><div class="stat-label">Below 50%</div><div class="stat-value">2</div><div class="stat-foot">Need support</div><div class="stat-ico" style="background:#FBEBD3;color:var(--warning)"><i data-lucide="alert-triangle"></i></div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.62fr 1fr;gap:18px;align-items:start">
+    <div class="card">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <h3 class="card-title">Cohort results · C2026</h3>
+        <div style="display:flex;gap:8px;align-items:center"><div class="searchbar" style="width:200px"><i data-lucide="search"></i><input placeholder="Search student"></div><select class="select" style="width:auto;height:34px;font-size:12px;padding:0 30px 0 10px"><option>All grades</option><option>Distinction</option><option>Merit</option><option>Pass</option><option>Fail</option></select></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Student</th><th class="right">A1 · 20%</th><th class="right">A2 · 25%</th><th class="right">Participation</th><th class="right">Projected</th><th>Grade</th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">AY</span><div><div class="cell-main">Amina Yusuf</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/014</div></div></div></td><td class="right strong" style="font-size:12px">88</td><td class="right strong" style="font-size:12px">82</td><td class="right strong" style="font-size:12px">88</td><td class="right strong" style="font-size:12px">86</td><td><span class="pill pill-open">Distinction</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">FB</span><div><div class="cell-main">Fatima Bello</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/015</div></div></div></td><td class="right strong" style="font-size:12px">92</td><td class="right strong" style="font-size:12px">89</td><td class="right strong" style="font-size:12px">91</td><td class="right strong" style="font-size:12px">90</td><td><span class="pill pill-open">Distinction</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">IS</span><div><div class="cell-main">Ibrahim Sani</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/017</div></div></div></td><td class="right strong" style="font-size:12px">76</td><td class="right strong" style="font-size:12px">80</td><td class="right strong" style="font-size:12px">100</td><td class="right strong" style="font-size:12px">84</td><td><span class="pill pill-info">Merit</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">GA</span><div><div class="cell-main">Grace Adeyemi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/018</div></div></div></td><td class="right strong" style="font-size:12px">72</td><td class="right strong" style="font-size:12px">68</td><td class="right strong" style="font-size:12px">92</td><td class="right strong" style="font-size:12px">75</td><td><span class="pill pill-info">Merit</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">SA</span><div><div class="cell-main">Samuel Adamu</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/009</div></div></div></td><td class="right strong" style="font-size:12px">65</td><td class="right strong" style="font-size:12px">71</td><td class="right strong" style="font-size:12px">79</td><td class="right strong" style="font-size:12px">71</td><td><span class="pill pill-info">Merit</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">KO</span><div><div class="cell-main">Kelechi Obi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/021</div></div></div></td><td class="right strong" style="font-size:12px">54</td><td class="right strong" style="font-size:12px">48</td><td class="right strong" style="font-size:12px">58</td><td class="right strong" style="font-size:12px">53</td><td><span class="pill pill-neutral">Pass</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">HU</span><div><div class="cell-main">Halima Umar</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/024</div></div></div></td><td class="right strong" style="font-size:12px">63</td><td class="right strong" style="font-size:12px">59</td><td class="right strong" style="font-size:12px">63</td><td class="right strong" style="font-size:12px">61</td><td><span class="pill pill-neutral">Pass</span></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">NE</span><div><div class="cell-main">Ngozi Eze</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/020</div></div></div></td><td class="right strong" style="font-size:12px">45</td><td class="right strong" style="font-size:12px">51</td><td class="right strong" style="font-size:12px">49</td><td class="right strong" style="font-size:12px;color:var(--danger)">49</td><td><span class="pill pill-danger">At risk</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span class="fine" style="font-size:11.5px">Showing 8 of 48 · projection excludes final exam</span><button class="btn btn-ghost btn-sm" style="font-size:11.5px">View all</button></div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title" style="font-size:.95rem">Grade distribution</h3><span class="fine">Projected</span></div>
+        <div class="stack" style="--tw-space-y:11px">
+          <div class="score-row"><div class="lbl">Distinction</div><div class="bar leaf"><span style="width:13%"></span></div><div class="val">6</div></div>
+          <div class="score-row"><div class="lbl">Merit</div><div class="bar gold"><span style="width:42%"></span></div><div class="val">20</div></div>
+          <div class="score-row"><div class="lbl">Pass</div><div class="bar" style="background:var(--sand)"><span style="width:42%;background:var(--info)"></span></div><div class="val">20</div></div>
+          <div class="score-row"><div class="lbl">Fail</div><div class="bar" style="background:var(--sand)"><span style="width:4%;background:var(--danger)"></span></div><div class="val">2</div></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">Results workflow</div>
+        <div class="timeline" style="margin-top:10px">
+          <div class="tl-item done"><div class="tl-title">Assessments 1 & 2 imported</div><div class="tl-meta">Jun 2026</div></div>
+          <div class="tl-item now"><div class="tl-title">Final exam · 18 Dec</div><div class="tl-meta">Scores imported after the exam</div></div>
+          <div class="tl-item"><div class="tl-title">Board review · 22 Dec</div><div class="tl-meta">Ratify final grades</div></div>
+          <div class="tl-item"><div class="tl-title">Publish to students</div><div class="tl-meta">Email notification sent</div></div>
+        </div>
+      </div>
+
+      <div class="notice notice-info"><i data-lucide="info"></i><span>Editing a published grade requires a written reason and is logged. Students see updates immediately.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

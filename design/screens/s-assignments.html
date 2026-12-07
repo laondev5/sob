@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assignments — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="assignments" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Assignments</h1><p class="page-sub">2 open · 1 submitted · 5 graded</p></div>
+    <div class="head-actions"><a class="btn btn-outline btn-sm" href="s-results.html"><i data-lucide="bar-chart-3"></i> View results</a></div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">Open</div><div class="stat-value">2</div><div class="stat-foot">Next due in 3 days</div></div>
+    <div class="stat"><div class="stat-label">Submitted</div><div class="stat-value">1</div><div class="stat-foot">Awaiting grade</div></div>
+    <div class="stat"><div class="stat-label">Graded</div><div class="stat-value">5</div><div class="stat-foot">Average 84%</div></div>
+    <div class="stat"><div class="stat-label">On-time rate</div><div class="stat-value">100<span style="font-size:16px">%</span></div><div class="stat-foot"><span class="delta up"><i data-lucide="trending-up" style="width:12px;height:12px"></i> All on time</span></div></div>
+  </div>
+
+  <div class="grid-main grid" style="gap:18px;align-items:start">
+    <div class="stack">
+
+      <!-- current assignment -->
+      <div class="card" style="overflow:hidden;border-color:#E4D3AF">
+        <div style="padding:22px 24px 18px;border-bottom:1px solid var(--line-soft)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:8px"><span class="pill pill-gold">Open · Due soon</span><span class="fine">Module 9</span></div>
+              <h2 class="display-3" style="font-size:1.45rem;margin-top:8px">Capstone proposal</h2>
+              <p class="fine" style="margin-top:2px">Submit a 1,500-word proposal for your final biodiversity project, with field site and partner organisation.</p>
+            </div>
+            <div style="text-align:right">
+              <div class="fine" style="font-size:11px;text-transform:uppercase;letter-spacing:.07em">Due</div>
+              <div class="strong" style="font-size:15px">15 Dec 2026</div>
+              <div class="pill pill-warn" style="margin-top:5px">3 days left</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:20px 24px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px">
+          <div>
+            <div class="label">Submit your work</div>
+            <div class="dropzone" style="padding:22px 16px">
+              <div style="width:40px;height:40px;border-radius:50%;background:var(--leaf-200);color:var(--forest-800);display:grid;place-items:center;margin:0 auto 8px"><i data-lucide="upload-cloud" style="width:18px;height:18px"></i></div>
+              <div class="strong" style="font-size:13px">Drag and drop your file here</div>
+              <div class="fine" style="margin-top:2px">PDF or DOCX · max 10 MB</div>
+              <button class="btn btn-outline btn-sm" style="margin-top:10px">Browse files</button>
+            </div>
+            <div id="file-row" style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper)">
+              <i data-lucide="file-text" style="width:17px;height:17px;color:var(--forest-700)"></i>
+              <div style="flex:1;min-width:0"><div class="strong truncate" style="font-size:12.5px">capstone-proposal-amina-yusuf.pdf</div><div class="fine" style="font-size:11px">1.2 MB · uploaded just now</div></div>
+              <span class="pill pill-open" style="font-size:9.5px">Ready</span>
+              <button class="btn btn-ghost btn-sm" aria-label="Remove file" style="padding:4px"><i data-lucide="x" style="width:14px;height:14px"></i></button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary btn-sm" style="flex:1"><i data-lucide="send"></i> Submit assignment</button><button class="btn btn-outline btn-sm"><i data-lucide="drafting-compass"></i> Save draft</button></div>
+            <p class="fine" style="margin-top:8px;font-size:11px"><i data-lucide="check" style="width:12px;height:12px;vertical-align:-2px"></i> Saving a draft does not submit. You can resubmit until the deadline.</p>
+          </div>
+          <div style="border-left:1px solid var(--line-soft);padding-left:20px">
+            <div class="label">Marking rubric</div>
+            <div class="stack" style="--tw-space-y:0">
+              <div class="list-row" style="padding:9px 0;border-top:none"><span class="fine" style="color:var(--ink)">Problem & context</span><span class="strong" style="font-size:12px">25%</span></div>
+              <div class="list-row" style="padding:9px 0"><span class="fine" style="color:var(--ink)">Methodology</span><span class="strong" style="font-size:12px">35%</span></div>
+              <div class="list-row" style="padding:9px 0"><span class="fine" style="color:var(--ink)">Feasibility & partner</span><span class="strong" style="font-size:12px">25%</span></div>
+              <div class="list-row" style="padding:9px 0"><span class="fine" style="color:var(--ink)">Writing & references</span><span class="strong" style="font-size:12px">15%</span></div>
+            </div>
+            <div class="notice notice-leaf" style="margin-top:12px;padding:10px 12px;font-size:11.5px"><i data-lucide="graduation-cap"></i><span>Pass mark 50%. Feedback within 10 working days.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- list -->
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px">
+          <h3 class="card-title">All assignments</h3>
+          <div class="chip-row" style="margin:0"><button class="chip active">All</button><button class="chip">Open</button><button class="chip">Submitted</button><button class="chip">Graded</button></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Assignment</th><th>Module</th><th>Due</th><th class="right">Status</th><th class="right">Grade</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main">Capstone proposal</td><td class="fine">Module 9</td><td class="num">15 Dec 2026</td><td class="right"><span class="pill pill-warn">Open</span></td><td class="right fine">—</td></tr>
+              <tr><td class="cell-main">Ethics case study</td><td class="fine">Module 7</td><td class="num">2 Dec 2026</td><td class="right"><span class="pill pill-info">Submitted</span></td><td class="right fine">—</td></tr>
+              <tr><td class="cell-main">Field methods report</td><td class="fine">Module 4</td><td class="num">20 Jun 2026</td><td class="right"><span class="pill pill-open">Graded</span></td><td class="right strong" style="font-size:12.5px">86%</td></tr>
+              <tr><td class="cell-main">Genetics worksheet</td><td class="fine">Module 3</td><td class="num">22 May 2026</td><td class="right"><span class="pill pill-open">Graded</span></td><td class="right strong" style="font-size:12.5px">91%</td></tr>
+              <tr><td class="cell-main">Taxonomy collection</td><td class="fine">Module 2</td><td class="num">18 Apr 2026</td><td class="right"><span class="pill pill-open">Graded</span></td><td class="right strong" style="font-size:12.5px">78%</td></tr>
+              <tr><td class="cell-main">Foundations essay</td><td class="fine">Module 1</td><td class="num">21 Mar 2026</td><td class="right"><span class="pill pill-open">Graded</span></td><td class="right strong" style="font-size:12.5px">82%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">Feedback</div>
+        <h3 class="display-4" style="font-size:1.05rem;margin-top:4px">Ethics case study</h3>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="pill pill-info">Submitted</span><span class="fine">2 Dec · awaiting grade</span></div>
+        <p class="fine" style="margin-top:10px">Your tutor will email you when feedback is ready. You can also check here.</p>
+      </div>
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:8px"><h3 class="card-title" style="font-size:.95rem">Latest feedback</h3><span class="strong" style="font-size:13px">86%</span></div>
+        <p class="fine" style="font-size:12px">Field methods report · Module 4</p>
+        <div class="notice notice-leaf" style="margin-top:10px;padding:10px 12px;font-size:11.5px"><span>“Excellent transect design. Tighten your sampling justification and cite the 2024 survey.”</span></div>
+        <a class="btn btn-outline btn-sm btn-block" href="s-results.html" style="margin-top:10px">See all results</a>
+      </div>
+      <div class="notice notice-info"><i data-lucide="paperclip"></i><span>Accepted formats: PDF, DOCX. Images must be inside the document. Files are scanned and stored privately.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

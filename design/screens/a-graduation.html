@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graduation & certificates — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="graduation" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Graduation & certificates</h1><p class="page-sub">Ceremony 8 January 2027 · Cohort C2026</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export list</button><button class="btn btn-gold btn-sm"><i data-lucide="award"></i> Generate certificates</button></div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">Eligible</div><div class="stat-value">46</div><div class="stat-foot">of 48 students</div><div class="stat-ico"><i data-lucide="graduation-cap"></i></div></div>
+    <div class="stat"><div class="stat-label">Pending requirements</div><div class="stat-value">2</div><div class="stat-foot">Capstone or fees</div><div class="stat-ico" style="background:#FBEBD3;color:var(--warning)"><i data-lucide="alert-triangle"></i></div></div>
+    <div class="stat"><div class="stat-label">Certificates issued</div><div class="stat-value">0</div><div class="stat-foot">Ready to generate</div><div class="stat-ico"><i data-lucide="file-badge"></i></div></div>
+    <div class="stat"><div class="stat-label">Public verifications</div><div class="stat-value">128</div><div class="stat-foot">Views in 30 days</div><div class="stat-ico"><i data-lucide="shield-check"></i></div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.62fr 1fr;gap:18px;align-items:start">
+    <div class="card">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <h3 class="card-title">Eligibility & certificate issue</h3>
+        <div style="display:flex;gap:8px;align-items:center"><div class="searchbar" style="width:190px"><i data-lucide="search"></i><input placeholder="Search student"></div><select class="select" style="width:auto;height:34px;font-size:12px;padding:0 30px 0 10px"><option>All statuses</option><option>Eligible</option><option>Pending</option><option>Issued</option></select></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Student</th><th>Attendance</th><th>Assessments</th><th>Capstone</th><th>Fees</th><th>Status</th><th class="right">Certificate</th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">AY</span><div><div class="cell-main" style="white-space:nowrap">Amina Yusuf</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/014</div></div></div></td><td><span class="fine" style="color:var(--forest-700)">88%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-open">Eligible</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:10.5px">Generate</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">FB</span><div><div class="cell-main" style="white-space:nowrap">Fatima Bello</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/015</div></div></div></td><td><span class="fine" style="color:var(--forest-700)">91%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-open">Eligible</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:10.5px">Generate</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">IS</span><div><div class="cell-main" style="white-space:nowrap">Ibrahim Sani</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/017</div></div></div></td><td><span class="fine" style="color:var(--forest-700)">100%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-open">Eligible</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:10.5px">Generate</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">GA</span><div><div class="cell-main" style="white-space:nowrap">Grace Adeyemi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/018</div></div></div></td><td><span class="fine" style="color:var(--forest-700)">94%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-open">Eligible</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:10.5px">Generate</button></td></tr>
+            <tr style="background:#FDF8F1"><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">KO</span><div><div class="cell-main" style="white-space:nowrap">Kelechi Obi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/021</div></div></div></td><td><span class="fine" style="color:var(--danger)">58%</span></td><td><span class="fine" style="color:var(--warning)">Assessment 2 failed</span></td><td><span class="pill pill-warn" style="font-size:9px">Not submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-warn">Pending</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:10.5px">View</button></td></tr>
+            <tr style="background:#FDF8F1"><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">HU</span><div><div class="cell-main" style="white-space:nowrap">Halima Umar</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/024</div></div></div></td><td><span class="fine" style="color:var(--danger)">63%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--danger)">Outstanding</span></td><td><span class="pill pill-warn">Pending</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:10.5px">View</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">SA</span><div><div class="cell-main" style="white-space:nowrap">Samuel Adamu</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/009</div></div></div></td><td><span class="fine" style="color:var(--forest-700)">79%</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Passed</span></td><td><span class="pill pill-info" style="font-size:9px">Submitted</span></td><td><span class="fine" style="color:var(--forest-700)"><i data-lucide="check" style="width:11px;height:11px;vertical-align:-1px"></i> Cleared</span></td><td><span class="pill pill-open">Eligible</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:10.5px">Generate</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span class="fine" style="font-size:11.5px">Showing 7 of 48 · 46 eligible</span><button class="btn btn-gold btn-sm"><i data-lucide="award"></i> Generate all 46</button></div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:12px"><h3 class="card-title" style="font-size:.95rem">Ceremony</h3><span class="pill pill-gold">8 Jan 2027</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px"><i data-lucide="map-pin" style="width:14px;height:14px;color:var(--forest-700);margin-top:2px"></i><div><div class="strong" style="font-size:12px">PIGD Sanctuary of Grace</div><div class="fine" style="font-size:11px">Kaduna · 11:00–13:00 WAT</div></div></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><i data-lucide="users" style="width:14px;height:14px;color:var(--forest-700);margin-top:2px"></i><div><div class="strong" style="font-size:12px">96 guests expected</div><div class="fine" style="font-size:11px">48 graduands · 2 guests each</div></div></div>
+        <div class="divider" style="margin:12px 0"></div>
+        <div class="switch-row"><div><div class="strong" style="font-size:12px">RSVP collection</div><div class="fine" style="font-size:10.5px">Guests RSVP by 20 Dec</div></div><span class="switch on"></span></div>
+        <div class="switch-row"><div><div class="strong" style="font-size:12px">Certificate collection</div><div class="fine" style="font-size:10.5px">Digital + printed at ceremony</div></div><span class="switch on"></span></div>
+        <button class="btn btn-outline btn-sm btn-block" style="margin-top:10px"><i data-lucide="settings-2"></i> Edit ceremony details</button>
+      </div>
+
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">Certificate preview</div>
+        <div style="margin-top:10px;border:1px solid #DCC9A3;border-radius:12px;background:linear-gradient(180deg,#FFFDF8,#F7F3EA);padding:16px;text-align:center;position:relative;overflow:hidden">
+          <div style="position:absolute;inset:6px;border:1px solid #E4D3AF;border-radius:8px;pointer-events:none"></div>
+          <div style="font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-600);font-weight:600">School of Biodiversity</div>
+          <div style="font-family:Fraunces,serif;font-size:15px;color:var(--forest-900);margin-top:6px">Certificate of Completion</div>
+          <div class="fine" style="font-size:9px;margin-top:8px">This certifies that</div>
+          <div class="strong" style="font-size:12px;font-family:Fraunces,serif;color:var(--forest-800);margin-top:2px">Amina Yusuf</div>
+          <div class="fine" style="font-size:8.5px;margin-top:4px;line-height:1.5">has completed the nine-month School of Biodiversity programme<br>Cohort C2026</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;padding:0 6px">
+            <div style="text-align:left"><div style="border-bottom:1px solid var(--line);width:56px"></div><div class="fine" style="font-size:6.5px;margin-top:2px">Director</div></div>
+            <div style="width:22px;height:22px;border-radius:50%;background:var(--gold-100);border:1px solid #DCC9A3;display:grid;place-items:center"><i data-lucide="sprout" style="width:10px;height:10px;color:var(--gold-600)"></i></div>
+            <div style="text-align:left"><div style="border-bottom:1px solid var(--line);width:56px"></div><div class="fine" style="font-size:6.5px;margin-top:2px">Registrar</div></div>
+          </div>
+        </div>
+        <div class="fine" style="margin-top:8px;font-size:10.5px;text-align:center">Every certificate carries a unique verification number.</div>
+        <button class="btn btn-ghost btn-sm btn-block" style="margin-top:6px;font-size:11px"><i data-lucide="eye"></i> Preview full certificate</button>
+      </div>
+
+      <div class="notice notice-warn"><i data-lucide="alert-triangle"></i><span><strong>2 students are not eligible.</strong> Kelechi Obi (attendance & assessment) and Halima Umar (fees) will be reviewed after the exam board.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My profile — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="profile" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">My profile</h1><p class="page-sub">Your details, security and notification preferences</p></div>
+    <div class="head-actions"><span class="pill pill-open"><span class="dot"></span>Account active</span></div>
+  </div>
+
+  <div class="grid-main grid" style="gap:18px;align-items:start">
+    <div class="stack">
+
+      <!-- identity -->
+      <div class="card card-pad">
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+          <div class="avatar lg gold">AY</div>
+          <div style="flex:1;min-width:180px">
+            <h2 class="display-3" style="font-size:1.45rem">Amina Yusuf</h2>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap"><span class="mono fine" style="font-size:12px">SOB/C2026/014</span><span class="pill pill-open">Cohort C2026</span></div>
+          </div>
+          <button class="btn btn-outline btn-sm"><i data-lucide="camera"></i> Change photo</button>
+        </div>
+        <div class="divider" style="margin:18px 0"></div>
+        <div class="grid grid-3" style="gap:14px">
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Programme</div><div class="strong" style="font-size:13px;margin-top:2px">School of Biodiversity</div></div>
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Enrolled</div><div class="strong" style="font-size:13px;margin-top:2px">Mar 2026</div></div>
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Expected graduation</div><div class="strong" style="font-size:13px;margin-top:2px">Jan 2027</div></div>
+        </div>
+      </div>
+
+      <!-- personal details -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Personal details</h3><span class="fine">Used on your certificate</span></div>
+        <div class="form-grid" style="margin-top:6px">
+          <div class="field"><label class="label">Full name <span class="req">*</span></label><input class="input" value="Amina Yusuf"></div>
+          <div class="field"><label class="label">Email address</label><input class="input" value="amina.yusuf@example.com" readonly style="background:var(--sand-soft);color:var(--muted)"><div class="hint">Contact the office to change your email.</div></div>
+          <div class="field"><label class="label">Phone number</label><input class="input" value="+234 803 555 0142"></div>
+          <div class="field"><label class="label">WhatsApp number</label><input class="input" value="+234 803 555 0142"><div class="hint">Used for your cohort group invitation.</div></div>
+          <div class="field"><label class="label">State / region</label><select class="select"><option>Kaduna</option><option>Abuja FCT</option><option>Lagos</option><option>Kano</option></select></div>
+          <div class="field"><label class="label">Timezone</label><select class="select"><option>Africa/Lagos (WAT, UTC+1)</option><option>Africa/Accra (GMT)</option><option>Europe/London (GMT/BST)</option></select></div>
+          <div class="field span-2"><label class="label">Name as it should appear on your certificate</label><input class="input" value="Amina Yusuf"><div class="hint">Long names are automatically fitted to the certificate layout.</div></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px">
+          <span class="fine" style="font-size:11.5px"><i data-lucide="cloud-check" style="width:12px;height:12px;vertical-align:-2px;color:var(--forest-700)"></i> All changes saved</span>
+          <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Cancel</button><button class="btn btn-primary btn-sm">Save changes</button></div>
+        </div>
+      </div>
+
+      <!-- notifications -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Email & reminders</h3><span class="fine">Sent to amina.yusuf@example.com</span></div>
+        <div style="margin-top:4px">
+          <div class="switch-row"><div><div class="strong" style="font-size:13px">Class reminders</div><div class="fine">3 days, 1 day and 1 hour before each live class</div></div><span class="switch on"></span></div>
+          <div class="switch-row"><div><div class="strong" style="font-size:13px">Assessment reminders</div><div class="fine">Before each assessment and the final examination</div></div><span class="switch on"></span></div>
+          <div class="switch-row"><div><div class="strong" style="font-size:13px">Assignment deadlines</div><div class="fine">When an assignment is due within 48 hours</div></div><span class="switch on"></span></div>
+          <div class="switch-row"><div><div class="strong" style="font-size:13px">News & opportunities</div><div class="fine">Occasional programme news and field opportunities</div></div><span class="switch"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title" style="font-size:.95rem">Academic identity</h3><i data-lucide="badge-check" style="width:15px;height:15px;color:var(--gold-600)"></i></div>
+        <div class="stack" style="--tw-space-y:10px;font-size:12px">
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Registration ID</div><div style="display:flex;align-items:center;gap:8px;margin-top:2px"><span class="mono strong" style="font-size:13px">SOB/C2026/014</span><button class="btn btn-ghost btn-sm" style="padding:2px" aria-label="Copy ID"><i data-lucide="copy" style="width:13px;height:13px"></i></button></div></div>
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Cohort</div><div class="strong" style="margin-top:2px">C2026 · March–December</div></div>
+          <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Status</div><div style="margin-top:3px"><span class="pill pill-open">Active · Good standing</span></div></div>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:8px"><h3 class="card-title" style="font-size:.95rem">Security</h3><i data-lucide="shield" style="width:15px;height:15px;color:var(--muted)"></i></div>
+        <p class="fine" style="font-size:11.5px">Password last changed 3 months ago.</p>
+        <button class="btn btn-outline btn-sm btn-block" style="margin-top:10px"><i data-lucide="key-round"></i> Change password</button>
+        <div class="divider" style="margin:12px 0"></div>
+        <div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Active session</div>
+        <div style="display:flex;align-items:center;gap:9px;margin-top:6px"><i data-lucide="monitor-smartphone" style="width:15px;height:15px;color:var(--forest-700)"></i><div style="flex:1"><div class="strong" style="font-size:12px">Chrome · Windows</div><div class="fine" style="font-size:10.5px">Kaduna, NG · now</div></div><span class="pill pill-open" style="font-size:9px">This device</span></div>
+        <button class="btn btn-ghost btn-sm btn-block" style="margin-top:10px;color:var(--danger)"><i data-lucide="log-out"></i> Sign out everywhere</button>
+      </div>
+
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">Your cohort</div>
+        <div class="strong" style="font-size:13px;margin-top:4px">C2026 · 48 students</div>
+        <p class="fine" style="margin-top:4px;font-size:11.5px">Join the cohort WhatsApp community for updates between classes.</p>
+        <button class="btn btn-outline btn-sm btn-block" style="margin-top:10px"><i data-lucide="message-circle"></i> Open WhatsApp group</button>
+      </div>
+
+      <div class="notice notice-warn"><i data-lucide="alert-circle"></i><span>Need to correct your name or date of birth? Email the programme office with supporting documents.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

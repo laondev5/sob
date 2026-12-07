@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="overview" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Programme overview</h1><p class="page-sub">Cohort C2026 · Week 38 of 40 · 12 December 2026</p></div>
+    <div class="head-actions"><a class="btn btn-outline btn-sm" href="a-emails.html"><i data-lucide="megaphone"></i> Send announcement</a><a class="btn btn-primary btn-sm" href="a-applications.html"><i data-lucide="inbox"></i> Review applications <span class="pill pill-gold" style="height:19px;font-size:9.5px;margin-left:2px">12</span></a></div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">Applications</div><div class="stat-value">312</div><div class="stat-foot"><span class="delta up"><i data-lucide="arrow-up-right" style="width:12px;height:12px"></i> 12 new</span> this week</div><div class="stat-ico"><i data-lucide="inbox"></i></div></div>
+    <div class="stat"><div class="stat-label">Active students</div><div class="stat-value">148</div><div class="stat-foot">Across 2 cohorts</div><div class="stat-ico"><i data-lucide="users"></i></div></div>
+    <div class="stat"><div class="stat-label">Attendance</div><div class="stat-value">86<span style="font-size:16px">%</span></div><div class="stat-foot"><span class="delta up"><i data-lucide="arrow-up-right" style="width:12px;height:12px"></i> 3 pts</span> vs last class</div><div class="stat-ico"><i data-lucide="user-check"></i></div></div>
+    <div class="stat"><div class="stat-label">Certificates pending</div><div class="stat-value">46</div><div class="stat-foot">Graduation 8 Jan</div><div class="stat-ico"><i data-lucide="award"></i></div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.55fr 1fr;gap:18px;align-items:start">
+    <div class="stack">
+
+      <!-- pipeline -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Application pipeline · C2027</h3><a class="fine" href="a-applications.html" style="color:var(--forest-700);font-weight:600">Manage</a></div>
+        <div class="stack" style="--tw-space-y:13px;margin-top:6px">
+          <div class="score-row"><div class="lbl">New</div><div class="bar"><span style="width:4%"></span></div><div class="val">12</div></div>
+          <div class="score-row"><div class="lbl">Under review</div><div class="bar gold"><span style="width:31%"></span></div><div class="val">96</div></div>
+          <div class="score-row"><div class="lbl">Admitted</div><div class="bar leaf"><span style="width:15%"></span></div><div class="val">48</div></div>
+          <div class="score-row"><div class="lbl">Unsuccessful</div><div class="bar" style="background:var(--sand)"><span style="width:50%;background:var(--muted)"></span></div><div class="val">156</div></div>
+        </div>
+        <div class="divider" style="margin:14px 0"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div class="fine">Applications close <strong style="color:var(--ink)">24 Dec</strong></div>
+          <div class="cd-group" data-countdown="2026-12-24T23:59:00+01:00" data-format="compact"></div>
+        </div>
+      </div>
+
+      <!-- upcoming -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Upcoming sessions</h3><a class="fine" href="a-calendar.html" style="color:var(--forest-700);font-weight:600">Calendar</a></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Session</th><th>Date</th><th>Facilitator</th><th>Meet</th><th class="right">Status</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main">Module 9 · Capstone & Careers</td><td class="num" style="white-space:nowrap">Today, 10:00</td><td>Prof. E. Nwankwo</td><td><a class="fine" style="color:var(--forest-700);white-space:nowrap"><i data-lucide="video" style="width:12px;height:12px;vertical-align:-2px"></i> Meet</a></td><td class="right"><span class="pill pill-open">Live</span></td></tr>
+              <tr><td class="cell-main">Final examination</td><td class="num" style="white-space:nowrap">18 Dec, 09:00</td><td>Exam board</td><td><a class="fine" style="color:var(--forest-700);white-space:nowrap"><i data-lucide="video" style="width:12px;height:12px;vertical-align:-2px"></i> Meet</a></td><td class="right"><span class="pill pill-gold">Scheduled</span></td></tr>
+              <tr><td class="cell-main">Graduation ceremony</td><td class="num" style="white-space:nowrap">8 Jan, 11:00</td><td>Programme office</td><td><span class="fine" style="color:var(--muted)">—</span></td><td class="right"><span class="pill pill-info">Planned</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- cohort health -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Cohort C2026 health</h3><span class="pill pill-open">Good standing</span></div>
+        <div class="grid grid-3" style="gap:14px;margin-top:4px">
+          <div style="background:var(--sand-soft);border-radius:10px;padding:12px"><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em">Avg. assessment</div><div class="strong" style="font-size:20px;margin-top:2px">81%</div><div class="progress thin" style="margin-top:8px"><span style="width:81%"></span></div></div>
+          <div style="background:var(--sand-soft);border-radius:10px;padding:12px"><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em">Assignments on time</div><div class="strong" style="font-size:20px;margin-top:2px">92%</div><div class="progress thin" style="margin-top:8px"><span style="width:92%"></span></div></div>
+          <div style="background:var(--sand-soft);border-radius:10px;padding:12px"><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em">At-risk students</div><div class="strong" style="font-size:20px;margin-top:2px;color:var(--danger)">6</div><div class="fine" style="font-size:10.5px;margin-top:5px">Below 70% attendance</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:6px"><h3 class="card-title">Needs attention</h3><span class="pill pill-warn">4</span></div>
+        <div class="stack" style="--tw-space-y:0">
+          <a class="list-row" href="a-applications.html" style="border-top:none"><span style="display:flex;gap:9px;align-items:center"><i data-lucide="inbox" style="width:15px;height:15px;color:var(--gold-600)"></i><span><span class="strong" style="font-size:12.5px;display:block">12 applications to review</span><span class="fine" style="font-size:11px">Oldest waiting 4 days</span></span></span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--muted)"></i></a>
+          <a class="list-row" href="a-applications.html"><span style="display:flex;gap:9px;align-items:center"><i data-lucide="file-warning" style="width:15px;height:15px;color:var(--warning)"></i><span><span class="strong" style="font-size:12.5px;display:block">3 documents unreadable</span><span class="fine" style="font-size:11px">Applicants asked to re-upload</span></span></span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--muted)"></i></a>
+          <a class="list-row" href="a-emails.html"><span style="display:flex;gap:9px;align-items:center"><i data-lucide="mail-x" style="width:15px;height:15px;color:var(--danger)"></i><span><span class="strong" style="font-size:12.5px;display:block">2 emails failed to send</span><span class="fine" style="font-size:11px">Retry available</span></span></span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--muted)"></i></a>
+          <a class="list-row" href="a-graduation.html"><span style="display:flex;gap:9px;align-items:center"><i data-lucide="award" style="width:15px;height:15px;color:var(--forest-700)"></i><span><span class="strong" style="font-size:12.5px;display:block">46 certificates to generate</span><span class="fine" style="font-size:11px">Graduation in 27 days</span></span></span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--muted)"></i></a>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:8px"><h3 class="card-title">Recent activity</h3><a class="fine" href="a-activity.html" style="color:var(--forest-700);font-weight:600">All</a></div>
+        <div class="timeline">
+          <div class="tl-item done"><div class="tl-title">12 applications admitted</div><div class="tl-meta">Adaeze Obi · 2 hours ago</div></div>
+          <div class="tl-item done"><div class="tl-title">Module 8 results published</div><div class="tl-meta">Dr. Musa Danjuma · yesterday</div></div>
+          <div class="tl-item done"><div class="tl-title">Exam schedule updated</div><div class="tl-meta">Adaeze Obi · 2 days ago</div></div>
+          <div class="tl-item now"><div class="tl-title">Class reminder sent · Module 9</div><div class="tl-meta">System · today 07:00</div></div>
+        </div>
+      </div>
+
+      <div class="notice notice-info"><i data-lucide="calendar-clock"></i><span>Registration for C2027 closes <strong>24 Dec</strong>. Applications received after the deadline are held for the next cohort.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

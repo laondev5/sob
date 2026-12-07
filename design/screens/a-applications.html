@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Applications — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="applications" data-cohort="C2027 · Applications open">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Applications</h1><p class="page-sub">Cohort C2027 · 312 total · closes 24 Dec 2026</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export CSV</button><a class="btn btn-primary btn-sm" href="a-application-detail.html"><i data-lucide="arrow-right-circle"></i> Review next</a></div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">New this week</div><div class="stat-value">12</div><div class="stat-foot">Unopened</div></div>
+    <div class="stat"><div class="stat-label">Under review</div><div class="stat-value">96</div><div class="stat-foot">Avg. 2.1 days in stage</div></div>
+    <div class="stat"><div class="stat-label">Admitted</div><div class="stat-value">48</div><div class="stat-foot">Includes 9 conditional</div></div>
+    <div class="stat"><div class="stat-label">Unsuccessful</div><div class="stat-value">156</div><div class="stat-foot">50% of total</div></div>
+  </div>
+
+  <div class="card table-cards">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="chip-row" style="margin:0">
+        <button class="chip active">All <span class="fine" style="font-size:10px">312</span></button>
+        <button class="chip">New <span class="fine" style="font-size:10px">12</span></button>
+        <button class="chip">Under review <span class="fine" style="font-size:10px">96</span></button>
+        <button class="chip">Admitted <span class="fine" style="font-size:10px">48</span></button>
+        <button class="chip">Unsuccessful <span class="fine" style="font-size:10px">156</span></button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="searchbar" style="width:240px"><i data-lucide="search"></i><input placeholder="Search name, reference, email"></div>
+        <select class="select" style="width:auto;height:34px;font-size:12px;padding:0 30px 0 10px"><option>All dates</option><option>Last 7 days</option><option>Last 30 days</option></select>
+        <button class="btn btn-outline btn-sm"><i data-lucide="sliders-horizontal"></i> Filters</button>
+      </div>
+    </div>
+
+    <div style="padding:8px 18px;background:var(--sand-soft);border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:10px;font-size:12px;flex-wrap:wrap;row-gap:6px" id="bulkbar">
+      <input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select all">
+      <span class="fine">2 selected</span>
+      <span style="width:1px;height:14px;background:var(--line)"></span>
+      <button class="btn btn-ghost btn-sm" style="font-size:11.5px"><i data-lucide="check"></i> Admit</button>
+      <button class="btn btn-ghost btn-sm" style="font-size:11.5px"><i data-lucide="x"></i> Mark unsuccessful</button>
+      <button class="btn btn-ghost btn-sm" style="font-size:11.5px"><i data-lucide="user-check"></i> Assign reviewer</button>
+      <button class="btn btn-ghost btn-sm" style="font-size:11.5px"><i data-lucide="mail"></i> Email</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th style="width:34px"><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select all"></th><th>Applicant</th><th>Reference</th><th>Submitted</th><th>Documents</th><th>Status</th><th>Reviewer</th><th class="right">Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><input type="checkbox" checked style="accent-color:var(--forest-700)" aria-label="Select Chinedu Okafor"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">CO</span><div><div class="cell-main">Chinedu Okafor</div><div class="fine" style="font-size:11px">chinedu.okafor@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0481</td>
+            <td class="num">Today, 09:14</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-info">New</span></td>
+            <td class="fine">—</td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="a-application-detail.html" style="font-size:11px">Review</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" checked style="accent-color:var(--forest-700)" aria-label="Select Fatima Bello"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">FB</span><div><div class="cell-main">Fatima Bello</div><div class="fine" style="font-size:11px">fatima.bello@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0480</td>
+            <td class="num">Today, 08:02</td>
+            <td><span class="pill pill-warn" style="font-size:9.5px"><i data-lucide="alert-triangle" style="width:10px;height:10px"></i> 3/4</span></td>
+            <td><span class="pill pill-info">New</span></td>
+            <td class="fine">—</td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="a-application-detail.html" style="font-size:11px">Review</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Ibrahim Sani"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">IS</span><div><div class="cell-main">Ibrahim Sani</div><div class="fine" style="font-size:11px">ibrahim.sani@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0479</td>
+            <td class="num">Today, 07:41</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-review">Under review</span></td>
+            <td class="fine">A. Obi</td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="a-application-detail.html" style="font-size:11px">Review</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Grace Adeyemi"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">GA</span><div><div class="cell-main">Grace Adeyemi</div><div class="fine" style="font-size:11px">grace.adeyemi@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0478</td>
+            <td class="num">Yesterday</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-open">Admitted</span></td>
+            <td class="fine">A. Obi</td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="a-application-detail.html" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Musa Abdullahi"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">MA</span><div><div class="cell-main">Musa Abdullahi</div><div class="fine" style="font-size:11px">musa.abdullahi@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0477</td>
+            <td class="num">Yesterday</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-review">Under review</span></td>
+            <td class="fine">T. Adebayo</td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="a-application-detail.html" style="font-size:11px">Review</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Ngozi Eze"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">NE</span><div><div class="cell-main">Ngozi Eze</div><div class="fine" style="font-size:11px">ngozi.eze@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0476</td>
+            <td class="num">11 Dec</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-closed">Unsuccessful</span></td>
+            <td class="fine">A. Obi</td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="a-application-detail.html" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Samuel Adamu"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">SA</span><div><div class="cell-main">Samuel Adamu</div><div class="fine" style="font-size:11px">samuel.adamu@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0475</td>
+            <td class="num">11 Dec</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-open">Admitted</span></td>
+            <td class="fine">T. Adebayo</td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="a-application-detail.html" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><input type="checkbox" style="accent-color:var(--forest-700)" aria-label="Select Halima Umar"></td>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">HU</span><div><div class="cell-main">Halima Umar</div><div class="fine" style="font-size:11px">halima.umar@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB-2027-0474</td>
+            <td class="num">10 Dec</td>
+            <td><span class="pill pill-open" style="font-size:9.5px"><i data-lucide="check" style="width:10px;height:10px"></i> 4/4</span></td>
+            <td><span class="pill pill-review">Under review</span></td>
+            <td class="fine">A. Obi</td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="a-application-detail.html" style="font-size:11px">Review</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <span class="fine" style="font-size:11.5px">Showing 1–8 of 312</span>
+      <div style="display:flex;gap:6px;align-items:center"><button class="icon-btn" style="width:30px;height:30px" aria-label="Previous"><i data-lucide="chevron-left" style="width:14px;height:14px"></i></button><button class="btn btn-primary btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">1</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">2</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">3</button><span class="fine">…</span><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">39</button><button class="icon-btn" style="width:30px;height:30px" aria-label="Next"><i data-lucide="chevron-right" style="width:14px;height:14px"></i></button></div>
+    </div>
+  </div>
+
+  <div class="notice notice-info" style="margin-top:16px"><i data-lucide="shield-check"></i><span>Applications and uploaded documents are private. Only administrators and assigned reviewers can open them; every view is logged.</span></div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

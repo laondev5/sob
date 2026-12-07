@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="attendance" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Attendance</h1><p class="page-sub">Cohort C2026 · Module 9 live session</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export</button><button class="btn btn-primary btn-sm"><i data-lucide="user-check"></i> Mark attendance</button></div>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="pill pill-open"><span class="dot"></span>Check-in open</span>
+        <div><div class="strong" style="font-size:14px">Module 9 · Capstone Project & Careers</div><div class="fine" style="font-size:11.5px">12 Dec 2026 · 10:00–12:00 WAT · Prof. Emeka Nwankwo</div></div>
+      </div>
+      <select class="select" style="width:auto;min-width:250px;height:36px;font-size:12px"><option>Module 9 · 12 Dec 2026</option><option>Module 8 · 10 Oct 2026</option><option>Module 7 · 12 Sep 2026</option></select>
+    </div>
+    <div class="divider" style="margin:16px 0"></div>
+    <div class="grid grid-4" style="gap:14px">
+      <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Checked in</div><div class="strong" style="font-size:22px;font-family:Fraunces,serif">46 <span class="fine" style="font-size:11px;font-family:Inter">of 48</span></div></div>
+      <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Window closes</div><div class="strong" style="font-size:22px;font-family:Fraunces,serif">12:15</div><div class="fine" style="font-size:10.5px">in 9 minutes</div></div>
+      <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Absent</div><div class="strong" style="font-size:22px;font-family:Fraunces,serif">2</div></div>
+      <div><div class="fine" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em">Session rate</div><div class="strong" style="font-size:22px;font-family:Fraunces,serif">96%</div></div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.6fr 1fr;gap:18px;align-items:start">
+    <div class="card">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <h3 class="card-title">Attendance register</h3>
+        <div class="searchbar" style="width:230px;flex:none"><i data-lucide="search"></i><input placeholder="Search student"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Student</th><th>Check-in</th><th>Method</th><th>Status</th><th class="right">Action</th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">AY</span><div><div class="cell-main">Amina Yusuf</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/014</div></div></div></td><td class="num">11:54 WAT</td><td class="fine">Portal</td><td><span class="pill pill-open">Present</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">FB</span><div><div class="cell-main">Fatima Bello</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/015</div></div></div></td><td class="num">11:51 WAT</td><td class="fine">Portal</td><td><span class="pill pill-open">Present</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">IS</span><div><div class="cell-main">Ibrahim Sani</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/017</div></div></div></td><td class="num">11:59 WAT</td><td class="fine">Portal</td><td><span class="pill pill-open">Present</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+            <tr style="background:#FDF8F1"><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">KO</span><div><div class="cell-main">Kelechi Obi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/021</div></div></div></td><td class="fine">—</td><td class="fine">—</td><td><span class="pill pill-warn">Not checked in</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:11px">Mark present</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">GA</span><div><div class="cell-main">Grace Adeyemi</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/018</div></div></div></td><td class="num">11:57 WAT</td><td class="fine">Portal</td><td><span class="pill pill-open">Present</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+            <tr style="background:#FDF8F1"><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">HU</span><div><div class="cell-main">Halima Umar</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/024</div></div></div></td><td class="fine">—</td><td class="fine">—</td><td><span class="pill pill-warn">Not checked in</span></td><td class="right"><button class="btn btn-outline btn-sm" style="font-size:11px">Mark present</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">SA</span><div><div class="cell-main">Samuel Adamu</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/009</div></div></div></td><td class="num">11:55 WAT</td><td class="fine">Portal</td><td><span class="pill pill-open">Present</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">NE</span><div><div class="cell-main">Ngozi Eze</div><div class="fine mono" style="font-size:10.5px">SOB/C2026/020</div></div></div></td><td class="num">12:01 WAT</td><td class="fine">Manual · A. Obi</td><td><span class="pill pill-info">Present · late</span></td><td class="right"><button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:12px 18px;display:flex;justify-content:space-between;align-items:center"><span class="fine" style="font-size:11.5px">Showing 8 of 48 students</span><a class="fine" href="#" style="color:var(--forest-700);font-weight:600;font-size:11.5px">View all</a></div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title" style="font-size:.95rem">Check-in window</h3><span class="switch on"></span></div>
+        <div class="timeline">
+          <div class="tl-item done"><div class="tl-title">Class starts · 10:00</div><div class="tl-meta">Students join with their Meet link</div></div>
+          <div class="tl-item done"><div class="tl-title">Check-in opens · 11:50</div><div class="tl-meta">10 minutes before class ends</div></div>
+          <div class="tl-item now"><div class="tl-title">Check-in closes · 12:15</div><div class="tl-meta">15 minutes after class ends</div></div>
+          <div class="tl-item"><div class="tl-title">Record locked</div><div class="tl-meta">Only admins can correct after this</div></div>
+        </div>
+        <div class="divider" style="margin:12px 0"></div>
+        <div class="field" style="margin-bottom:0"><label class="label">Automatic window</label><select class="select"><option>Opens 10 min before end, closes 15 min after</option><option>Opens 5 min before end, closes 15 min after</option><option>Admin-controlled</option></select></div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">Cohort attendance</div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span style="font-family:Fraunces,serif;font-size:32px;line-height:1;color:var(--forest-900)">86%</span><span class="fine">average</span></div>
+        <div class="progress" style="margin-top:8px"><span style="width:86%"></span></div>
+        <div class="fine" style="margin-top:8px;font-size:11.5px">6 students below the 70% certificate threshold.</div>
+        <a class="btn btn-outline btn-sm btn-block" href="a-students.html" style="margin-top:10px"><i data-lucide="users"></i> View at-risk students</a>
+      </div>
+
+      <div class="notice notice-info"><i data-lucide="shield-check"></i><span>Manual changes require a reason and are written to the activity log with your name and time.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

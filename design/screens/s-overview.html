@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="overview" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Good morning, Amina</h1><p class="page-sub">Saturday, 12 December 2026 · Cohort C2026 · Module 9 of 9</p></div>
+    <div class="head-actions">
+      <a class="btn btn-outline btn-sm" href="s-calendar.html"><i data-lucide="calendar-days"></i> Calendar</a>
+      <a class="btn btn-primary btn-sm" href="#"><i data-lucide="video"></i> Join live class</a>
+    </div>
+  </div>
+
+  <!-- greeting / progress -->
+  <div class="hero-greet" style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:16px;position:relative;min-width:0">
+      <span class="avatar xl" style="background:var(--gold-100);color:#4A3410">AY</span>
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="display-3" style="font-size:1.5rem">Amina Yusuf</h2><span class="pill pill-open" style="background:rgba(111,207,151,.16);border-color:rgba(111,207,151,.3);color:#9FE0B8"><span class="dot"></span>Active</span></div>
+        <p style="font-size:12.5px;margin-top:3px"><span class="mono">SOB/C2026/014</span> · amina.yusuf@example.com</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:12px;max-width:420px">
+          <div class="progress" style="flex:1;background:rgba(255,255,255,.14)"><span style="width:87%"></span></div>
+          <span style="font-size:11.5px;color:#C7D2C9;font-weight:600">87%</span>
+        </div>
+        <p style="font-size:11px;color:#9FB2A7;margin-top:5px">Programme progress · 8 of 9 modules complete</p>
+      </div>
+    </div>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="8"></circle>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#C8943F" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="34.3" transform="rotate(-90 50 50)"></circle>
+      </svg>
+      <div class="ring-label"><div><div style="font-family:Fraunces,serif;font-size:19px;color:#F5F0E3;line-height:1">87%</div><div style="font-size:8.5px;color:#9FB2A7;text-transform:uppercase;letter-spacing:.1em;margin-top:2px">complete</div></div></div>
+    </div>
+  </div>
+
+  <!-- stats -->
+  <div class="grid grid-4" style="gap:14px;margin-top:18px">
+    <div class="stat"><div class="stat-label">Attendance <i data-lucide="user-check" style="width:14px;height:14px"></i></div><div class="stat-value">88%</div><div class="stat-foot"><span class="delta up">7 of 8</span> classes attended</div></div>
+    <div class="stat"><div class="stat-label">Average score <i data-lucide="target" style="width:14px;height:14px"></i></div><div class="stat-value">85%</div><div class="stat-foot">Across 2 assessments</div></div>
+    <div class="stat"><div class="stat-label">Assignments <i data-lucide="file-check" style="width:14px;height:14px"></i></div><div class="stat-value">6/8</div><div class="stat-foot"><span class="delta up">2 open</span> this week</div></div>
+    <div class="stat"><div class="stat-label">Next class <i data-lucide="video" style="width:14px;height:14px"></i></div><div class="stat-value">Today</div><div class="stat-foot">10:00–12:00 WAT</div></div>
+  </div>
+
+  <div class="grid grid-main" style="gap:18px;margin-top:18px">
+    <div class="stack" style="--tw-space-y:18px">
+      <!-- next class -->
+      <div class="class-card" style="border-color:#C9DFD0">
+        <div class="card-head" style="margin-bottom:12px">
+          <span class="pill pill-open"><span class="dot"></span>Live now</span>
+          <span class="fine">Reminder sent 1 hour ago</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:14px">
+          <span class="module-ico" style="width:48px;height:48px;background:var(--leaf-200);color:var(--forest-800)"><i data-lucide="award"></i></span>
+          <div style="min-width:0;flex:1">
+            <div class="eyebrow" style="font-size:10px">Module 9 · Live class</div>
+            <h3 class="display-4" style="font-size:1.25rem;margin-top:4px">Capstone Project & Careers</h3>
+            <p class="fine" style="margin-top:3px">Prof. Emeka Nwankwo · 10:00–12:00 WAT · Google Meet</p>
+          </div>
+        </div>
+        <div class="join-strip" style="margin-top:14px"><i data-lucide="video"></i><span>Attendance check-in opens at <strong>11:50 WAT</strong> and closes at 12:15.</span></div>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-primary"><i data-lucide="video"></i> Join in Google Meet</button>
+          <button class="btn btn-outline"><i data-lucide="calendar-plus"></i> Add to calendar</button>
+          <a class="btn btn-ghost" href="s-attendance.html" style="margin-left:auto">Check in <i data-lucide="arrow-right"></i></a>
+        </div>
+      </div>
+
+      <!-- modules -->
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">My modules</h3><a class="btn btn-ghost btn-sm" href="s-modules.html">All modules <i data-lucide="arrow-right"></i></a></div>
+        <div class="stack" style="--tw-space-y:2px">
+          <div class="list-row"><span class="module-ico" style="width:36px;height:36px;background:var(--leaf-200)"><i data-lucide="cloud-sun"></i></span><div class="grow"><div class="strong" style="font-size:13px">Module 8 · Climate Change & Biodiversity</div><div class="progress thin" style="margin-top:6px"><span style="width:100%"></span></div></div><span class="pill pill-open">Completed</span></div>
+          <div class="list-row"><span class="module-ico" style="width:36px;height:36px;background:var(--gold-100)"><i data-lucide="award"></i></span><div class="grow"><div class="strong" style="font-size:13px">Module 9 · Capstone Project & Careers</div><div class="progress thin gold" style="margin-top:6px"><span style="width:55%"></span></div></div><span class="pill pill-warn">In progress</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack" style="--tw-space-y:18px">
+      <!-- assessment -->
+      <div class="card card-pad tint-gold">
+        <div class="card-head" style="margin-bottom:8px"><span class="eyebrow" style="font-size:10px">Final examination</span><span class="pill pill-gold">18 Dec</span></div>
+        <h3 class="display-4" style="font-size:1.2rem">Comprehensive final exam</h3>
+        <p class="fine" style="margin-top:4px">Opens 09:00 WAT · 120 minutes · 60 questions · 100 marks</p>
+        <div style="display:flex;gap:16px;margin-top:14px;font-size:11.5px;color:var(--muted)"><span><i data-lucide="clock" style="width:12px;height:12px;vertical-align:-2px"></i> 6 days away</span><span><i data-lucide="shield-check" style="width:12px;height:12px;vertical-align:-2px"></i> One attempt</span></div>
+        <a class="btn btn-primary btn-sm btn-block" href="s-assessments.html" style="margin-top:14px">Exam details <i data-lucide="arrow-right"></i></a>
+      </div>
+
+      <!-- announcements -->
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title">Announcements</h3><span class="pill pill-neutral">3 new</span></div>
+        <div class="stack" style="--tw-space-y:2px">
+          <div class="list-row" style="align-items:flex-start"><span class="module-ico" style="width:32px;height:32px"><i data-lucide="megaphone"></i></span><div class="grow"><div class="strong" style="font-size:12.5px;line-height:1.4">Final exam timetable published</div><div class="fine" style="margin-top:2px">2 Dec 2026 · Exams</div></div></div>
+          <div class="list-row" style="align-items:flex-start"><span class="module-ico" style="width:32px;height:32px"><i data-lucide="presentation"></i></span><div class="grow"><div class="strong" style="font-size:12.5px;line-height:1.4">Capstone presentations moved to 12 Dec</div><div class="fine" style="margin-top:2px">28 Nov 2026 · Schedule</div></div></div>
+          <div class="list-row" style="align-items:flex-start"><span class="module-ico" style="width:32px;height:32px"><i data-lucide="award"></i></span><div class="grow"><div class="strong" style="font-size:12.5px;line-height:1.4">Graduation ceremony details</div><div class="fine" style="margin-top:2px">24 Nov 2026 · Programme</div></div></div>
+        </div>
+      </div>
+
+      <!-- whatsapp -->
+      <div class="card card-pad" style="background:#0F3D2D;border-color:#1B5A40">
+        <div style="display:flex;align-items:center;gap:10px;color:#F2EDDF"><i data-lucide="message-circle" style="width:20px;height:20px;color:#7BC39A"></i><div class="strong" style="font-size:13px">Cohort C2026 community</div></div>
+        <p style="font-size:12px;color:#A9BBB0;margin-top:6px">Class reminders, resources and discussion with your cohort.</p>
+        <a class="btn btn-gold btn-sm btn-block" href="#" style="margin-top:12px">Open WhatsApp group <i data-lucide="arrow-up-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

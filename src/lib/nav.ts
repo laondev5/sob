@@ -1,0 +1,120 @@
+import {
+  Award,
+  Bell,
+  BookOpen,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  Inbox,
+  LayoutDashboard,
+  Megaphone,
+  ScrollText,
+  Settings,
+  UserCheck,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  /** Route is in the approved information architecture but not built yet. */
+  planned?: boolean;
+};
+export type NavGroup = { group: string; items: readonly NavItem[] };
+
+export const STUDENT_NAV: readonly NavGroup[] = [
+  {
+    group: "Learning",
+    items: [
+      { href: "/portal", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/portal/modules", label: "Modules & materials", icon: BookOpen },
+      { href: "/portal/assignments", label: "Assignments", icon: FileText },
+    ],
+  },
+  {
+    group: "Schedule",
+    items: [
+      {
+        href: "/portal/calendar",
+        label: "Calendar & live classes",
+        icon: CalendarDays,
+      },
+      { href: "/portal/attendance", label: "Attendance", icon: UserCheck },
+    ],
+  },
+  {
+    group: "Progress",
+    items: [
+      { href: "/portal/assessments", label: "Assessments", icon: ClipboardCheck },
+      { href: "/portal/results", label: "Results & record", icon: GraduationCap },
+    ],
+  },
+  {
+    group: "Account",
+    items: [
+      { href: "/portal/notifications", label: "Notifications", icon: Bell },
+      { href: "/portal/profile", label: "My profile", icon: UserRound },
+    ],
+  },
+] as const;
+
+export const ADMIN_NAV: readonly NavGroup[] = [
+  {
+    group: "Programme",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/admin/applications", label: "Application review", icon: Inbox },
+      { href: "/admin/students", label: "Students & cohorts", icon: Users },
+    ],
+  },
+  {
+    group: "Delivery",
+    items: [
+      { href: "/admin/timetable", label: "Timetable & Meet links", icon: CalendarDays },
+      { href: "/admin/assessments", label: "Assessments & papers", icon: ClipboardCheck },
+      { href: "/admin/assignments", label: "Assignment marking", icon: FileText },
+      { href: "/admin/results", label: "Results & grades", icon: GraduationCap },
+      { href: "/admin/certificates", label: "Certificates", icon: Award },
+    ],
+  },
+  {
+    group: "Content",
+    items: [
+      { href: "/admin/news", label: "News & publications", icon: Megaphone },
+      { href: "/admin/modules", label: "Modules & materials", icon: BookOpen },
+    ],
+  },
+  {
+    group: "System",
+    items: [
+      { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+      { href: "/admin/settings", label: "Programme settings", icon: Settings },
+    ],
+  },
+] as const;
+
+/**
+ * The nav lists hold icon components, and a Server Component may not pass a
+ * function to a Client Component. So the shell asks for a list by key and
+ * resolves it client-side instead of receiving the objects.
+ */
+export const NAV_BY_KEY = { student: STUDENT_NAV, admin: ADMIN_NAV } as const;
+export type NavKey = keyof typeof NAV_BY_KEY;
+
+export function crumbFor(pathname: string, nav: readonly NavGroup[] = STUDENT_NAV) {
+  let best: { label: string; length: number } | null = null;
+  for (const section of nav) {
+    for (const item of section.items) {
+      const matches = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+      if (matches && (!best || item.href.length > best.length)) {
+        best = { label: item.label, length: item.href.length };
+      }
+    }
+  }
+  return best?.label ?? "Overview";
+}

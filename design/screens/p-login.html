@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student sign in — PIGD School of Biodiversity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div id="page" style="min-height:100vh">
+  <div class="auth-split">
+    <div class="auth-left">
+      <img src="../assets/img/hero.jpg" alt="">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,35,25,.45),rgba(7,35,25,.92));z-index:0"></div>
+      <div style="position:relative;z-index:1">
+        <a class="brand" href="p-landing.html"><span class="brand-mark"><i data-lucide="leaf"></i></span><span><span class="brand-name" style="color:#F5F0E3">PIGD</span><span class="brand-sub" style="color:#9FB2A7">School of Biodiversity</span></span></a>
+      </div>
+      <div style="position:relative;z-index:1;max-width:440px">
+        <p style="font-family:Fraunces,Georgia,serif;font-size:1.7rem;line-height:1.38;color:#F7F2E5">“The live classes and field assignments changed how I see my own community.”</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:20px">
+          <span class="avatar" style="background:#C8943F;color:#221A08">AY</span>
+          <div><div style="font-size:13.5px;font-weight:600;color:#F2EDDF">Amina Yusuf</div><div style="font-size:11.5px;color:#9FB2A7">Cohort C2027 · Student</div></div>
+        </div>
+      </div>
+      <div style="position:relative;z-index:1;display:flex;gap:26px">
+        <div><div style="font-family:Fraunces,serif;font-size:1.5rem;color:#F5F0E3">9</div><div style="font-size:11px;color:#9FB2A7">months</div></div>
+        <div><div style="font-family:Fraunces,serif;font-size:1.5rem;color:#F5F0E3">9</div><div style="font-size:11px;color:#9FB2A7">live classes</div></div>
+        <div><div style="font-family:Fraunces,serif;font-size:1.5rem;color:#F5F0E3">1</div><div style="font-size:11px;color:#9FB2A7">cohort community</div></div>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="auth-card">
+        <a class="brand" href="p-landing.html" style="margin-bottom:30px"><span class="brand-mark"><i data-lucide="leaf"></i></span><span><span class="brand-name">PIGD</span><span class="brand-sub">School of Biodiversity</span></span></a>
+        <h1 class="display-3">Welcome back</h1>
+        <p class="fine" style="margin-top:6px">Sign in to your student portal to see classes, assignments and results.</p>
+
+        <div class="field" style="margin-top:24px;margin-bottom:14px"><label class="label" for="email">Email address</label><input class="input" id="email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+        <div class="field" style="margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><label class="label" for="password">Password</label><a class="fine" href="#" style="color:var(--forest-700);font-weight:600">Forgot password?</a></div>
+          <div style="position:relative"><input class="input" id="password" type="password" placeholder="Your password" style="padding-right:44px"><button type="button" class="icon-btn" aria-label="Show password" style="position:absolute;right:3px;top:3px;width:38px;height:38px;border:0;background:transparent"><i data-lucide="eye" style="width:16px;height:16px"></i></button></div>
+        </div>
+        <label class="check-row" style="margin-bottom:18px;font-size:13px"><input type="checkbox" checked><span>Keep me signed in on this device</span></label>
+        <button class="btn btn-primary btn-lg btn-block">Sign in <i data-lucide="arrow-right"></i></button>
+
+        <div style="display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:11.5px"><span style="flex:1;height:1px;background:var(--line)"></span>or<span style="flex:1;height:1px;background:var(--line)"></span></div>
+        <button class="btn btn-outline btn-block"><i data-lucide="mail"></i> Email me a sign-in link</button>
+
+        <div class="notice notice-info" style="margin-top:18px"><i data-lucide="info"></i><span>Admitted but haven’t set a password? <a href="p-activate.html" style="font-weight:600;text-decoration:underline">Activate your account</a>.</span></div>
+
+        <p class="fine" style="text-align:center;margin-top:22px">Administrator? <a href="#" style="color:var(--forest-700);font-weight:600">Use the admin portal</a></p>
+        <p class="fine" style="text-align:center;margin-top:8px"><a href="p-landing.html" style="color:var(--muted)">← Back to the public site</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

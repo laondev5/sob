@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar & live classes — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="calendar" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Calendar & live classes</h1><p class="page-sub">All times in West Africa Time (WAT, UTC+1)</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="calendar-plus"></i> Add all to Google Calendar</button><button class="btn btn-primary btn-sm"><i data-lucide="video"></i> Join today’s class</button></div>
+  </div>
+
+  <div class="grid grid-main" style="gap:18px;align-items:start">
+    <div class="card card-pad">
+      <div class="card-head" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" aria-label="Previous month" style="width:32px;height:32px"><i data-lucide="chevron-left" style="width:15px;height:15px"></i></button><h3 class="display-4" style="font-size:1.15rem">December 2026</h3><button class="icon-btn" aria-label="Next month" style="width:32px;height:32px"><i data-lucide="chevron-right" style="width:15px;height:15px"></i></button></div>
+        <div class="cal-legend"><span><i style="background:var(--forest-900)"></i>Live class</span><span><i style="background:var(--gold-500)"></i>Assessment</span></div>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div><div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+        <div class="cal-day muted"></div><div class="cal-day muted"></div>
+        <div class="cal-day">1</div><div class="cal-day">2</div><div class="cal-day">3</div><div class="cal-day">4</div><div class="cal-day">5</div>
+        <div class="cal-day">6</div><div class="cal-day">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day today event" title="Module 9 live class">12</div>
+        <div class="cal-day">13</div><div class="cal-day">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day event alt" title="Final examination">18</div><div class="cal-day">19</div>
+        <div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div><div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day">25</div><div class="cal-day">26</div>
+        <div class="cal-day">27</div><div class="cal-day">28</div><div class="cal-day">29</div><div class="cal-day">30</div><div class="cal-day">31</div><div class="cal-day muted"></div><div class="cal-day muted"></div>
+      </div>
+      <div class="fine" style="display:flex;align-items:center;gap:6px;margin-top:14px"><i data-lucide="info" style="width:13px;height:13px"></i> Calendar auto-syncs when a session is rescheduled. Class links are always in your portal.</div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad" style="border-color:#C9DFD0">
+        <div class="card-head" style="margin-bottom:10px"><span class="pill pill-open"><span class="dot"></span>Today · Live</span><span class="fine">10:00–12:00 WAT</span></div>
+        <h3 class="display-4" style="font-size:1.12rem">Module 9 · Capstone Project & Careers</h3>
+        <p class="fine" style="margin-top:3px">Prof. Emeka Nwankwo</p>
+        <div style="background:var(--sand-soft);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;margin-top:12px;display:flex;align-items:center;gap:8px;font-size:12px"><i data-lucide="link" style="width:13px;height:13px;color:var(--forest-700)"></i><span class="truncate mono" style="color:var(--forest-800)">meet.google.com/abc-defg-hij</span></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary btn-sm" style="flex:1"><i data-lucide="video"></i> Join</button><button class="btn btn-outline btn-sm"><i data-lucide="calendar-plus"></i></button></div>
+        <div class="join-strip" style="margin-top:10px;font-size:11.5px"><i data-lucide="user-check"></i><span>Check-in opens 11:50 · <a href="s-attendance.html" style="text-decoration:underline;font-weight:600">Go to attendance</a></span></div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title" style="font-size:.98rem">Final examination</h3><span class="pill pill-gold">18 Dec</span></div>
+        <p class="fine" style="font-size:12.5px">09:00–11:00 WAT · 60 questions · 120 minutes</p>
+        <a class="btn btn-outline btn-sm btn-block" href="s-assessments.html" style="margin-top:10px">Exam details</a>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:10px"><h3 class="card-title" style="font-size:.98rem">Reminders</h3><i data-lucide="bell" style="width:15px;height:15px;color:var(--muted)"></i></div>
+        <div class="stack" style="--tw-space-y:7px;font-size:12px;color:var(--muted)">
+          <div style="display:flex;justify-content:space-between"><span>3 days before</span><span class="pill pill-neutral" style="height:20px;font-size:10px">Email</span></div>
+          <div style="display:flex;justify-content:space-between"><span>1 day before</span><span class="pill pill-neutral" style="height:20px;font-size:10px">Email</span></div>
+          <div style="display:flex;justify-content:space-between"><span>1 hour before</span><span class="pill pill-neutral" style="height:20px;font-size:10px">Email</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-pad" style="margin-top:18px">
+    <div class="card-head"><h3 class="card-title">Past sessions</h3><span class="fine">Recordings available for revision</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Module</th><th>Date</th><th>Facilitator</th><th>Recording</th><th class="right">Attendance</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-main">Module 8 · Climate Change & Biodiversity</td><td class="num">10 Oct 2026</td><td>Dr. Musa Danjuma</td><td><span class="fine" style="color:var(--forest-700);white-space:nowrap"><i data-lucide="play-circle" style="width:13px;height:13px;vertical-align:-2px"></i> Watch</span></td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+          <tr><td class="cell-main">Module 7 · Policy, Law & Ethics</td><td class="num">12 Sep 2026</td><td>Barr. Ngozi Eze</td><td><span class="fine" style="color:var(--forest-700);white-space:nowrap"><i data-lucide="play-circle" style="width:13px;height:13px;vertical-align:-2px"></i> Watch</span></td><td class="right"><span class="pill pill-open">Present</span></td></tr>
+          <tr><td class="cell-main">Module 6 · Community Conservation</td><td class="num">8 Aug 2026</td><td>Mrs. Tolu Adebayo</td><td><span class="fine" style="color:var(--forest-700);white-space:nowrap"><i data-lucide="play-circle" style="width:13px;height:13px;vertical-align:-2px"></i> Watch</span></td><td class="right"><span class="pill pill-danger">Absent</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

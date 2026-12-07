@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# tooling
+coverage/
+playwright-report/
+test-results/
+.scratch/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# runtime data
+mongo-data/
+.mongo-data/
+caddy-data/
+caddy-config/
+
+# workers
+infra/cron-worker/node_modules/
+infra/cron-worker/.wrangler/
+infra/cron-worker/dist/
+
+# one-off AI concept art for the landing page. The shipped hero and leaf
+# artwork is public/brand/ + src/app/opengraph-image.png, derived by
+# scripts/brand-assets.py from the files the office supplied.
+vibe_images/

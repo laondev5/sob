@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modules & materials — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="modules" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Modules & materials</h1><p class="page-sub">9 modules · 8 completed · 1 in progress</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Programme scheme (PDF)</button><a class="btn btn-primary btn-sm" href="#"><i data-lucide="video"></i> Join class</a></div>
+  </div>
+
+  <!-- programme map -->
+  <div class="card card-pad" style="margin-bottom:18px">
+    <div class="card-head" style="margin-bottom:12px"><h3 class="card-title">Programme map</h3><span class="fine">March – December 2026</span></div>
+    <div class="month-track">
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M1</span></div>
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M2</span></div>
+      <div class="month-cell assessment"><b>M3</b><span>Assessed</span></div>
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M4</span></div>
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M5</span></div>
+      <div class="month-cell assessment"><b>M6</b><span>Assessed</span></div>
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M7</span></div>
+      <div class="month-cell" style="background:var(--leaf-200);border-color:#C4DECE"><b><i data-lucide="check" style="width:16px;height:16px;color:var(--forest-800);margin:0 auto"></i></b><span>M8</span></div>
+      <div class="month-cell" style="background:var(--forest-900);border-color:var(--forest-900)"><b style="color:#F5F0E3">M9</b><span style="color:#9FB2A7">Now</span></div>
+    </div>
+  </div>
+
+  <!-- current module -->
+  <div class="card" style="overflow:hidden;margin-bottom:20px">
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:0">
+      <div style="padding:26px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="pill pill-warn">In progress</span><span class="fine">Module 9 of 9</span></div>
+        <h2 class="display-3" style="margin-top:12px;font-size:1.65rem">Capstone Project & Careers</h2>
+        <p class="fine" style="margin-top:4px">Prof. Emeka Nwankwo · Live class 12 Dec 2026 · 10:00 WAT</p>
+        <p class="lead-sm" style="margin-top:12px">Bring together everything you have learned: design, deliver and present an applied conservation project, then prepare for the final examination.</p>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary btn-sm"><i data-lucide="video"></i> Join class</button><button class="btn btn-outline btn-sm"><i data-lucide="file-text"></i> Scheme of work</button><button class="btn btn-ghost btn-sm"><i data-lucide="message-square"></i> Ask facilitator</button></div>
+      </div>
+      <div style="background:var(--sand-soft);border-left:1px solid var(--line-soft);padding:24px">
+        <div class="eyebrow" style="font-size:10px">This module</div>
+        <div class="stack" style="margin-top:10px;--tw-space-y:8px">
+          <div class="check-item" style="font-size:12.5px"><span class="tick"><i data-lucide="check"></i></span><span>Capstone brief & rubric</span></div>
+          <div class="check-item" style="font-size:12.5px"><span class="tick"><i data-lucide="check"></i></span><span>Presentation schedule (12 Dec)</span></div>
+          <div class="check-item" style="font-size:12.5px"><span class="tick"><i data-lucide="check"></i></span><span>Careers & funding guide</span></div>
+          <div class="check-item" style="font-size:12.5px"><span class="tick" style="background:var(--gold-100);color:#8A6420"><i data-lucide="clock"></i></span><span>Final exam revision pack</span></div>
+        </div>
+        <hr class="divider">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="fine">Module progress</span><span class="strong" style="font-size:12px">55%</span></div>
+        <div class="progress gold" style="margin-top:8px"><span style="width:55%"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- all modules -->
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+    <h2 class="display-4" style="font-size:1.2rem">All modules</h2>
+    <div class="chip-row"><span class="chip active">All</span><span class="chip">Completed</span><span class="chip">In progress</span></div>
+  </div>
+  <div class="grid grid-3" style="gap:14px">
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="sprout"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 1</div><div class="strong" style="font-size:13.5px;margin-top:1px">Foundations of Biodiversity & Ecology</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">14 Mar 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="bug"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 2</div><div class="strong" style="font-size:13.5px;margin-top:1px">Taxonomy & Systematics</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">11 Apr 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="dna"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 3</div><div class="strong" style="font-size:13.5px;margin-top:1px">Conservation Genetics</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">9 May 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="trees"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 4</div><div class="strong" style="font-size:13.5px;margin-top:1px">Ecosystems & Field Methods</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">13 Jun 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="binoculars"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 5</div><div class="strong" style="font-size:13.5px;margin-top:1px">Wildlife Monitoring & Data</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">11 Jul 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="users"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 6</div><div class="strong" style="font-size:13.5px;margin-top:1px">Community Conservation</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">8 Aug 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="scale"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 7</div><div class="strong" style="font-size:13.5px;margin-top:1px">Policy, Law & Ethics</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">12 Sep 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px"><span class="module-ico"><i data-lucide="cloud-sun"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 8</div><div class="strong" style="font-size:13.5px;margin-top:1px">Climate Change & Biodiversity</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-open" style="height:20px;font-size:10px">Completed</span><span class="fine" style="font-size:10.5px">10 Oct 2026</span></div></div></a>
+    <a class="module-card" href="#" style="border-radius:14px;border-color:#E9D6AE;background:#FDF8EC"><span class="module-ico" style="background:var(--gold-100);color:#8A6420"><i data-lucide="award"></i></span><div style="min-width:0;flex:1"><div class="fine" style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">Module 9</div><div class="strong" style="font-size:13.5px;margin-top:1px">Capstone Project & Careers</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="pill pill-warn" style="height:20px;font-size:10px">In progress</span><span class="fine" style="font-size:10.5px">12 Dec 2026</span></div></div></a>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Students — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="students" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Students</h1><p class="page-sub">148 active students · 2 cohorts · 6 need support</p></div>
+    <div class="head-actions"><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export</button><button class="btn btn-outline btn-sm"><i data-lucide="upload"></i> Import</button><button class="btn btn-primary btn-sm"><i data-lucide="user-plus"></i> Add student</button></div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat"><div class="stat-label">Active</div><div class="stat-value">148</div><div class="stat-foot">C2025 & C2026</div><div class="stat-ico"><i data-lucide="users"></i></div></div>
+    <div class="stat"><div class="stat-label">Average attendance</div><div class="stat-value">86<span style="font-size:16px">%</span></div><div class="stat-foot">Across both cohorts</div><div class="stat-ico"><i data-lucide="user-check"></i></div></div>
+    <div class="stat"><div class="stat-label">At risk</div><div class="stat-value">6</div><div class="stat-foot">Below 70% attendance</div><div class="stat-ico" style="background:#FBEBD3;color:var(--warning)"><i data-lucide="alert-triangle"></i></div></div>
+    <div class="stat"><div class="stat-label">Certificates eligible</div><div class="stat-value">122</div><div class="stat-foot">On track for graduation</div><div class="stat-ico"><i data-lucide="award"></i></div></div>
+  </div>
+
+  <div class="card">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="searchbar" style="width:250px"><i data-lucide="search"></i><input placeholder="Search name or registration ID"></div>
+        <select class="select" style="width:auto;height:34px;font-size:12px;padding:0 30px 0 10px"><option>All cohorts</option><option>C2026</option><option>C2025</option></select>
+        <select class="select" style="width:auto;height:34px;font-size:12px;padding:0 30px 0 10px"><option>All statuses</option><option>Active</option><option>At risk</option><option>Graduated</option><option>Suspended</option></select>
+      </div>
+      <div class="chip-row" style="margin:0"><button class="chip active">All 148</button><button class="chip">At risk 6</button><button class="chip">Graduating 26</button></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Student</th><th>Registration ID</th><th>Cohort</th><th>Attendance</th><th>Assessment avg.</th><th>Status</th><th class="right">Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">AY</span><div><div class="cell-main">Amina Yusuf</div><div class="fine" style="font-size:11px">amina.yusuf@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/014</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:88%"></span></div><span class="strong" style="font-size:11.5px">88%</span></div></td>
+            <td class="strong" style="font-size:12.5px">86%</td>
+            <td><span class="pill pill-open">Active</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">FB</span><div><div class="cell-main">Fatima Bello</div><div class="fine" style="font-size:11px">fatima.bello@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/015</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:91%"></span></div><span class="strong" style="font-size:11.5px">91%</span></div></td>
+            <td class="strong" style="font-size:12.5px">90%</td>
+            <td><span class="pill pill-open">Active</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">View</a></td>
+          </tr>
+          <tr style="background:#FDF8F1">
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">KO</span><div><div class="cell-main">Kelechi Obi</div><div class="fine" style="font-size:11px">kelechi.obi@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/021</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin gold" style="width:64px"><span style="width:58%"></span></div><span class="strong" style="font-size:11.5px;color:var(--danger)">58%</span></div></td>
+            <td class="strong" style="font-size:12.5px">64%</td>
+            <td><span class="pill pill-warn">At risk</span></td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="#" style="font-size:11px">Support</a></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">IS</span><div><div class="cell-main">Ibrahim Sani</div><div class="fine" style="font-size:11px">ibrahim.sani@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/017</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:100%"></span></div><span class="strong" style="font-size:11.5px">100%</span></div></td>
+            <td class="strong" style="font-size:12.5px">83%</td>
+            <td><span class="pill pill-open">Active</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">GA</span><div><div class="cell-main">Grace Adeyemi</div><div class="fine" style="font-size:11px">grace.adeyemi@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2025/003</td>
+            <td class="fine">C2025</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:94%"></span></div><span class="strong" style="font-size:11.5px">94%</span></div></td>
+            <td class="strong" style="font-size:12.5px">88%</td>
+            <td><span class="pill pill-gold">Graduated</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">Record</a></td>
+          </tr>
+          <tr style="background:#FDF8F1">
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm">HU</span><div><div class="cell-main">Halima Umar</div><div class="fine" style="font-size:11px">halima.umar@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/024</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin gold" style="width:64px"><span style="width:63%"></span></div><span class="strong" style="font-size:11.5px;color:var(--danger)">63%</span></div></td>
+            <td class="strong" style="font-size:12.5px">71%</td>
+            <td><span class="pill pill-warn">At risk</span></td>
+            <td class="right"><a class="btn btn-outline btn-sm" href="#" style="font-size:11px">Support</a></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm gold">SA</span><div><div class="cell-main">Samuel Adamu</div><div class="fine" style="font-size:11px">samuel.adamu@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2026/009</td>
+            <td class="fine">C2026</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:79%"></span></div><span class="strong" style="font-size:11.5px">79%</span></div></td>
+            <td class="strong" style="font-size:12.5px">75%</td>
+            <td><span class="pill pill-open">Active</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">View</a></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar sm forest">NE</span><div><div class="cell-main">Ngozi Eze</div><div class="fine" style="font-size:11px">ngozi.eze@example.com</div></div></div></td>
+            <td class="mono fine" style="font-size:11.5px">SOB/C2025/031</td>
+            <td class="fine">C2025</td>
+            <td><div style="display:flex;align-items:center;gap:8px"><div class="progress thin" style="width:64px"><span style="width:86%"></span></div><span class="strong" style="font-size:11.5px">86%</span></div></td>
+            <td class="strong" style="font-size:12.5px">84%</td>
+            <td><span class="pill pill-gold">Graduated</span></td>
+            <td class="right"><a class="btn btn-ghost btn-sm" href="#" style="font-size:11px">Record</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <span class="fine" style="font-size:11.5px">Showing 1–8 of 148</span>
+      <div style="display:flex;gap:6px;align-items:center"><button class="icon-btn" style="width:30px;height:30px" aria-label="Previous"><i data-lucide="chevron-left" style="width:14px;height:14px"></i></button><button class="btn btn-primary btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">1</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">2</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">3</button><span class="fine">…</span><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">19</button><button class="icon-btn" style="width:30px;height:30px" aria-label="Next"><i data-lucide="chevron-right" style="width:14px;height:14px"></i></button></div>
+    </div>
+  </div>
+
+  <div class="notice notice-info" style="margin-top:16px"><i data-lucide="shield-check"></i><span>At-risk students are flagged automatically when attendance falls below 70%. Flagging notifies the programme team, not the student.</span></div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

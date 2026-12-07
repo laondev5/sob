@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Track your application — PIGD School of Biodiversity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-public="track">
+<div id="page">
+
+  <section class="section-sm" style="padding-top:44px">
+    <div class="wrap">
+      <div style="max-width:600px;margin-bottom:28px">
+        <span class="eyebrow line">Applicants</span>
+        <h1 class="display-2" style="margin-top:12px">Track your application</h1>
+        <p class="lead" style="margin-top:10px">Enter the email you applied with and your reference number. For your privacy, both are required.</p>
+      </div>
+      <div class="grid" style="grid-template-columns:420px minmax(0,1fr);gap:24px;align-items:start">
+
+        <div class="card card-pad-lg">
+          <div class="field" style="margin-bottom:16px"><label class="label" for="email">Email address</label><input class="input" id="email" type="email" value="amina.yusuf@example.com"></div>
+          <div class="field" style="margin-bottom:18px"><label class="label" for="ref">Reference number</label><input class="input mono" id="ref" value="SOB-2027-0471"><div class="hint">It looks like SOB-2027-0000.</div></div>
+          <button class="btn btn-primary btn-block">Check status <i data-lucide="arrow-right"></i></button>
+          <div class="notice notice-info" style="margin-top:16px"><i data-lucide="shield-check"></i><span>We never display personal details until both fields match.</span></div>
+          <p class="fine" style="margin-top:14px">Lost your reference? <a href="mailto:sob@pigd.org" style="color:var(--forest-700);text-decoration:underline">Contact admissions</a>.</p>
+        </div>
+
+        <div class="card card-pad-lg">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+            <div><div class="eyebrow" style="font-size:10px">Application SOB-2027-0471</div><h2 class="display-3" style="font-size:1.5rem;margin-top:6px">Amina Yusuf</h2><p class="fine">Applied 24 Nov 2026 · Cohort C2027</p></div>
+            <span class="pill pill-review pill-lg"><span class="dot"></span>Under review</span>
+          </div>
+          <hr class="divider">
+          <div class="timeline">
+            <div class="tl-item done"><div class="tl-title">Application received</div><div class="tl-meta">24 Nov 2026 · 14:32 WAT · confirmation emailed</div></div>
+            <div class="tl-item done"><div class="tl-title">Documents verified</div><div class="tl-meta">26 Nov 2026 · O'Level certificate and photograph accepted</div></div>
+            <div class="tl-item now"><div class="tl-title">Under review</div><div class="tl-meta">An admissions officer is reviewing your application</div></div>
+            <div class="tl-item"><div class="tl-title">Decision</div><div class="tl-meta">Expected by 8 Dec 2026 · sent by email</div></div>
+          </div>
+          <div class="notice notice-warn" style="margin-top:18px"><i data-lucide="clock"></i><span>Most decisions are issued within 10 working days. You will be emailed as soon as your status changes — no need to check daily.</span></div>
+          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="mailto:sob@pigd.org"><i data-lucide="mail"></i> Ask a question</a><a class="btn btn-ghost btn-sm" href="p-programme.html">Review the curriculum</a></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

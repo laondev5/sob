@@ -1,0 +1,262 @@
+# AGENTS.md — PIGD · School of Biodiversity Platform
+
+This file is the single source of truth for any AI agent (or human) working in this repo.
+Read this first, then the standards it links to. When in doubt, do the smaller, safer thing.
+
+## 1. What we are building
+
+A production learning platform for the PIGD **School of Biodiversity (SoB)** — a nine-month,
+live-online programme. It covers the full lifecycle:
+
+public programme page → application → review/admission → student portal → live classes
+(Google Meet) → attendance → assignments → quarterly assessments & final exam → results →
+graduation, certificates and certificate verification → news/publications CMS.
+
+Full requirements: [docs/product/requirements.md](docs/product/requirements.md).
+
+## 2. Non-negotiable stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js (App Router) + React 19 + TypeScript `strict` |
+| Styling | Tailwind CSS v4 + shadcn/ui (Radix primitives) |
+| Icons | lucide-react |
+| Animation | **Motion** (`motion/react`), formerly Framer Motion; CSS for micro-interactions |
+| UI accents | Magic UI / ReUI patterns, copied in — never a runtime dependency we don't own |
+| Forms | react-hook-form + zod + `@hookform/resolvers` |
+| Server mutations | Server Actions via `next-safe-action` (typed, auth-guarded) |
+| Database | **MongoDB 7+** — self-hosted replica set on the VPS + official `mongodb` driver + Zod; no ODM |
+| Auth | Better Auth (`mongodbAdapter`: email + password, magic link, sessions in DB) + Resend |
+| Email | Resend + React Email templates |
+| File storage | Cloudflare R2 (S3-compatible) — **private** bucket for documents, public CDN for news media |
+| Charts | Recharts (admin/student analytics only) |
+| AI assistant | **Vercel AI SDK v7** (`ai`, `@ai-sdk/react`, `@ai-sdk/openai`) + `streamdown`; grounded on public programme data only, no tools, no student data |
+| Tables | TanStack Table (admin grids) |
+| Rate limiting | Upstash Redis + `@upstash/ratelimit` |
+| Scheduling | **Cloudflare Workers Cron Trigger** → secret-protected `/api/cron/tick` on the VPS |
+| Hosting | VPS (Docker + Caddy TLS); Cloudflare DNS/cron; see ADR 0002 |
+| Errors/monitoring | Sentry + structured logs + uptime checks |
+| Testing | Vitest + Testing Library, Playwright E2E, axe-core |
+
+Do not swap a layer without recording the decision in `docs/standards/adr/` and updating this table.
+
+## 3. Architecture rules
+
+- **Server-first.** Fetch data in Server Components. Mutate only through Server Actions or route
+  handlers. Never trust the client.
+- **One zod schema per input**, defined in `src/lib/validation/*` and shared by the form and the
+  server action. The server re-validates everything.
+- **Authorization is server-side, always.** Every action/route calls `requireRole(...)` or
+  `requireStudentSelf(...)`. UI hiding is not security.
+- **Audit everything an admin changes.** Use the `audit()` helper (actor, action, entity, before/after).
+- **Students read only their own rows.** Enforce by scoping queries with `studentId = session.userId` or
+  the student's `regId`, never by trusting a URL parameter alone.
+- **Money/idempotency:** every mutating POST that could be retried (application submit, attendance
+  check-in, exam submit, payment if added) takes an idempotency key. No double emails, no double
+  records.
+- **Notifications are one document, two deliveries.** Every scheduled event writes a
+  `notifications` document with a unique `{ userId, dedupeKey }`; the same document produces the
+  in-app entry and queues an email via the outbox. Never email inline. See
+  [docs/standards/notifications.md](docs/standards/notifications.md).
+- **Emails** are sent through the `email/send.ts` wrapper only (logs to `email_log`, retries, never
+  throws into the request path).
+- **Scheduling** is driven by the Cloudflare Worker (`infra/cron-worker`) calling
+  `POST /api/cron/tick` with `CRON_SECRET`; jobs are idempotent and evaluated in `Africa/Lagos`.
+- **Google Meet** is provisioned on the **facilitator's own Gmail**: each teacher connects their
+  Google account once (`/api/google/connect` → `/api/google/callback`), the refresh token is
+  sealed with AES-256-GCM in `google_connections`, and the class's Meet room is created on that
+  account (`src/lib/services/meet.ts`). There is no service account and no shared school calendar
+  — see [ADR 0003](docs/standards/adr/0003-per-facilitator-google-oauth.md) and
+  [docs/standards/integrations-google-meet.md](docs/standards/integrations-google-meet.md).
+  A token never reaches the client, a component prop or an audit row. Calendar writes always pass
+  `send=none`: the portal is the only notification channel.
+
+## 4. The 9 failure modes we refuse to ship (from the review video)
+
+Every feature must survive these. Details + acceptance checks:
+[docs/standards/performance-and-resilience.md](docs/standards/performance-and-resilience.md).
+
+1. **Bad connection** — offline-aware UI, retry, optimistic UI rolled back safely, no spinner-only dead ends.
+2. **Big text** — layout survives 200% font scaling; no fixed heights on text containers.
+3. **Save is lost** — application draft and exam answers autosave locally + server draft; back button restores.
+4. **Dark mode** — every screen reviewed in light and dark; tokens only, no hard-coded hex in components.
+5. **Charged twice** — idempotent submissions; duplicate application blocked by email; exam submit guarded.
+6. **Back wipes it** — wizard step and filters live in the URL; `router.back()` never loses work.
+7. **Long name** — truncate/overflow rules everywhere (names, emails, module titles, table cells).
+8. **Rotate / resize** — responsive from 320px to 1920px; tables become cards on mobile.
+9. **Script in name** — sanitize user content, escape React output, never `dangerouslySetInnerHTML`
+   with user data; enforce CSP.
+
+## 5. Design system
+
+All UI follows [docs/standards/design-system.md](docs/standards/design-system.md) and the approved
+prototype in [`design/`](design/index.html). Brand direction: *editorial naturalist* — cream paper,
+deep forest green, gold accent, **Montserrat** display headings, **Poppins** sans body, generous
+whitespace, soft cards, restrained motion. No generic purple-gradient SaaS look.
+
+Design gate: **no page ships without screenshots at 390px, 834px and 1440px, light and dark.**
+## 6. Repo layout (target)
+
+```
+src/
+  app/
+    (public)/        # landing, programme, news, apply, track, login, verify
+    (portal)/        # student dashboard
+    (admin)/         # admin dashboard
+    api/             # route handlers (webhooks, uploads, cron)
+  components/ui/     # shadcn primitives
+  components/...     # composed components by feature
+  lib/              # auth, db, email, storage, meet, validation, utils
+  db/collections.ts # typed Mongo collections + index bootstrap
+  emails/           # React Email templates
+docs/               # product + standards + agents
+design/             # approved static UI prototype
+infra/cron-worker/  # Cloudflare Worker cron trigger (calls the VPS)
+scripts/            # seed, backup, screenshots
+```
+
+## 7. Working agreements for agents
+
+- Keep diffs small and focused; no drive-by refactors.
+- Every page: loading, empty, error, and permission states.
+- Every form: client zod + server zod + inline errors + disabled-on-submit + success state.
+- Every list endpoint: pagination + search + filter, never unbounded.
+- Every upload: type/size validation on client **and** server, private by default.
+- Update this file and the standards when reality changes. Stale docs are bugs.
+- Never pass a component reference (an icon, a renderer) from a Server Component into a Client
+  Component — React cannot serialise it and the page throws. Pass a key and resolve it client-side.
+- Sign-in failures stay ambiguous on purpose: Better Auth collapses "no such account" and "wrong
+  password" into one code to block account enumeration. Get specificity from the *input* — the
+  error repeats the address that was submitted — never from account state. See
+  [src/lib/auth-error.ts](src/lib/auth-error.ts).
+- Run `pnpm typecheck && pnpm test` before declaring done; E2E for the changed flow.
+  (`pnpm lint` is not wired up yet: `typescript-eslint` does not support the TypeScript 7
+  compiler this repo uses. Re-enable it when support lands, or by pinning `typescript` to 6.x —
+  a call for the owner, not an agent.)
+
+## 8. Agent roster
+
+Specialist briefs live in `.qoder/agents/`:
+`ui-designer`, `design-reviewer`, `security-reviewer`, `backend-engineer`, `qa-engineer`,
+`accessibility-auditor`.
+
+## 9. Current status
+
+- [x] Requirements extracted from PIGD Word document
+- [x] Stack + standards documented
+- [x] **UI design prototype approved (3 Dec 2026)**
+- [x] Scaffold Next.js app and base template (tokens, primitives, theme, public chrome)
+- [x] Data layer proven at runtime: local replica set → index bootstrap → seed → auth
+- [x] Notifications (in-app + email) via cron tick — deduped, idempotent, verified end-to-end
+- [x] Public site: landing, programme, news list + article (DB-driven, light/dark, 390–1440)
+- [x] Student portal overview + calendar & live classes
+- [x] Admin portal shell + overview (`/admin`) — first slice of Phase 4. Staff sign-in used to
+      redirect here before the route existed and dead-end on a 404.
+- [x] Sonner toasts: one reporter for every server action (`lib/toast.ts`), so a failed optimistic
+      update can never look like a success
+- [x] Body font switched Inter → Montserrat (3 Dec 2026, owner's call)
+- [x] Type re-paired (5 Dec 2026, owner's call): **Montserrat = headings, Poppins = body**;
+      Fraunces retired. Only `--font-display` and `--font-sans` are referenced in components.
+- [x] **Dev hydration fixed** — Next 16.5 blocks cross-origin dev resources, so a page served on
+      `127.0.0.1` rendered but never hydrated, silently. `allowedDevOrigins` in `next.config.ts`.
+      Symptom was "the theme toggle does nothing"; check this before debugging any interaction.
+- [x] Scroll reveal + count-up made fail-open (`src/components/ui/motion.tsx`). Nothing may put
+      `opacity: 0` or `0` into the SSR HTML — that is what produced the blank bands the owner
+      rejected twice. Reveal is measured from geometry on scroll, not by an IntersectionObserver,
+      because a jump-scroll can carry an element past an observer without ever reporting it.
+- [x] Sign-in works from any loopback port: Better Auth compared the Origin against `baseURL` only,
+      so a dev server on anything but `localhost:3000` returned a bare 403. See
+      `trustedOrigins` in [src/lib/auth.ts](src/lib/auth.ts) — loopback-only, never in production.
+- [x] **Live classes run on the teacher's own Gmail.** Per-facilitator Google OAuth
+      (`/api/google/connect`), refresh tokens sealed at rest, Meet rooms created on the host's
+      calendar and patched when the class moves. The earlier service-account plan is superseded by
+      [ADR 0003](docs/standards/adr/0003-per-facilitator-google-oauth.md). Needs
+      `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_TOKEN_KEY` to do anything.
+- [x] Dashboards coloured: `Stat` tiles are saturated tint cards (gold/leaf/water/berry), not
+      cream cards with a small coloured icon. Four identical tiles read as one grey block.
+- [x] Programme assistant on the landing FAQ — Vercel AI SDK v7 (`ai@7`, `@ai-sdk/react`),
+      `/api/chat`, grounded on public programme data only, no tools, rate-limited per user/IP.
+      Needs `OPENAI_API_KEY`; without one it says so rather than failing.
+- [x] **The real logo is in the app.** `scripts/brand-assets.py` derives `public/brand/*` plus
+      `src/app/icon.png`, `apple-icon.png` and `opengraph-image.png` from the artwork the office
+      supplied (run `python scripts/brand-assets.py` to rebuild). `src/components/brand.tsx` is the
+      only place that references those files — `BrandLockup` pairs the forest wordmark with a cream
+      knockout because dark mode would otherwise swallow it, and `BrandMark`/`BrandPlate` are the
+      bare leaves and the leaf-on-cream plate. Header, footer, auth panel, portal rail and all three
+      mail templates use it; no `SB` monogram or lucide `Leaf` brand placeholder is left.
+- [x] `/verify/[token]` — the certificate document every "Open the certificate" link pointed at.
+      The route did not exist, so a graduate or an employer hit a 404 from a valid certificate.
+      Public by design (the token is the whole credential), `robots: noindex`, prints clean via
+      `.cert-doc` in `globals.css`.
+- [x] **Phase 2 built** — `/apply` wizard (drafts, private R2 uploads, idempotent submit),
+      `/track`, and the admin review/admission queue. The site-wide Apply CTA now points at
+      `/apply`; `APPLY_HREF` in `src/lib/site.ts` stays the single definition.
+- [x] **Phase 3 built** — every student page is live: modules & materials, assignments
+      (submit + return), attendance check-in, assessments and the exam runner, results,
+      profile with documents, notifications. No "coming soon" copy remains in the portal.
+- [x] **Phase 4 built** — `/admin` overview, applications, students & cohorts, timetable,
+      assessments & papers, assignment marking, results, certificates, news, modules,
+      audit log, programme settings.
+- [x] Audit log at `/admin/audit` (+ `/[id]`): action/entity/actor/date/text filters in the
+      URL, bounded pages of 20, and before/after payloads rendered field-by-field with any
+      secret-looking key shown as `[redacted]`.
+- [x] `nav.test.ts` derives built routes from the filesystem instead of a hand-kept whitelist,
+      so a `planned` flag that disagrees with a page on disk now fails. Building a route no
+      longer means remembering to edit a test.
+- [x] **Storage reads the bucket names the env file declares.** `R2_BUCKET` never existed in
+      `.env.example`, so the driver stayed on local disk no matter what credentials were present.
+      Keys now decide their own bucket (`news/…` → public, everything else private) in
+      `bucketFor()`, which is what lets a news cover be written and later deleted in the same
+      place. `/api/storage/public/[...key]` — referenced by the newsroom but never built — now
+      exists and refuses every non-`news/` key with a 404.
+- [x] **R2 and Upstash are live against real accounts (7 Dec 2026).** `sob-private` / `sob-public`
+      and an Object Read & Write token in `.env.local`; verified through the app's own modules —
+      `news/…` writes land in the public bucket, documents in the private one, `signedDownloadUrl`
+      fetches real bytes, and the running server serves `/api/storage/public/news/…` while refusing
+      private keys, non-images and `../`. `limit()` counts and blocks with keys in the Upstash
+      database, so rate limiting is no longer the in-process fallback. Still owed: one upload
+      clicked through in a browser, which is the only thing that exercises the CORS preflight.
+- [x] **Sentry v11 is wired and live against a real account (7 Dec 2026).** `sob-web` (browser) and
+      `sob-server` (server/edge/cron) exist; both DSNs are in `.env.local`, org
+      `schoolofbiodiversity`, EU ingest. Config: `instrumentation-client.ts`,
+      `sentry.server.config.ts`, `sentry.edge.config.ts`, `instrumentation.ts` and `global-error.tsx`,
+      with `error.tsx` boundaries now in all three route groups (portal and admin had none, so a
+      crash printed the default Next screen). Server-action failures report from the one seam in
+      `src/lib/action-client.ts`, not from 15 action files. The policy lives in
+      `src/lib/sentry-filter.ts`: Mongo bound parameters and result documents, request/response
+      bodies, `/api/chat` prompt text, cookies and IP are never collected, and certificate, OAuth and
+      presigned-S3 tokens are redacted out of URLs and messages before send — proved by
+      `sentry-filter.test.ts`, because a silent scrubber that stopped working is a leak you cannot see.
+      Replay records only the session that errored, with text masked. With no DSN the SDK stays inert.
+      Proved end to end, not just compiled: a server route and a client component each raised, the
+      events landed in the right project, one trace ID crossed the browser/server boundary, a replay
+      was captured, and the event carried no id, email, IP or cookies. `/api/cron/tick` also sends
+      check-ins for the `sob-cron-tick` monitor (created from the code, `*/5 * * * *`, Africa/Lagos),
+      gated to production because the free plan allows one. Two things are still owed: a
+      `SENTRY_AUTH_TOKEN` at build time, without which client source maps are never uploaded and
+      production browser stacks arrive as minified offsets; and a *production-mode* event.
+      Tracing had to be fixed on the way — `clientTraceMetadata` (Next 16.5) makes the browser
+      inherit the server's trace, so the dev `tracesSampleRate: 0` in `sentry.server.config.ts` was
+      silently dropping every client span.
+- [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
+- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 82 unit
+      tests and `next build` pass; the design gate (390/834/1440, light + dark) is still owed,
+      and the Google OAuth flow has never run against real credentials.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

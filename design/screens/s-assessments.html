@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assessments — Student portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="student" data-active="assessments" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Assessments</h1><p class="page-sub">Final examination · 18 December 2026</p></div>
+    <div class="head-actions"><a class="btn btn-outline btn-sm" href="s-results.html"><i data-lucide="bar-chart-3"></i> My results</a></div>
+  </div>
+
+  <!-- exam hero -->
+  <div class="card" style="overflow:hidden;background:var(--forest-950);border-color:var(--forest-800);margin-bottom:18px">
+    <div style="display:grid;grid-template-columns:1.45fr 1fr">
+      <div style="padding:28px;color:#EDEFE8">
+        <div style="display:flex;align-items:center;gap:8px"><span class="pill pill-gold"><span class="dot"></span>Final assessment</span><span class="fine" style="color:#B9C9BE">40% of final grade</span></div>
+        <h2 class="display-2" style="font-size:2rem;color:#F2F5EE;margin-top:12px">Final examination</h2>
+        <p style="color:#C2D1C7;font-size:13.5px;margin-top:4px;max-width:52ch">Comprehensive, covering all nine modules. 60 multiple-choice questions, randomised order, one attempt.</p>
+        <div class="cd-group" data-countdown="2026-12-18T09:00:00+01:00" data-format="compact" style="margin-top:16px"></div>
+        <p class="fine" style="color:#9FB4A6;margin-top:6px">until the exam opens · 18 Dec, 09:00 WAT</p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px">
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:9px 13px;font-size:12.5px"><strong style="color:#F2F5EE">120</strong> <span style="color:#B4C6BA">minutes</span></div>
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:9px 13px;font-size:12.5px"><strong style="color:#F2F5EE">60</strong> <span style="color:#B4C6BA">questions</span></div>
+          <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:9px 13px;font-size:12.5px"><strong style="color:#F2F5EE">One</strong> <span style="color:#B4C6BA">attempt</span></div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border-left:1px solid rgba(255,255,255,.09);padding:26px">
+        <div class="eyebrow" style="color:#9FB4A6;font-size:10px">Exam checklist</div>
+        <div class="stack" style="--tw-space-y:9px;margin-top:12px">
+          <div style="display:flex;gap:9px;align-items:flex-start;color:#D8E2DA;font-size:12.5px"><i data-lucide="check-circle-2" style="width:15px;height:15px;color:#8FC8A2;flex:none;margin-top:1px"></i> Stable connection or mobile data backup</div>
+          <div style="display:flex;gap:9px;align-items:flex-start;color:#D8E2DA;font-size:12.5px"><i data-lucide="check-circle-2" style="width:15px;height:15px;color:#8FC8A2;flex:none;margin-top:1px"></i> Registration ID: <span class="mono" style="color:#F2F5EE">SOB/C2026/014</span></div>
+          <div style="display:flex;gap:9px;align-items:flex-start;color:#D8E2DA;font-size:12.5px"><i data-lucide="check-circle-2" style="width:15px;height:15px;color:#8FC8A2;flex:none;margin-top:1px"></i> Study the revision guide and past questions</div>
+          <div style="display:flex;gap:9px;align-items:flex-start;color:#D8E2DA;font-size:12.5px"><i data-lucide="check-circle-2" style="width:15px;height:15px;color:#8FC8A2;flex:none;margin-top:1px"></i> Exam link appears here 15 minutes before</div>
+        </div>
+        <a class="btn btn-gold btn-block" href="s-assess-exam.html" style="margin-top:18px">Preview exam interface</a>
+        <p class="fine" style="color:#93A79A;text-align:center;margin-top:8px;font-size:10.5px">The real exam button unlocks at 08:45 WAT</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-main grid" style="gap:18px;align-items:start">
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="card-head"><h3 class="card-title">Assessment record</h3><span class="fine">Weights: 20 · 25 · 40 · 15</span></div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Assessment</th><th>When</th><th>Weight</th><th class="right">Score</th><th class="right">Status</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main">Assessment 1 · Modules 1–3</td><td class="fine">Mar 2026</td><td class="num">20%</td><td class="right strong" style="font-size:12.5px">88%</td><td class="right"><span class="pill pill-open">Graded</span></td></tr>
+              <tr><td class="cell-main">Assessment 2 · Modules 4–6</td><td class="fine">Jun 2026</td><td class="num">25%</td><td class="right strong" style="font-size:12.5px">82%</td><td class="right"><span class="pill pill-open">Graded</span></td></tr>
+              <tr><td class="cell-main">Final examination · all modules</td><td class="fine">18 Dec 2026</td><td class="num">40%</td><td class="right fine">—</td><td class="right"><span class="pill pill-gold">Upcoming</span></td></tr>
+              <tr><td class="cell-main">Participation & attendance</td><td class="fine">Ongoing</td><td class="num">15%</td><td class="right strong" style="font-size:12.5px">89%</td><td class="right"><span class="pill pill-info">In progress</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)">
+          <span class="fine">Projected final grade (before exam)</span><span class="strong" style="font-size:15px;color:var(--forest-800)">86.4% · Distinction band</span>
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:12px"><h3 class="card-title">Revision materials</h3><a class="fine" href="s-modules.html" style="color:var(--forest-700);font-weight:600">All materials</a></div>
+        <div class="grid grid-3">
+          <div class="card card-soft card-hover" style="padding:14px"><i data-lucide="book-open" style="width:17px;height:17px;color:var(--forest-700)"></i><div class="strong" style="font-size:12.5px;margin-top:8px">Revision guide</div><div class="fine" style="font-size:11px">PDF · 3.4 MB</div></div>
+          <div class="card card-soft card-hover" style="padding:14px"><i data-lucide="list-checks" style="width:17px;height:17px;color:var(--forest-700)"></i><div class="strong" style="font-size:12.5px;margin-top:8px">Past questions</div><div class="fine" style="font-size:11px">2023–2025 · PDF</div></div>
+          <div class="card card-soft card-hover" style="padding:14px"><i data-lucide="video" style="width:17px;height:17px;color:var(--forest-700)"></i><div class="strong" style="font-size:12.5px;margin-top:8px">Revision session</div><div class="fine" style="font-size:11px">Recording · 58 min</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-pad">
+        <div class="eyebrow" style="font-size:10px">If something goes wrong</div>
+        <div class="stack" style="--tw-space-y:10px;margin-top:10px">
+          <div class="notice notice-leaf" style="padding:10px 12px"><i data-lucide="wifi-off" style="width:15px;height:15px"></i><span style="font-size:11.5px"><strong>Connection drops.</strong> Your answers save automatically; the timer keeps running. Reconnect and continue.</span></div>
+          <div class="notice notice-leaf" style="padding:10px 12px"><i data-lucide="rotate-ccw" style="width:15px;height:15px"></i><span style="font-size:11.5px"><strong>Page reloads.</strong> Returning to the exam restores every saved answer.</span></div>
+          <div class="notice notice-warn" style="padding:10px 12px"><i data-lucide="alarm-clock" style="width:15px;height:15px"></i><span style="font-size:11.5px"><strong>Time ends.</strong> The exam submits automatically with your last saved answers.</span></div>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="card-head" style="margin-bottom:8px"><h3 class="card-title" style="font-size:.95rem">Exam rules</h3><i data-lucide="scale" style="width:15px;height:15px;color:var(--muted)"></i></div>
+        <ul class="fine" style="font-size:11.5px;line-height:1.8;margin:0;padding-left:16px;display:grid;gap:4px">
+          <li>One attempt only — no re-sits without approval.</li>
+          <li>Open-book: notes are allowed; collaboration is not.</li>
+          <li>Plagiarism or shared answers lead to disqualification.</li>
+          <li>Questions and answers are randomised per student.</li>
+        </ul>
+      </div>
+      <div class="notice notice-info"><i data-lucide="mail"></i><span>Reminders are emailed 3 days, 1 day and 1 hour before the exam.</span></div>
+    </div>
+  </div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

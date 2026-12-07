@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity log — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="../assets/tw.js"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-role="admin" data-active="activity" data-cohort="C2026 · Active">
+<div id="page">
+
+  <div class="page-head">
+    <div><h1 class="page-title">Activity log</h1><p class="page-sub">Every sensitive action is recorded · retained for 12 months</p></div>
+    <div class="head-actions"><span class="pill pill-open"><span class="dot"></span>Live</span><button class="btn btn-outline btn-sm"><i data-lucide="download"></i> Export log</button></div>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:18px">
+    <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div class="field" style="margin:0;flex:1;min-width:200px"><label class="label">Search</label><div class="searchbar"><i data-lucide="search"></i><input placeholder="Actor, action, target or IP"></div></div>
+      <div class="field" style="margin:0;min-width:160px"><label class="label">Actor</label><select class="select"><option>All actors</option><option>Adaeze Obi</option><option>Musa Danjuma</option><option>Tolu Adebayo</option><option>System</option></select></div>
+      <div class="field" style="margin:0;min-width:170px"><label class="label">Action type</label><select class="select"><option>All actions</option><option>Application decisions</option><option>Grade changes</option><option>Attendance edits</option><option>Document access</option><option>Settings changes</option><option>Sign-ins</option></select></div>
+      <div class="field" style="margin:0;min-width:150px"><label class="label">Period</label><select class="select"><option>Last 7 days</option><option>Today</option><option>Last 30 days</option><option>Custom…</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head" style="padding:14px 18px 10px;margin:0"><h3 class="card-title">Events</h3><span class="fine">84 events today</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP / device</th></tr></thead>
+        <tbody>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">12:14:03</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm gold">AO</span><span class="strong" style="font-size:12px">Adaeze Obi</span></div></td><td><span class="pill pill-info" style="font-size:9.5px">Document viewed</span></td><td class="fine">SOB-2027-0481 · degree certificate</td><td class="fine" style="font-size:11px">Signed link · 60s expiry</td><td class="fine mono" style="font-size:10.5px">105.112.4.18 · Chrome</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">12:03:52</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm gold">AO</span><span class="strong" style="font-size:12px">Adaeze Obi</span></div></td><td><span class="pill pill-open" style="font-size:9.5px">Application admitted</span></td><td class="fine">Grace Adeyemi · SOB-2027-0478</td><td class="fine" style="font-size:11px">Admission email queued</td><td class="fine mono" style="font-size:10.5px">105.112.4.18 · Chrome</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">11:54:31</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm">AY</span><span class="strong" style="font-size:12px">Amina Yusuf</span></div></td><td><span class="pill pill-neutral" style="font-size:9.5px">Attendance check-in</span></td><td class="fine">Module 9 · live session</td><td class="fine" style="font-size:11px">Portal · automatic</td><td class="fine mono" style="font-size:10.5px">197.210.8.44 · Safari</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">11:02:18</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm forest">MD</span><span class="strong" style="font-size:12px">Musa Danjuma</span></div></td><td><span class="pill pill-gold" style="font-size:9.5px">Grade changed</span></td><td class="fine">Kelechi Obi · Assessment 2</td><td class="fine" style="font-size:11px">48 → 51, reason provided</td><td class="fine mono" style="font-size:10.5px">102.89.33.7 · Firefox</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">10:48:02</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm">TA</span><span class="strong" style="font-size:12px">Tolu Adebayo</span></div></td><td><span class="pill pill-open" style="font-size:9.5px">Session rescheduled</span></td><td class="fine">Module 8 · 10 Oct</td><td class="fine" style="font-size:11px">Meet link unchanged · reminders updated</td><td class="fine mono" style="font-size:10.5px">105.112.9.201 · Chrome</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">09:31:44</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm" style="background:var(--sand);color:var(--muted)">SY</span><span class="strong" style="font-size:12px">System</span></div></td><td><span class="pill pill-neutral" style="font-size:9.5px">Email sent</span></td><td class="fine">Class reminder · 1 hour</td><td class="fine" style="font-size:11px">46 delivered · 0 failed</td><td class="fine" style="font-size:10.5px">Resend · cron</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">08:15:10</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm gold">AO</span><span class="strong" style="font-size:12px">Adaeze Obi</span></div></td><td><span class="pill pill-info" style="font-size:9.5px">Settings changed</span></td><td class="fine">Registration close date</td><td class="fine" style="font-size:11px">23 Dec → 24 Dec</td><td class="fine mono" style="font-size:10.5px">105.112.4.18 · Chrome</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">07:58:33</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm forest">MD</span><span class="strong" style="font-size:12px">Musa Danjuma</span></div></td><td><span class="pill pill-neutral" style="font-size:9.5px">Signed in</span></td><td class="fine">Admin portal</td><td class="fine" style="font-size:11px">2FA verified</td><td class="fine mono" style="font-size:10.5px">102.89.33.7 · Firefox</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">07:00:01</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm" style="background:var(--sand);color:var(--muted)">SY</span><span class="strong" style="font-size:12px">System</span></div></td><td><span class="pill pill-neutral" style="font-size:9.5px">Email sent</span></td><td class="fine">Class reminder · 3 days</td><td class="fine" style="font-size:11px">48 delivered · 0 failed</td><td class="fine" style="font-size:10.5px">Resend · cron</td></tr>
+          <tr><td class="num fine" style="white-space:nowrap;font-size:11.5px">06:45:27</td><td><div style="display:flex;align-items:center;gap:8px"><span class="avatar sm">TA</span><span class="strong" style="font-size:12px">Tolu Adebayo</span></div></td><td><span class="pill pill-warn" style="font-size:9.5px">Attendance edited</span></td><td class="fine">Halima Umar · Module 8</td><td class="fine" style="font-size:11px">Absent → Present, reason: hospital note</td><td class="fine mono" style="font-size:10.5px">105.112.9.201 · Chrome</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:12px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <span class="fine" style="font-size:11.5px">Showing 10 of 1,284 events</span>
+      <div style="display:flex;gap:6px;align-items:center"><button class="icon-btn" style="width:30px;height:30px" aria-label="Previous"><i data-lucide="chevron-left" style="width:14px;height:14px"></i></button><button class="btn btn-primary btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">1</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">2</button><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">3</button><span class="fine">…</span><button class="btn btn-ghost btn-sm" style="padding:0 10px;height:30px;font-size:11.5px">129</button><button class="icon-btn" style="width:30px;height:30px" aria-label="Next"><i data-lucide="chevron-right" style="width:14px;height:14px"></i></button></div>
+    </div>
+  </div>
+
+  <div class="notice notice-info" style="margin-top:16px"><i data-lucide="shield-check"></i><span>Logs are append-only. Even the owner cannot edit or delete entries; retention is 12 months, then entries are archived.</span></div>
+
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

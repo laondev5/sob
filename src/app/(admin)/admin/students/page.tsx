@@ -1,0 +1,417 @@
+import Link from "next/link";
+import { ObjectId } from "mongodb";
+import {
+  ArrowRight,
+  CircleExclamationPoint,
+  GraduationCap,
+  IdCard,
+  MailExclamationPoint,
+  Search,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { Art } from "@/components/illustration";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty } from "@/components/ui/empty";
+import { Stat } from "@/components/ui/stat";
+import { toneFor, toneStyle } from "@/components/ui/tint";
+import type { StudentDoc } from "@/lib/db/types";
+import { requireStaff } from "@/lib/session";
+import { listRoster, rosterCohorts, type RosterStatus } from "@/lib/services/roster";
+import { formatWat, relativeTime } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Students & cohorts" };
+
+const PAGE_SIZE = 25;
+
+const STATUS_FILTERS: Array<{ key: RosterStatus; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "graduated", label: "Graduated" },
+  { key: "suspended", label: "Suspended" },
+  { key: "withdrawn", label: "Withdrawn" },
+  { key: "invited", label: "Invited" },
+];
+
+const STATUS_TONE: Record<StudentDoc["status"], "success" | "gold" | "danger" | "neutral"> = {
+  active: "success",
+  graduated: "gold",
+  suspended: "danger",
+  withdrawn: "neutral",
+};
+
+export default async function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cohort?: string; q?: string; status?: string; page?: string }>;
+}) {
+  await requireStaff();
+  const params = await searchParams;
+
+  const statusParam = (params.status ?? "all") as RosterStatus;
+  const status = STATUS_FILTERS.some((item) => item.key === statusParam) ? statusParam : "all";
+  const q = params.q?.trim() ?? "";
+  const page = Math.max(1, Number(params.page ?? "1") || 1);
+  const cohortParam = params.cohort?.trim() ?? "";
+
+  /* `resolveCohortId` deliberately falls back to the current cohort, which would
+     silently rewrite an explicit "All cohorts" view. Only a well-formed id from
+     the URL scopes the read; anything else stays unscoped and says so. */
+  const cohortId = ObjectId.isValid(cohortParam) ? new ObjectId(cohortParam) : null;
+
+  const [cohorts, roster] = await Promise.all([
+    rosterCohorts(),
+    listRoster({ cohortId, q, status, page, pageSize: PAGE_SIZE }),
+  ]);
+
+  const missingReg = Math.max(0, roster.counts.total - roster.counts.withRegId);
+  const selectedName = cohorts.find((row) => row.id === String(cohortId))?.name ?? null;
+
+  const filterHref = (over: { cohort?: string | null; status?: string | null; page?: number }) => {
+    const next = new URLSearchParams();
+    const cohort = over.cohort !== undefined ? over.cohort : cohortParam;
+    const nextStatus = over.status !== undefined ? over.status : status === "all" ? "" : status;
+    const nextPage = over.page !== undefined ? over.page : 1;
+    if (cohort) next.set("cohort", cohort);
+    if (q) next.set("q", q);
+    if (nextStatus && nextStatus !== "all") next.set("status", nextStatus);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    return query ? `/admin/students?${query}` : "/admin/students";
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          label={status === "all" ? "Enrolled students" : "Students in this view"}
+          value={roster.counts.total}
+          foot={
+            selectedName
+              ? `${selectedName}${status === "all" ? "" : ` · ${status}`}`
+              : status === "all"
+                ? "Across every cohort"
+                : `Filtered to ${status}, all cohorts`
+          }
+          tone="leaf"
+          icon={Users}
+        />
+        <Stat
+          label="Active this term"
+          value={roster.counts.active}
+          foot={roster.counts.active > 0 ? "On a cohort timetable and markable" : "Nobody is active yet"}
+          tone="water"
+          icon={UserRound}
+          emphasis
+        />
+        <Stat
+          label="Without a reg number"
+          value={missingReg}
+          foot={
+            missingReg > 0
+              ? "A data fault — admissions must reissue these"
+              : roster.counts.total === 0
+                ? "Nothing to check while the view is empty"
+                : "Every student in this view carries a registration number"
+          }
+          tone={missingReg > 0 ? "clay" : "moss"}
+          icon={IdCard}
+        />
+        <Stat
+          label="Graduated"
+          value={roster.counts.graduated}
+          foot={
+            roster.counts.withdrawn + roster.counts.suspended > 0
+              ? `${roster.counts.withdrawn} withdrawn · ${roster.counts.suspended} suspended`
+              : "No withdrawals or suspensions on file"
+          }
+          tone="gold"
+          icon={GraduationCap}
+        />
+      </div>
+
+      <Card className="p-5">
+        <CardHeader className="mb-4 flex-wrap gap-3">
+          <CardTitle>Cohort roster</CardTitle>
+          <form method="GET" action="/admin/students" className="relative w-full max-w-[17rem] md:ml-auto">
+            {cohortParam ? <input type="hidden" name="cohort" value={cohortParam} /> : null}
+            {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+            <label className="sr-only" htmlFor="roster-q">
+              Search by name, email or registration number
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={1.9}
+              aria-hidden="true"
+            />
+            <input
+              id="roster-q"
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Name, email or reg number"
+              className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-[13px] text-fg placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+            />
+          </form>
+        </CardHeader>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            Cohort
+          </span>
+          <Link
+            href={filterHref({ cohort: null })}
+            aria-current={cohortId === null ? "true" : undefined}
+            className={`press inline-flex h-8 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+              cohortId === null
+                ? "border-accent bg-accent text-accent-contrast"
+                : "border-border bg-surface text-muted-foreground hover:border-accent hover:text-heading"
+            }`}
+          >
+            All cohorts
+          </Link>
+          {cohorts.map((cohort) => {
+            const active = cohort.id === cohortParam;
+            return (
+              <Link
+                key={cohort.id}
+                href={filterHref({ cohort: active ? null : cohort.id })}
+                aria-current={active ? "true" : undefined}
+                className={`press inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+                  active
+                    ? "border-accent bg-accent text-accent-contrast"
+                    : "border-border bg-surface text-muted-foreground hover:border-accent hover:text-heading"
+                }`}
+              >
+                <span className="min-w-0 truncate">{cohort.name}</span>
+                <span className="shrink-0 text-[11px] opacity-80">{cohort.year}</span>
+              </Link>
+            );
+          })}
+          {cohorts.length === 0 ? (
+            <span className="text-[12px] text-muted-foreground">No cohorts exist yet</span>
+          ) : null}
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {STATUS_FILTERS.map((chip) => {
+            const active = chip.key === status;
+            const count =
+              chip.key === "all"
+                ? roster.counts.total
+                : chip.key === "invited"
+                  ? roster.counts.invited
+                  : roster.counts[chip.key as StudentDoc["status"]];
+            return (
+              <Link
+                key={chip.key}
+                href={filterHref({ status: active ? null : chip.key })}
+                aria-pressed={active}
+                className={`press inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+                  active
+                    ? "border-accent bg-accent text-accent-contrast"
+                    : "border-border bg-surface text-muted-foreground hover:border-accent hover:text-heading"
+                }`}
+              >
+                {chip.label}
+                <span className="text-[11px] opacity-80">{count ?? 0}</span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {(q || selectedName || status !== "all") && (
+          <p className="mt-3 text-[12px] text-muted-foreground">
+            {roster.total} student{roster.total === 1 ? "" : "es"} match
+            {selectedName ? ` in ${selectedName}` : " across all cohorts"}
+            {q ? ` for “${q}”` : ""}
+            {status !== "all" ? ` · status: ${status}` : ""}.
+            <Link href="/admin/students" className="ml-2 font-semibold text-accent-strong">
+              Clear filters
+            </Link>
+          </p>
+        )}
+
+        {status === "invited" ? (
+          <InvitedPanel invited={roster.invited} />
+        ) : roster.rows.length === 0 ? (
+          <Empty
+            className="mt-4"
+            icon={<Users />}
+            title={q ? "No student matches that search" : "The roster is empty"}
+            hint={
+              q
+                ? "Try the registration number on its own, or the exact email address the applicant used. Names are matched as typed, including middle names."
+                : "A row appears here the moment an application is admitted and a registration number is minted. Invites that were never accepted sit under the Invited filter instead."
+            }
+            action={
+              q || status !== "all" || cohortParam ? (
+                <Link
+                  href="/admin/students"
+                  className="press inline-flex h-10 items-center rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-contrast no-underline"
+                >
+                  Show everyone
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            {/* Grid above lg, stacked cards below — seven columns cannot survive 390px. */}
+            <div className="mt-4 hidden grid-cols-[minmax(0,2.2fr)_8.5rem_minmax(0,1.1fr)_7rem_6.5rem_minmax(0,1fr)_2.5rem] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
+              <span>Student</span>
+              <span>Reg number</span>
+              <span>Cohort</span>
+              <span>Status</span>
+              <span>Attendance</span>
+              <span>Last activity</span>
+              <span>
+                <span className="sr-only">Open</span>
+              </span>
+            </div>
+            <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
+              {roster.rows.map((row, index) => {
+                const tone = toneFor(row.regId || row.userId, index);
+                const href = `/admin/students/${encodeURIComponent(row.userId)}`;
+                return (
+                  <li key={row.userId}>
+                    <Link
+                      href={href}
+                      style={toneStyle(tone)}
+                      className="lift tint-card press block p-3.5 no-underline lg:grid lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="tint-chip inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold">
+                          {String(index + 1 + (roster.page - 1) * roster.pageSize).padStart(2, "0")}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13.5px] font-semibold">{row.fullName}</span>
+                          <span className="block truncate text-[11.5px]">{row.email}</span>
+                        </span>
+                      </span>
+                      <span className="mt-2 block text-[12px] font-semibold tracking-[0.03em] lg:mt-0">
+                        {row.regId ? (
+                          row.regId
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold">
+                            <CircleExclamationPoint className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                            Missing
+                          </span>
+                        )}
+                      </span>
+                      <span className="tint-muted mt-1 block truncate text-[12px] lg:mt-0">
+                        {row.cohortName}
+                      </span>
+                      <span className="mt-2 lg:mt-0">
+                        <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
+                      </span>
+                      <span className="mt-2 block text-[12px] font-semibold lg:mt-0">
+                        {row.attendancePercent === null
+                          ? "Not marked yet"
+                          : `${row.attendancePercent}%`}
+                      </span>
+                      <span className="tint-muted mt-1 block truncate text-[11.5px] lg:mt-0">
+                        Admitted {formatWat(row.admittedAt, { day: "numeric", month: "short" })} ·{" "}
+                        {relativeTime(row.admittedAt)}
+                      </span>
+                      <ArrowRight
+                        className="mt-2 h-4 w-4 shrink-0 lg:mt-0 lg:justify-self-end"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        {status !== "invited" && roster.pages > 1 ? (
+          <nav
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
+            aria-label="Pagination"
+          >
+            <p className="text-[12px] text-muted-foreground">
+              Page {roster.page} of {roster.pages} · {roster.total} students
+            </p>
+            <div className="flex gap-2">
+              <Link
+                href={filterHref({ page: Math.max(1, roster.page - 1) })}
+                aria-disabled={roster.page === 1}
+                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
+                  roster.page === 1
+                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
+                    : "border-border text-heading hover:border-accent"
+                }`}
+              >
+                Previous
+              </Link>
+              <Link
+                href={filterHref({ page: Math.min(roster.pages, roster.page + 1) })}
+                aria-disabled={roster.page === roster.pages}
+                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
+                  roster.page === roster.pages
+                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
+                    : "border-border text-heading hover:border-accent"
+                }`}
+              >
+                Next
+              </Link>
+            </div>
+          </nav>
+        ) : null}
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * An invitation is not a student: there is no userId, no cohort row, nothing to
+ * mark. It gets its own panel so the roster counts stay honest about who is
+ * actually enrolled.
+ */
+function InvitedPanel({ invited }: { invited: Awaited<ReturnType<typeof listRoster>>["invited"] }) {
+  if (invited.length === 0) {
+    return (
+      <Empty
+        className="mt-4"
+        icon={<MailExclamationPoint />}
+        title="No invitations waiting on an answer"
+        hint="When the office admits a candidate, an activation link is emailed. Until it is accepted the person sits here, with a registration number reserved but no portal account."
+      />
+    );
+  }
+  return (
+    <ul className="mt-4 space-y-2.5">
+      {invited.map((row, index) => (
+        <li
+          key={row.id}
+          style={toneStyle(toneFor(row.regId || row.email, index))}
+          className="tint-card p-3.5"
+        >
+          <div className="flex flex-wrap items-start gap-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-semibold">{row.name}</p>
+              <p className="truncate text-[11.5px]">{row.email}</p>
+            </div>
+            <span className="tint-chip shrink-0 rounded-lg px-2 py-0.5 text-[11.5px] font-bold tracking-[0.03em]">
+              {row.regId}
+            </span>
+          </div>
+          <p className="tint-muted mt-2 text-[11.5px]">
+            Invited {relativeTime(row.invitedAt)} · link expires{" "}
+            {formatWat(row.expiresAt, { day: "numeric", month: "short" })}
+          </p>
+        </li>
+      ))}
+      <li className="flex items-start gap-2.5 rounded-2xl bg-surface-2 px-4 py-3 text-[12px] leading-relaxed text-muted-foreground">
+        <Art art="policy" className="h-8 w-8 shrink-0" />
+        These people have no portal account yet, so they carry no attendance, marks or results.
+        Resend or cancel the invitation from the application record.
+      </li>
+    </ul>
+  );
+}
