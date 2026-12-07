@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "APP_URL": "http://localhost:3000"
+    "APP_URL": "https://schoolofbiodiversity.pigds.org"
   },
   "triggers": {
     "crons": ["*/5 * * * *"]

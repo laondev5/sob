@@ -13,7 +13,7 @@ pnpm install                # or npm install
 npx wrangler login
 
 # plain var — per-environment URLs
-npx wrangler vars put APP_URL https://sob.pigd.org
+npx wrangler vars put APP_URL https://schoolofbiodiversity.pigds.org
 
 # secret — never stored in wrangler.jsonc
 npx wrangler secret put CRON_SECRET     # same value as the app's CRON_SECRET, 32+ chars

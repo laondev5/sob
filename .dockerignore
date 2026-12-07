@@ -1,0 +1,48 @@
+# Everything here is excluded from the Docker build context. The point is not just speed:
+# a `.env.local` that reaches the context can be copied into `.next/standalone` by the build,
+# which would bake real credentials into a portable image layer.
+node_modules
+**/node_modules
+.pnpm-store
+.next
+out
+dist
+.git
+.gitignore
+
+# secrets — the build takes NEXT_PUBLIC_* as ARGs and runtime takes env from the deploy
+.env
+.env.*
+!.env.example
+
+# not needed to build or run the server
+design
+docs
+vibe_images
+.scratch
+.tools
+.mongo-data
+mongo-data
+test
+coverage
+playwright-report
+test-results
+infra
+scripts
+.github
+vitest.config.ts
+docker-compose.yml
+Dockerfile
+.dockerignore
+README.md
+AGENTS.md
+CLAUDE.md
+*.tsbuildinfo
+next-env.d.ts
+
+# local-only artifacts
+*.log
+.DS_Store
+Thumbs.db
+.vscode
+.idea

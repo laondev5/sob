@@ -12,6 +12,7 @@ import {
   Text,
 } from "@react-email/components";
 import { LOGO_ALT, LOGO_ON_DARK } from "./brand";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 
 type Shell = {
   preview: string;
@@ -41,7 +42,7 @@ function Shell({ preview, greeting, title, children }: Shell) {
             {children}
             <Hr style={styles.hr} />
             <Text style={styles.fine}>
-              Questions? Reply to this email or write to admissions@pigd.org. Please keep your
+              Questions? Reply to this email or write to {DEFAULT_CONTACT_EMAIL}. Please keep your
               reference number — it is how we find your file.
             </Text>
           </Section>

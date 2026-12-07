@@ -34,7 +34,7 @@ Full requirements: [docs/product/requirements.md](docs/product/requirements.md).
 | Tables | TanStack Table (admin grids) |
 | Rate limiting | Upstash Redis + `@upstash/ratelimit` |
 | Scheduling | **Cloudflare Workers Cron Trigger** → secret-protected `/api/cron/tick` on the VPS |
-| Hosting | VPS (Docker + Caddy TLS); Cloudflare DNS/cron; see ADR 0002 |
+| Hosting | VPS (Docker Compose + **nginx** TLS, certbot); Cloudflare DNS/cron; see ADR 0002 + ADR 0004 |
 | Errors/monitoring | Sentry + structured logs + uptime checks |
 | Testing | Vitest + Testing Library, Playwright E2E, axe-core |
 
@@ -112,6 +112,8 @@ src/
 docs/               # product + standards + agents
 design/             # approved static UI prototype
 infra/cron-worker/  # Cloudflare Worker cron trigger (calls the VPS)
+infra/nginx/        # site config + security/proxy header snippets (installed on the VPS)
+infra/deploy/       # production compose file + the deploy script the VPS runs
 scripts/            # seed, backup, screenshots
 ```
 
@@ -238,6 +240,41 @@ Specialist briefs live in `.qoder/agents/`:
       Tracing had to be fixed on the way — `clientTraceMetadata` (Next 16.5) makes the browser
       inherit the server's trace, so the dev `tracesSampleRate: 0` in `sentry.server.config.ts` was
       silently dropping every client span.
+- [x] **Running on the VPS (7 Dec 2026).** `77.216.171.32`, Ubuntu 24.04: Docker Compose app +
+      Mongo 7, both published on `127.0.0.1` only, nginx 1.24 as the single public listener
+      (`infra/nginx/`), deploy tooling in `infra/deploy/`. Root SSH is key-only and the password
+      that was pasted into chat has been rotated. `deploy.sh --build` produced the first image on
+      the box and reported healthy: `/api/health` answers `{"ok":true,"db":"up"}` through nginx,
+      `/portal` 307s to `/sign-in`, and `content-security-policy-report-only` is present with a
+      per-request nonce — which is the proof that `src/proxy.ts` runs in production, not just in
+      dev. TLS is a self-signed bootstrap until DNS exists, so `curl` from outside needs `-k`.
+- [x] **MongoDB is reusable across projects, deliberately.** Single-node replica set (transactions
+      need it, ADR 0001) with `--auth`; the app's credential is scoped to `readWrite@sob` and
+      nothing else, so a new project gets its own user and its own database name in the same URI.
+      Never exposed publicly: `27017` is bound to loopback, so remote access is an SSH tunnel.
+- [x] **Push-to-deploy is wired** — `.github/workflows/ci-cd.yml`: typecheck + unit tests gate the
+      build, then `docker save | ssh | docker load` and `/opt/sob/deploy.sh`, which only repoints
+      `sob:latest` after the container reports healthy and rolls back to the previous image id if
+      it does not. No container registry, one secret (`DEPLOY_SSH_KEY`), and the host key is pinned
+      by fingerprint so a `ssh-keyscan` cannot be silently MITM'd. Still needs the secrets pasted.
+- [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
+      ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
+      `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as
+      **Report-Only on purpose**: enforcing an unverified policy is how a student's exam page gets
+      blocked by a header nobody has watched. Flip `ENFORCE` after the browser pass, not before.
+      `src/middleware.ts` is now `src/proxy.ts` because Next 16.5 deprecates the middleware name
+      (`node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md`).
+- [x] **Rate-limit buckets could be forged; they can't now.** nginx used the `$proxy_add_x_forwarded_for`
+      idiom, which keeps the visitor's own `X-Forwarded-For` as the leftmost entry — and
+      `clientKey()` reads the leftmost entry. One header bought an unlimited supply of fresh
+      buckets on sign-in, apply, exam submit and `/api/chat`. `sob-proxy-headers.conf` now
+      overwrites it with `$remote_addr`; the reason it is a shared snippet rather than six copies is
+      that `proxy_set_header` does not merge into a location that declares its own.
+- [ ] DNS: `A schoolofbiodiversity.pigds.org → 77.216.171.32`, then `certbot certonly --webroot
+      -w /var/www/certbot -d schoolofbiodiversity.pigds.org`. Until then the domain does not resolve
+      and the box serves a self-signed certificate.
+- [ ] GitHub Actions secrets pasted (`DEPLOY_SSH_KEY`, then the Sentry pair) — the workflow cannot
+      run without the first.
 - [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
 - [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 82 unit
       tests and `next build` pass; the design gate (390/834/1440, light + dark) is still owed,

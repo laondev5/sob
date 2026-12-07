@@ -23,6 +23,7 @@ import { toneStyle } from "@/components/ui/tint";
 import { loadProfile } from "@/lib/services/profile";
 import { requireStudent } from "@/lib/session";
 import { formatWat, initials } from "@/lib/utils";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My profile" };
@@ -136,7 +137,7 @@ export default async function ProfilePage() {
               office against a document and written to the audit trail.
               {" "}
               <a
-                href={`mailto:sob@pigd.org?subject=${encodeURIComponent(`Record correction — ${profile.student?.regId ?? app?.ref ?? ""}`)}`}
+                href={`mailto:${DEFAULT_CONTACT_EMAIL}?subject=${encodeURIComponent(`Record correction — ${profile.student?.regId ?? app?.ref ?? ""}`)}`}
                 className="font-semibold underline underline-offset-4"
               >
                 Email the programme office
@@ -286,11 +287,11 @@ export default async function ProfilePage() {
             The office is the only route that changes a record, and every change is logged.
           </p>
           <a
-            href="mailto:sob@pigd.org"
+            href={`mailto:${DEFAULT_CONTACT_EMAIL}`}
             className="press mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast no-underline"
           >
             <Mail className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            sob@pigd.org
+            {DEFAULT_CONTACT_EMAIL}
           </a>
         </Card>
       </aside>

@@ -4,14 +4,36 @@
 
 | Env | URL | DB | Storage | Email | Meet |
 |---|---|---|---|---|---|
-| Local | localhost:3000 | Docker Mongo replica set (compose) | R2 test bucket | Resend test mode | test calendar |
-| Staging | staging.sob.pigd.org | second database on the VPS replica set | R2 test bucket | redirected inbox | test calendar |
-| Production | sob.pigd.org | VPS Mongo replica set, auth on, private port | R2 prod | Resend live | prod calendar |
+| Local | localhost:3117 | Docker Mongo replica set (compose) | R2 test bucket | Resend test mode | test calendar |
+| Production | schoolofbiodiversity.pigds.org | VPS Mongo replica set, auth on, loopback only | R2 prod | Resend live | the facilitator's own Gmail |
 
-- The app and MongoDB both run on the VPS via Docker Compose; Caddy handles TLS.
-- Mongo is bound to the internal Docker network only (`127.0.0.1` for host tooling), never public.
-- Secrets live in the VPS env file (mode 600) for the app, and as Worker secrets for cron.
-  Never commit `.env*`.
+There is no staging box. The VPS is the only deployment target, and the pipeline below is the only
+way anything reaches it — `git push` never edits the server directly.
+
+- The app and MongoDB both run on the VPS via Docker Compose; **nginx** terminates TLS and proxies
+  to the app container ([ADR 0004](adr/0004-nginx-instead-of-caddy.md)).
+- Both containers publish on `127.0.0.1` only. This is not cosmetic: Docker installs its own
+  iptables rules, so a published port bypasses `ufw` entirely — loopback binding is what keeps
+  3000 and 27017 unreachable from outside, not the firewall.
+- Secrets live in `/opt/sob/secrets/*.env` (mode 640, `root:sob-deploy`) for the app, and as
+  Worker secrets for cron. Never commit `.env*`, and never bake one into an image: Next copies
+  `.env`/`.env.production` into `standalone` output, so a stray file becomes a portable layer.
+
+### Where the repo files live on the box
+
+| Repo path | Installed to |
+|---|---|
+| `infra/nginx/schoolofbiodiversity.conf` | `/etc/nginx/sites-available/schoolofbiodiversity.pigds.org` (symlinked from `sites-enabled/`) |
+| `infra/nginx/snippets/sob-security-headers.conf` | `/etc/nginx/snippets/sob-security-headers.conf` |
+| `infra/nginx/snippets/sob-proxy-headers.conf` | `/etc/nginx/snippets/sob-proxy-headers.conf` |
+| `infra/deploy/docker-compose.prod.yml` | `/opt/sob/docker-compose.yml` |
+| `infra/deploy/deploy.sh` | `/opt/sob/deploy.sh` (mode 750, owned by `sob-deploy`) |
+
+The site file is named after the `server_name`, not after the repo file. On 7 Dec 2026 an edit
+installed to a second name left `nginx -t` passing and `systemctl reload` succeeding while the
+running config stayed stale for three reloads — every check looked green because it was testing a
+file nothing loaded. `nginx -T | grep X-Forwarded-For` is the only honest confirmation; a symlink
+(`ls -l /etc/nginx/sites-enabled/`) is how you notice the mistake before that.
 
 ## 2. Required environment variables
 
@@ -39,13 +61,34 @@ public by design — a DSN can write to one project and cannot read back.
 
 ## 3. Pipeline
 
-- GitHub Actions → build Docker image → push to registry → SSH deploy (or Watchtower) on the
-  VPS. `main` = production; tags = releases.
-- CI: install → lint → typecheck → unit/integration → build → E2E against staging → audit.
-- MongoDB has no migrations; run `pnpm db:setup` (idempotent indexes) on deploy. Data-changing
-  scripts are reviewed and run manually after a snapshot.
-- Provision Mongo once: `docker compose up -d mongo`, then `docker exec -it sob-mongo mongosh
-  --eval "rs.initiate()"` and create the app user before first deploy.
+`.github/workflows/ci-cd.yml`, one workflow, two jobs:
+
+1. `checks` — install → typecheck → unit tests. Runs on every push to `main` and on every pull
+   request, so a branch fails before it can become a deploy.
+2. `deploy` — needs `checks`, and only on non-PR events. Builds the image on the runner, ships it
+   over SSH, and rolls it out through `/opt/sob/deploy.sh`.
+
+There is no container registry. The runner has the image, the VPS has no way to pull one (the repo
+is private and the box has no registry credentials), so the artifact moves as
+`docker save | ssh | docker load`. That costs one transfer of ~200 MB and buys the pipeline a single
+secret: `DEPLOY_SSH_KEY`.
+
+The deploy is gated, not blind. `deploy.sh` records the image id behind `sob:latest`, starts the new
+container, and polls its healthcheck — which is the app's own `/api/health`, so it proves the Node
+server answers **and** that Mongo answers through it. Unhealthy, exited, or out of time: the old id
+is retagged and started again. A deploy therefore either ends with a healthy app or with the
+previous version serving; it cannot end with nothing on port 3000.
+
+`deploy.sh` refuses to reuse a tag it was not given and prunes only untagged images older than a
+week, so the rollback target survives the build that follows it.
+
+- `pnpm lint` is **not** in CI: `typescript-eslint` does not support the TypeScript 7 compiler this
+  repo uses (see AGENTS.md §7). Re-add it when support lands.
+- Indexes are bootstrapped at process start in `src/instrumentation.ts`, not by a deploy step: the
+  standalone image ships no `tsx` and no `scripts/`, so `pnpm db:setup` cannot run inside it. A
+  failed bootstrap logs loudly because a missing unique index means a duplicate application.
+- `scripts/seed.ts` is never run against production. It creates a fake cohort and an admin with the
+  repository's default password.
 - Cron: Cloudflare Worker `*/5 * * * *` calls `POST /api/cron/tick`; the route requires
   `CRON_SECRET` and runs reminder scan, email outbox and cleanup. See
   [ADR 0002](adr/0002-cloudflare-cron-vps.md).
@@ -79,17 +122,40 @@ public by design — a DSN can write to one project and cannot read back.
 
 ## 6. Launch steps
 
-1. Point DNS `sob.pigd.org` at the VPS; Caddy issues TLS.
-2. Create the Mongo database + user; run `pnpm db:setup`; seed settings/cohort (no fake students).
-3. Deploy the cron Worker; `wrangler secret put CRON_SECRET`; verify one tick against staging.
-4. Verify Resend domain + test all 5 emails, including a notification email.
-5. Create prod Google calendar + test Meet creation; student join test.
-6. Create super admin + enable 2FA; create first cohort; set registration window.
-7. Run the full E2E journey against production with test records, then purge test records.
-8. Hand over user guide + admin training; monitor first 48h.
+Checked items are done on `77.216.171.32` as of 7 Dec 2026. The rest are ordered: each assumes the
+ones above it.
+
+1. [x] Box hardened (sshharden drop-in, `sob-deploy`, ufw, fail2ban), Docker + Compose plugin,
+      Mongo 7 replica set on loopback with a scoped `sob` app user.
+2. [x] nginx 1.24 site + security-header snippet installed; HTTP→HTTPS and ACME webroot live.
+3. [x] CI/CD: `.github/workflows/ci-cd.yml` builds the image, ships it over `docker save | ssh |
+      docker load`, and runs `/opt/sob/deploy.sh` (health-gated, rolls back on a bad container).
+4. [ ] DNS: `A schoolofbiodiversity.pigds.org → 77.216.171.32`, then
+      `certbot certonly --webroot -w /var/www/certbot -d schoolofbiodiversity.pigds.org`
+      (renewal is a systemd timer: `certbot renew`). Until the record exists the site serves a
+      self-signed bootstrap certificate so the 443 listener and the ACME path stay testable.
+5. [ ] GitHub secrets: `DEPLOY_SSH_KEY` (the `sob-deploy` key pair, private half), plus
+      `SENTRY_AUTH_TOKEN` / `NEXT_PUBLIC_SENTRY_DSN` and the `SENTRY_ORG` / `SENTRY_PROJECT` vars.
+      With no token the Sentry SDK stays inert rather than failing the build.
+6. [ ] Create the first staff account and set the registration window; seed cohort/module rows
+      through `/admin`, not `scripts/seed.ts` (that script is fixture data and belongs to dev).
+      Indexes are not a step — they are bootstrapped in `src/instrumentation.ts` on every boot.
+7. [ ] Deploy the cron Worker (`infra/cron-worker`), set `CRON_SECRET` as a worker secret matching
+      `/opt/sob/secrets/app.env`, and confirm one `POST /api/cron/tick` returns before flipping the
+      schedule on. There is no staging box, so verify against production with the schedule disabled.
+8. [ ] Resend: DKIM/SPF records on **pigds.org** (not pigd.org), then send each of the five
+      templates once to a real inbox and check `email_log`.
+9. [ ] Google Meet: create the OAuth client, put the four `GOOGLE_*` values in `app.env`, and have
+      one facilitator connect from `/api/google/connect` before any live class is scheduled
+      (ADR 0003 — per-facilitator, no service account and no shared school calendar).
+10. [ ] Browser pass over the flows built in Phases 2–4, then the design gate at 390/834/1440 in
+      light and dark. Until that pass is done the CSP stays `Report-Only` (`src/lib/csp.ts`).
+11. [ ] Run one full journey against production with a throwaway applicant, then delete that row
+      and its uploads.
 
 ## 7. Maintenance
 
 - Weekly: review Sentry, failed emails, cron runs, backup status, dependency alerts.
 - Monthly: restore test, access review, audit log spot-check, rotate `CRON_SECRET`.
-- Quarterly: rotate Google service-account key and R2 tokens; penetration checklist.
+- Quarterly: rotate the R2 token and re-check each facilitator's `google_connections` token is
+  still refreshing; penetration checklist.

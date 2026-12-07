@@ -13,8 +13,8 @@ await ensureIndexes(db);
 const now = new Date();
 const year = 2027;
 const password = process.env.SEED_PASSWORD ?? "Passw0rd!seed";
-const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@pigd.org";
-const studentEmail = process.env.SEED_STUDENT_EMAIL ?? "student@pigd.org";
+const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@pigds.org";
+const studentEmail = process.env.SEED_STUDENT_EMAIL ?? "student@pigds.org";
 
 async function upsertUser(input: {
   email: string;
@@ -350,7 +350,7 @@ const PUBLICATIONS = [
       { type: "p", text: "Every application receives a reference number immediately, and a decision by email within ten working days." },
       { type: "quote", text: "We look for curiosity, commitment and a connection to the living world — not just a certificate." },
       { type: "h2", text: "Dates" },
-      { type: "p", text: `Applications close shortly before the cohort begins. Check the programme page for the current deadline, and write to sob@pigd.org if you need clarification.` },
+      { type: "p", text: `Applications close shortly before the cohort begins. Check the programme page for the current deadline, and write to sob@pigds.org if you need clarification.` },
     ],
   },
   {
@@ -414,7 +414,7 @@ await db.collection("settings").updateOne(
         timezone: "Africa/Lagos",
         checkInOpenMinutes: 10,
         checkInCloseMinutes: 15,
-        contactEmail: "sob@pigd.org",
+        contactEmail: "sob@pigds.org",
       },
       updatedAt: now,
     },

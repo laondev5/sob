@@ -18,7 +18,7 @@ import { CountUp, Reveal } from "@/components/ui/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { toneSoft, toneStyle, type Tone } from "@/components/ui/tint";
 import { moduleArt } from "@/lib/module-art";
-import { APPLY_HREF, APPLY_LABEL } from "@/lib/site";
+import { APPLY_HREF, APPLY_LABEL, DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 import { latestNews } from "@/lib/services/publications";
 import { currentCohort, listModules, trackCells } from "@/lib/services/programme";
 import { formatWat } from "@/lib/utils";
@@ -525,8 +525,8 @@ export default async function LandingPage() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[13.5px] font-semibold text-heading">Admissions office</div>
-                  <a href="mailto:sob@pigd.org" className="fine truncate text-[color:var(--success-text)]">
-                    sob@pigd.org
+                  <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="fine truncate text-[color:var(--success-text)]">
+                    {DEFAULT_CONTACT_EMAIL}
                   </a>
                 </div>
               </div>

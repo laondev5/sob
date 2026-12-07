@@ -27,7 +27,15 @@ controls admissions and grades. Treat it as sensitive by default. OWASP ASVS L2 
 - Zod validation on every boundary (form, action, route, webhook). Reject unknown fields.
 - XSS: React escapes by default. **Never** `dangerouslySetInnerHTML` with user data. Admin-authored
   news body may use MDX sanitized with a strict allow-list; strip `<script>`, event handlers, `javascript:`.
-- SQL injection: Drizzle parameterized queries only; no string-built SQL.
+- No SQL exists in this stack, so the risk to write against is **Mongo operator injection**: a
+  client sending `{"$ne": null}` or `{"$gt": ""}` where a string is expected turns an equality
+  filter into a whole-collection match. The defense is structural — every filter in
+  `src/lib/services/*` is written with literal field names, and no query builds a key from request
+  input, so an operator can only appear where the code itself put one (`$in` over id arrays, `$gte`
+  over zod-parsed dates). No `$where`, `$expr`, `$function` or `rawCommand` anywhere in `src/`, and
+  text search goes through `escapeRegex()` (`src/lib/services/modules-admin.ts:21`) before it becomes
+  a `RegExp`, so a submitted `.*` cannot scan the collection. Keep it that way: a `filter[key]`
+  built from a client-supplied field name is the one change that would make this bullet false.
 - CSRF: Server Actions + same-site cookies; route handlers that accept cookies verify origin.
 - SSRF: never fetch arbitrary user URLs server-side.
 - File uploads are content-sniffed (magic bytes), not just extension; re-encode images.
@@ -35,9 +43,26 @@ controls admissions and grades. Treat it as sensitive by default. OWASP ASVS L2 
 
 ## 4. Headers & transport
 
-CSP (nonce-based, no `unsafe-inline` in prod), HSTS, `X-Frame-Options: DENY` (public pages may
-allow SAMEORIGIN for embeds), Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy
-minimal. HTTPS only. Secrets in Vercel env; never in the repo or client bundle.
+Two layers set headers, and the split is deliberate: nginx (`infra/nginx/snippets/`) owns transport
+policy for every response including static files; the app's proxy owns the CSP because only the app
+knows the per-request nonce.
+
+- CSP is built per request in `src/lib/csp.ts` and attached in `src/proxy.ts`: nonce-based,
+  `'strict-dynamic'`, no `unsafe-inline` in `script-src`, `object-src 'none'`, `base-uri 'self'`,
+  `form-action 'self'`, `frame-ancestors 'none'`. `style-src` keeps `'unsafe-inline'` because Tailwind
+  and Next inject `<style>` elements the nonce cannot reach. It ships as
+  **`Content-Security-Policy-Report-Only`** until the browser pass over the built portal is done —
+  enforcing an unverified policy is how an exam page gets silently blocked. Flip `ENFORCE` in
+  `src/lib/csp.ts` when `csp.test.ts` and a real click-through both agree.
+- `X-Frame-Options: SAMEORIGIN` stays in the nginx snippet *because* the CSP is report-only and
+  therefore enforces nothing; `frame-ancestors` is what will eventually replace it.
+- HSTS `max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, Referrer-Policy
+  `strict-origin-when-cross-origin`, Permissions-Policy `camera=(), microphone=(), geolocation=(),
+  payment=()`. HTTPS only; port 80 exists solely for ACME and redirects.
+- Exactly one CSP, from exactly one place. A second `add_header Content-Security-Policy` in nginx
+  means the browser enforces neither and the gap is invisible.
+- HTTPS only. Secrets live in `/opt/sob/secrets/*.env` on the VPS (640, `root:sob-deploy`) and as
+  Cloudflare Worker secrets — never in the repo, an image layer, or the client bundle.
 
 ## 5. Files & storage
 
@@ -58,6 +83,14 @@ minimal. HTTPS only. Secrets in Vercel env; never in the repo or client bundle.
 - Attendance/exam submit: session-bound idempotency.
 - Upload: 20/hour/user.
 - Public certificate verification: rate-limit and require exact verification number (no listing).
+- Every `/IP` above is only as good as the address the app is told. `clientKey()` reads the
+  leftmost `x-forwarded-for`, so the proxy must **overwrite** that header, not append to it:
+  `infra/nginx/snippets/sob-proxy-headers.conf` sets `X-Forwarded-For $remote_addr`. The usual
+  nginx idiom, `$proxy_add_x_forwarded_for`, keeps whatever the visitor sent as the leftmost entry
+  and hands an attacker a machine that mints fresh rate-limit buckets with one header. Verified on
+  the box by requesting a probe location with a forged `X-Forwarded-For: 8.8.8.8` and reading back
+  `$remote_addr`; if Cloudflare proxying is ever enabled this must change to the append form plus a
+  `set_real_ip_from` block for Cloudflare's ranges, or every visitor shares one bucket.
 
 ## 7. Data protection & privacy
 

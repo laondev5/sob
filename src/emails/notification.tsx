@@ -12,6 +12,7 @@ import {
   Text,
 } from "@react-email/components";
 import { LOGO_ALT, LOGO_ON_DARK } from "./brand";
+import { PRODUCTION_ORIGIN } from "@/lib/site";
 
 type Props = {
   recipientName: string;
@@ -26,7 +27,7 @@ export function NotificationEmail({
   title,
   body,
   href,
-  appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://sob.pigd.org",
+  appUrl = process.env.NEXT_PUBLIC_APP_URL ?? PRODUCTION_ORIGIN,
 }: Props) {
   return (
     <Html>

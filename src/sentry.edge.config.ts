@@ -11,7 +11,7 @@ Sentry.init({
   tracesSampleRate: isDev ? 1.0 : 0.1,
   ignoreErrors: IGNORED_ERRORS,
   // Edge has no filesystem and no Mongo, but `/api/cron/tick` and any future
-  // middleware run here, and a failure there is invisible without this.
+  // proxy run here, and a failure there is invisible without this.
   dataCollection: DATA_COLLECTION,
   beforeSend: scrubEvent,
 });

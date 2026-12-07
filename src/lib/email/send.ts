@@ -25,7 +25,7 @@ async function logEmail(doc: Omit<EmailLogDoc, "createdAt">) {
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM ?? "PIGD School of Biodiversity <noreply@pigd.org>";
+  const from = process.env.MAIL_FROM ?? "PIGD School of Biodiversity <noreply@schoolofbiodiversity.pigds.org>";
   const base = {
     to: input.to,
     subject: input.subject,

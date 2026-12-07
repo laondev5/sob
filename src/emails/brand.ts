@@ -1,3 +1,5 @@
+import { PRODUCTION_ORIGIN } from "@/lib/site";
+
 /**
  * Mail templates cannot use a root-relative image the way a component does — the
  * client fetches it from the public site, so every `<Img>` needs an absolute URL.
@@ -7,7 +9,7 @@
  * If `NEXT_PUBLIC_APP_URL` is missing, mail is going to a build that does not serve
  * the asset either; the alt text carries the brand and the mail still reads.
  */
-const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://sob.pigd.org").replace(/\/+$/, "");
+const base = (process.env.NEXT_PUBLIC_APP_URL ?? PRODUCTION_ORIGIN).replace(/\/+$/, "");
 
 /** Cream artwork, for a dark band. */
 export const LOGO_ON_DARK = `${base}/brand/lockup-knockout.png`;

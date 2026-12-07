@@ -94,8 +94,11 @@ function parseWindow(window: string): number {
   return value * multiplier;
 }
 
-/** Best-effort client identity for a route handler. `x-forwarded-for` is the
- * only hop a proxy sets, and Caddy is in front of this app in production. */
+/** Best-effort client identity for a route handler. nginx is the only process
+ * that can reach this app (both listeners sit on loopback) and it overwrites
+ * `x-forwarded-for` rather than appending to whatever the browser sent, so the
+ * first entry is the visitor's real address — which matters because a shared
+ * bucket would let one person on an ISP NAT exhaust the limit for Nigeria. */
 export function clientKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || "unknown";

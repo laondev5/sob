@@ -25,6 +25,7 @@ import {
   upcomingClasses,
 } from "@/lib/services/students";
 import { cn, formatWat, initials, relativeTime, watDayKey } from "@/lib/utils";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Overview" };
@@ -153,7 +154,7 @@ export default async function PortalOverviewPage() {
             <p>
               Your account is active, but no student record is attached to it yet. Admissions create
               it automatically — if you have already been admitted,{" "}
-              <a href="mailto:sob@pigd.org" className="font-semibold underline underline-offset-4">
+              <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="font-semibold underline underline-offset-4">
                 contact the programme office
               </a>
               .

@@ -1,0 +1,88 @@
+# Long-lived infrastructure for the School of Biodiversity platform, run from /opt/sob on the VPS.
+#
+# Shape of the network, deliberately:
+#   - MongoDB publishes on 127.0.0.1 only. The app reaches it by service name over `sob-net`,
+#     and a laptop reaches it through an SSH tunnel. Port 27017 is never opened in the firewall.
+#   - The app publishes on 127.0.0.1 only. nginx is the only thing listening on 80/443. This
+#     matters because Docker installs its own iptables rules and a published port would bypass
+#     ufw entirely — binding to loopback is what keeps it shut, not the firewall.
+#   - No secret is baked into an image. The app reads /opt/sob/secrets/app.env at runtime.
+#
+# Start it through deploy.sh, which passes `--env-file /opt/sob/secrets/db.env` so the
+# ${MONGO_ADMIN_*} interpolation below resolves. Those two values only ever matter on the very
+# first boot (the entrypoint uses them to create the root user), so an uninitialised volume
+# recreated without them would come up with no admin at all.
+#
+# The single-node replica set with a keyfile is not overkill: the application uses MongoDB
+# transactions, which a standalone mongod refuses — see docs/standards/adr/0001-mongodb.md.
+
+name: sob
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: sob-mongo
+    restart: unless-stopped
+    command:
+      [
+        "mongod",
+        "--replSet", "rs0",
+        "--auth",
+        "--keyFile", "/etc/mongo-keyfile",
+        "--bind_ip_all",
+        "--wiredTigerCacheSizeGB", "2",
+      ]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ADMIN_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_PW}
+    volumes:
+      - sob-mongo:/data/db
+      - /opt/sob/mongo-keyfile:/etc/mongo-keyfile:ro
+    ports:
+      - "127.0.0.1:27017:27017"
+    networks: [sob-net]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # The cache flag above sets WiredTiger's budget; this caps the container a little above it so
+    # connection overhead cannot push mongod past the box's RAM and get it OOM-killed mid-traffic.
+    mem_limit: 3g
+
+  app:
+    image: sob:latest
+    container_name: sob-app
+    restart: unless-stopped
+    # Compose v2 reads this file itself, so the deploy identity needs read access to it. That is
+    # not a widening of anyone's power: membership of the `docker` group is already root-equivalent.
+    env_file:
+      - /opt/sob/secrets/app.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [sob-net]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 45s
+    mem_limit: 1536m
+    cpus: "2"
+
+volumes:
+  sob-mongo:
+
+networks:
+  sob-net:
+    driver: bridge

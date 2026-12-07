@@ -34,6 +34,7 @@ import {
 } from "@/lib/services/results";
 import { studentScope } from "@/lib/services/students";
 import { formatWat } from "@/lib/utils";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Results & record" };
@@ -334,7 +335,7 @@ export default async function ResultsPage() {
             <b className="text-heading">{scope.student.regId}</b> and the paper or assignment name.
           </p>
           <a
-            href="mailto:sob@pigd.org"
+            href={`mailto:${DEFAULT_CONTACT_EMAIL}`}
             className="press mt-3 inline-flex h-10 w-full items-center justify-center rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast no-underline"
           >
             Email the programme office
