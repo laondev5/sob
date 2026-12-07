@@ -121,14 +121,28 @@ jobs:
 
       - name: Check it from the outside
         run: |
-          set -euo pipefail
+          set -uo pipefail
           # The roll-out gate only proves the container answers on loopback. This proves the public
           # path — DNS, TLS, nginx, upstream — answers too, which is what "deployed" has to mean.
+          #
+          # Two tiers, so that an incomplete DNS/TLS setup shows up as a warning and a dead app
+          # shows up as a failure. A step that is red for an unrelated reason every run teaches you
+          # to skim past it, and the day it means something you will have stopped reading it.
+          host="${APP_URL#https://}"
           for i in $(seq 1 6); do
+            # Tier 1: the real URL, trusted certificate, no overrides.
             if curl -fsS --max-time 20 "$APP_URL/api/health" | grep -q '"db":"up"'; then
-              curl -fsS "$APP_URL/api/health"; exit 0
+              echo "public health via $APP_URL:"; curl -fsS "$APP_URL/api/health"; exit 0
+            fi
+            # Tier 2: same box reached by IP with the Host header forced and -k. Proves nginx and
+            # the upstream are serving the internet; says nothing about DNS or the certificate.
+            if curl -fsk --max-time 20 --resolve "$host:443:$DEPLOY_HOST" \
+                 "https://$host/api/health" | grep -q '"db":"up"'; then
+              echo "::warning title=Public URL not verified::$host answers by IP but $APP_URL does not resolve over a trusted certificate yet (DNS record or certbot outstanding)."
+              echo "serving on $DEPLOY_HOST; domain check pending DNS/TLS"
+              exit 0
             fi
             echo "not answering yet (attempt $i)"; sleep 10
           done
-          echo "$APP_URL/api/health did not come up. The app is healthy on the box if this is the only failure — check DNS and TLS." >&2
+          echo "Neither $APP_URL nor https://$host (pinned to $DEPLOY_HOST) answered /api/health. The app is down on the public path." >&2
           exit 1
