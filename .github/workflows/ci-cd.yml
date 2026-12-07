@@ -115,8 +115,11 @@ jobs:
           set -euo pipefail
           # The box has no access to the registry the image came from — there is no registry. One
           # `docker save` over the same pinned SSH channel keeps the pipeline to a single secret.
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /opt/sob/images'
+          #
+          # No setup call precedes this on purpose: ci-gate accepts exactly the two commands below,
+          # so an `ssh ... 'mkdir'` here would be refused and fail the deploy for a directory nothing
+          # reads. If the pipeline ever needs a new remote command, it belongs in ci-gate's allowlist
+          # first, and only then here.
           docker save "sob:$GITHUB_SHA" | gzip -1 \
             | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
                 "$DEPLOY_USER@$DEPLOY_HOST" 'gunzip | docker load'
