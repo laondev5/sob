@@ -73,7 +73,7 @@ echo "  → $DEST"
 # ── 5. Build on the box, with the same args ci-cd.yml passes ────────────────────────────
 say "docker build (on the server, ~5-10 min)"
 if [ "$DRY" = "1" ]; then
-  echo "  dry run: docker build -t sob:$SHA --build-arg NEXT_PUBLIC_GIT_SHA=$SHORT … && $SRC_ROOT/deploy.sh sob:$SHA"
+  echo "  dry run: docker build -t sob:$SHORT --build-arg NEXT_PUBLIC_GIT_SHA=$SHORT … && $SRC_ROOT/deploy.sh sob:$SHORT"
   exit 0
 fi
 ssh_cmd "cd $DEST && docker build \
