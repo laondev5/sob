@@ -12,6 +12,7 @@
     "db:dev": "tsx scripts/db-dev.ts",
     "db:setup": "tsx scripts/db-setup.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:admin": "tsx scripts/create-admin.ts",
     "test": "vitest run"
   },
   "dependencies": {

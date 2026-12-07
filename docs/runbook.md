@@ -288,17 +288,23 @@ and `.dockerignore` excludes them from the build context so one cannot get baked
 ### From your laptop
 
 ```bash
-ssh -i ~/.ssh/sob_vps -L 27017:127.0.0.1:27017 root@77.216.171.32
+ssh -i ~/.ssh/sob_vps -N -L 27027:127.0.0.1:27017 root@77.216.171.32
 ```
 
 Keep that window open, then point anything at:
 
 ```
-mongodb://sob:<app-password>@127.0.0.1:27017/sob?replicaSet=rs0&directConnection=true&authSource=admin
+mongodb://sob:<app-password>@127.0.0.1:27027/sob?replicaSet=rs0&directConnection=true&authSource=admin
 ```
 
-The password: `grep MONGO_APP_PW /opt/sob/secrets/db.env` (on the box, as root). Compass, TablePlus,
-`mongosh`, or an MCP connector all take that URI unchanged.
+The local port is **27027, not 27017**: this laptop runs its own single-node replica set on 27017 for
+development, so `-L 27017:...` either fails to bind or, worse, leaves a script that reads
+`127.0.0.1:27017` talking to the dev database while it prints results you believe are production.
+Any number is fine as long as nothing local owns it (`netstat -ano | grep :27027` first).
+
+The password: `grep MONGODB_URI /opt/sob/secrets/app.env` — the whole URI is there, so copy it and
+change only the host:port to `127.0.0.1:27027`. Compass, TablePlus, `mongosh`, or an MCP connector all
+take it unchanged.
 
 On the box, without a tunnel, use the container's own network name (`mongo`, not `127.0.0.1`):
 
@@ -308,6 +314,49 @@ docker exec -it sob-mongo mongosh -u sobadmin --authenticationDatabase admin -p
 
 `-p` with no value prompts for it, so the password never lands in shell history or `ps`. Admin
 password: `grep MONGO_ADMIN_PW /opt/sob/secrets/db.env`.
+
+### Staff accounts — there is no sign-up path into `/admin`
+
+`role` is an `input: false` additional field in [src/lib/auth.ts](../src/lib/auth.ts), so the register
+form can never make itself staff. That is deliberate — otherwise `/sign-up` would be an admin-creation
+endpoint — but it means the first account cannot come from the UI. It comes from a script:
+
+```bash
+ADMIN_EMAIL=you@example.org pnpm db:admin
+```
+
+It generates a password and prints it **once** (pass `ADMIN_PASSWORD=` to supply your own; it must be
+10+ characters, the `minPasswordLength` Better Auth will otherwise reject at sign-in, which is the kind
+of failure you only find when you are locked out). Re-running for an existing address stops and tells
+you so; add `ADMIN_ROTATE=1` to replace that person's password, `ADMIN_ROLE=reviewer` for a reviewer
+instead of a `super_admin`, `ADMIN_NAME=` for what the audit log should show as the actor.
+
+Run it against production through the tunnel above, with `MONGODB_URI` exported so it wins over
+`.env.local` (`scripts/_env.ts` never overwrites a variable already in the environment):
+
+```bash
+export MONGODB_URI="$(grep '^MONGODB_URI=' <(ssh -i ~/.ssh/sob_vps root@77.216.171.32 'cat /opt/sob/secrets/app.env') | cut -d= -f2- | sed 's#mongo:27017#127.0.0.1:27027#')"
+ADMIN_EMAIL=you@example.org pnpm db:admin
+```
+
+Then prove it through the running app rather than the database — a row that signs in nobody is the
+failure this check exists for:
+
+```bash
+curl -s -c jar -X POST https://schoolofbiodiversity.pigds.org/api/auth/sign-in/email \
+  -H 'content-type: application/json' -d '{"email":"you@example.org","password":"…"}'
+curl -s -b jar -o /dev/null -w '%{http_code}\n' https://schoolofbiodiversity.pigds.org/admin
+```
+
+`200` means the role reached the session; `307` means it did not. Expect a `role` field in the sign-in
+JSON. Note that `curl` cannot sign itself out: `/api/auth/sign-out` is a state-changing POST and Better
+Auth's CSRF check 403s it without the `x-csrf-token` header the browser client sends — which is the
+protection working, not a bug, and it leaves the session live for its 14 days. Delete it with
+`db.session.deleteMany({ userId: <ObjectId> })`; the adapter stores that field as an **ObjectId**, not
+the string every other collection uses, so a string filter matches nothing and reports success.
+
+`pnpm db:seed` is *not* the way to populate production: it writes fixture cohorts, modules, students
+and news into nine collections. It is for a dev database only.
 
 ### Give another project its own database
 
@@ -490,8 +539,22 @@ from the provider panel rather than hunting for it.
 ## 11. Still open (so you know what you are *not* looking for)
 
 Closed on 7 Dec 2026, so do not go looking: the DNS record and the Let's Encrypt certificate (§3,
-real TLS with HSTS now serving), and `DEPLOY_SSH_KEY` in GitHub Actions.
+real TLS with HSTS now serving), `DEPLOY_SSH_KEY` in GitHub Actions, and the first staff account
+(§6 — `/admin` answers 200 for a signed-in `super_admin` and 307 for everyone else).
 
+- **No password reset and no change-password screen exist anywhere.** `emailAndPassword` in
+  [src/lib/auth.ts](../src/lib/auth.ts) never sets `sendResetLink`, there is no `/reset-password`
+  route, and nothing calls `changePassword` or `forgotPassword`. Verified 7 Dec 2026: `grep -rniE
+  'forgotPassword|changePassword|resetPassword' src` returns nothing. Consequences today: a student who
+  forgets their password is **permanently locked out** — the only remedy is a script that creates staff
+  accounts, which is the wrong shape for a student — and an admin who forgets theirs must re-run
+  `ADMIN_ROTATE=1 pnpm db:admin` from a terminal. Until this ships, sign-in is the one door with no key
+  backup. Magic link is enabled and does cover email-only recovery, but it needs verified Resend
+  delivery and a mailbox the person actually reads.
+- **Production has no programme data at all**: 0 cohorts, 0 modules, 0 students, 0 publications, and no
+  `settings` document with `key: "programme"`. So `/programme` renders defaults, the newsroom is empty,
+  and `programmeContext()` has nothing to ground the assistant on. That is `/admin/settings` + the
+  timetable + CMS work waiting to be clicked through, not a bug. Do not run `pnpm db:seed` here (§6).
 - **The first push-to-deploy has not run yet.** The secret is pasted and the gate was proved by hand,
   but no push has gone through the pipeline end to end — §4.
 - Cloudflare Worker cron — §8. Until then no reminder or notification email is sent.

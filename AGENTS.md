@@ -294,9 +294,28 @@ Specialist briefs live in `.qoder/agents/`:
       Proved against the box rather than assumed: the key authenticates as `sob-deploy`, an arbitrary
       command is refused by `ci-gate`, and `gunzip | docker load` passes the gate. The pinned host
       fingerprint matches the live server key.
+- [x] **First staff account exists in production (7 Dec 2026).** `scripts/create-admin.ts`
+      (`pnpm db:admin`) — needed because `role` is `input: false`, so no form can create an admin and
+      the platform would otherwise have no way in at all. Proved through the live app, not the
+      database: sign-in over HTTPS returned `role: "super_admin"` and `/admin` answered **200** with
+      that session and **307 → `/sign-in?callbackUrl=%2Fadmin`** without it, so the role reaches the
+      session and the server-side gate works. All seven admin pages render 200 against an empty
+      database (no crash on zero rows). `seed.ts` must never be run there — it injects fixture
+      cohorts, modules, students and news. Procedure + the ObjectId trap when deleting a session:
+      [docs/runbook.md](docs/runbook.md) §6.
+- [ ] **No password reset, no change-password, anywhere in the app.** `emailAndPassword` never sets
+      `sendResetLink`, no `/reset-password` route exists, and nothing calls `changePassword` —
+      `grep -rniE 'forgotPassword|changePassword|resetPassword' src` is empty. So a student who forgets
+      their password has no way back in, and an admin needs a terminal. This is the highest-consequence
+      gap left on the platform: sign-in is a single door with no key backup. Magic link is wired but
+      depends on verified Resend delivery and the person reading that mailbox.
+- [ ] **Production database has no programme data** — 0 cohorts, modules, students, publications, and
+      no `settings` document with `key: "programme"`, so `/programme` shows defaults, the newsroom is
+      empty and `programmeContext()` has nothing to ground the assistant on. Filling it is admin work
+      in the UI, not a code change.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
       production browser stacks arrive as minified offsets. The build degrades rather than failing.
-- [ ] **No push has gone through the pipeline yet** — 8 commits are local. The deploy job has never
+- [ ] **No push has gone through the pipeline yet** — commits are local. The deploy job has never
       run for real, so push-to-deploy is wired and individually proved, but not end to end.
 - [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
 - [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 106 unit
