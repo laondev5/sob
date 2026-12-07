@@ -256,7 +256,11 @@ Specialist briefs live in `.qoder/agents/`:
       build, then `docker save | ssh | docker load` and `/opt/sob/deploy.sh`, which only repoints
       `sob:latest` after the container reports healthy and rolls back to the previous image id if
       it does not. No container registry, one secret (`DEPLOY_SSH_KEY`), and the host key is pinned
-      by fingerprint so a `ssh-keyscan` cannot be silently MITM'd. Still needs the secrets pasted.
+      by fingerprint so a `ssh-keyscan` cannot be silently MITM'd. That key runs
+      `/opt/sob/bin/ci-gate` as a forced command, which accepts only `gunzip | docker load` and
+      `deploy.sh sob:<sha>` — because `sob-deploy` sits in the `docker` group and can read the Mongo
+      admin password, an unrestricted key there would be root on the box for anyone who can read
+      Actions secrets. Still needs the secret pasted; verified end-to-end over SSH on 7 Dec 2026.
 - [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
       ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
       `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as

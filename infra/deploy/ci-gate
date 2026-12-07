@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Forced command for the GitHub Actions deploy key.
+#
+# Without this, that key is a full interactive shell as sob-deploy, and sob-deploy is in the docker
+# group — which is root on the box by definition, plus read access to /opt/sob/secrets (mode 640),
+# which holds the Mongo admin password. The key lives in a repository secret, so anyone who can read
+# Actions secrets, or who compromises a runner, holds it. Restricting it to the two commands the
+# pipeline actually sends costs nothing and turns that leak into "someone can deploy an image that
+# already exists on the box" instead of "someone owns the server".
+#
+# Chosen over `permitonly`/shell tricks because ssh hands the whole request to $SSH_ORIGINAL_COMMAND
+# and the pipeline only ever sends two exact shapes.
+set -euo pipefail
+
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+deny() { printf 'refused by ci-gate: %s\n' "$1" >&2; exit 1; }
+
+case "$cmd" in
+  # docker load is streamed to by `docker save | gzip | ssh ... 'gunzip | docker load'`.
+  'gunzip | docker load')
+    exec /bin/bash -c "$cmd"
+    ;;
+  # deploy.sh with a git sha tag, or the explicit first-build path.
+  /opt/sob/deploy.sh\ sob:*)
+    printf '%s' "$cmd" | grep -Eq '^/opt/sob/deploy\.sh sob:[0-9a-f]{7,40}$' \
+      || deny 'deploy.sh argument is not a sha-tagged sob: image'
+    exec /bin/bash -c "$cmd"
+    ;;
+  /opt/sob/deploy.sh\ --build)
+    exec /bin/bash -c "$cmd"
+    ;;
+  *)
+    deny 'command is not part of the deploy pipeline'
+    ;;
+esac

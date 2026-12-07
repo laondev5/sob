@@ -28,6 +28,24 @@ way anything reaches it — `git push` never edits the server directly.
 | `infra/nginx/snippets/sob-proxy-headers.conf` | `/etc/nginx/snippets/sob-proxy-headers.conf` |
 | `infra/deploy/docker-compose.prod.yml` | `/opt/sob/docker-compose.yml` |
 | `infra/deploy/deploy.sh` | `/opt/sob/deploy.sh` (mode 750, owned by `sob-deploy`) |
+| `infra/deploy/ci-gate` | `/opt/sob/bin/ci-gate` (forced command for the Actions key) |
+
+### The Actions key is a forced command, not a shell
+
+`sob-deploy` is in the `docker` group, which is root-equivalent by definition, and it can read
+`/opt/sob/secrets` (640) — including the Mongo admin password. The key that lives in a GitHub
+repository secret therefore gets `command="/opt/sob/bin/ci-gate",restrict,...` in
+`/home/sob-deploy/.ssh/authorized_keys`, and the gate accepts exactly the two shapes the workflow
+sends: `gunzip | docker load`, and `/opt/sob/deploy.sh sob:<7-40 hex>` (plus `--build` for the
+first deploy). Anything else exits 1.
+
+Proved over real SSH rather than assumed, because the first installation of that key line was
+`no-pty,...,no-user-rc,ssh-ed25519 AAAA==` — options joined to the key type with a comma. OpenSSH
+requires a space there, so sshd read one unknown option and refused the key; the failure would have
+arrived as a bare `Permission denied (publickey)` in a Actions log with nothing pointing at the
+comma. The checks that now exist: `uname -a` → refused, `deploy.sh sob:deadbeef` → passes the gate
+and fails on deploy.sh's own `image is not loaded`, `deploy.sh sob:deadbeef; id` → refused by the
+anchored regex, `ssh -tt` → no PTY.
 
 The site file is named after the `server_name`, not after the repo file. On 7 Dec 2026 an edit
 installed to a second name left `nginx -t` passing and `systemctl reload` succeeding while the
