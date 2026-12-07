@@ -358,6 +358,44 @@ the string every other collection uses, so a string filter matches nothing and r
 `pnpm db:seed` is *not* the way to populate production: it writes fixture cohorts, modules, students
 and news into nine collections. It is for a dev database only.
 
+### When someone cannot get in — password recovery
+
+The normal route is theirs, not yours: `/forgot-password` → emailed link → `/reset-password`. A link
+is valid for **one hour** (`RESET_TOKEN_TTL_SECONDS` in
+[src/lib/validation/auth.ts](../src/lib/validation/auth.ts) is read by both the server config and the
+copy, so do not change one alone), works **once**, and completing it **signs out every other device**
+for that account — say so before you tell anyone to try it on a shared family laptop.
+
+If they say the email never arrived, read the log rather than guessing, because `sendEmail` swallows
+every failure:
+
+```bash
+db.email_log.find({ template: "password_reset" }).sort({ createdAt: -1 }).limit(5)
+```
+
+`status: "sent"` plus a `providerId` means it left Resend and the problem is their spam folder or a
+full mailbox. `"skipped"` with `RESEND_API_KEY is not configured` means the deployment has no key.
+`"failed"` carries the provider's message. The row exists whether or not delivery worked.
+
+The address inside the link comes from `BETTER_AUTH_URL`, not from the request. If people report
+reset links pointing at the wrong host, that variable is wrong — on a dev box it silently inherits
+`http://localhost:3000`, which on this machine is a different project entirely.
+
+Tokens live in the `verification` collection, which **Better Auth owns** (`{ identifier, value,
+expiresAt }`, identifier shaped like `reset-password:<token>`). Read it, never write it: a reset that
+was completed deletes its own row, so there is no tombstone and a used link is indistinguishable from
+one that was never issued — which is why the page copy refuses to confirm an address exists.
+
+There is **no screen that resets another person's password**, deliberately: an admin who could set a
+student's password could read that student's coursework. If someone has lost the mailbox too, the
+record is corrected the same way any legal record is — by the office, against a document, through
+`pnpm db:admin` for staff or a fresh magic-link sign-in for a student.
+
+Finally, the throttle: `/api/auth/request-password-reset` allows **5 requests per 10 minutes per IP**
+(`customRules` in [src/lib/auth.ts](../src/lib/auth.ts)). A `429` is that, not an outage. A whole
+campus behind one NAT address can trip it together — the answer is to wait, not to raise the limit,
+because the endpoint is the cheapest way to spray emails at arbitrary addresses.
+
 ### Give another project its own database
 
 That is what this setup is for — one server, separate users, separate databases, no shared credential.
@@ -539,18 +577,10 @@ from the provider panel rather than hunting for it.
 ## 11. Still open (so you know what you are *not* looking for)
 
 Closed on 7 Dec 2026, so do not go looking: the DNS record and the Let's Encrypt certificate (§3,
-real TLS with HSTS now serving), `DEPLOY_SSH_KEY` in GitHub Actions, and the first staff account
-(§6 — `/admin` answers 200 for a signed-in `super_admin` and 307 for everyone else).
+real TLS with HSTS now serving), `DEPLOY_SSH_KEY` in GitHub Actions, the first staff account
+(§6 — `/admin` answers 200 for a signed-in `super_admin` and 307 for everyone else), and password
+recovery (§6: reset link, change-password, sessions revoked, throttle proved with a live 429).
 
-- **No password reset and no change-password screen exist anywhere.** `emailAndPassword` in
-  [src/lib/auth.ts](../src/lib/auth.ts) never sets `sendResetLink`, there is no `/reset-password`
-  route, and nothing calls `changePassword` or `forgotPassword`. Verified 7 Dec 2026: `grep -rniE
-  'forgotPassword|changePassword|resetPassword' src` returns nothing. Consequences today: a student who
-  forgets their password is **permanently locked out** — the only remedy is a script that creates staff
-  accounts, which is the wrong shape for a student — and an admin who forgets theirs must re-run
-  `ADMIN_ROTATE=1 pnpm db:admin` from a terminal. Until this ships, sign-in is the one door with no key
-  backup. Magic link is enabled and does cover email-only recovery, but it needs verified Resend
-  delivery and a mailbox the person actually reads.
 - **Production has no programme data at all**: 0 cohorts, 0 modules, 0 students, 0 publications, and no
   `settings` document with `key: "programme"`. So `/programme` renders defaults, the newsroom is empty,
   and `programmeContext()` has nothing to ground the assistant on. That is `/admin/settings` + the

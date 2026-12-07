@@ -31,6 +31,14 @@ import type {
 
 type SettingDoc = { key: string; value: unknown; updatedAt: Date };
 
+/**
+ * Owned by Better Auth, not by us: email-verification, magic-link and
+ * password-reset tokens all land here as `{ identifier, value, expiresAt }`.
+ * Read-only for the app — a reset link is consumed by the auth library, and the
+ * only thing a page needs to know is whether the token in the URL can still work.
+ */
+type VerificationDoc = { identifier: string; value: string; expiresAt: Date };
+
 export async function collections() {
   const db = await getDb();
   return {
@@ -61,6 +69,7 @@ export async function collections() {
     idempotency: db.collection<IdempotencyDoc>("idempotency_keys"),
     invitations: db.collection<InvitationDoc>("invitations"),
     googleConnections: db.collection<GoogleConnectionDoc>("google_connections"),
+    verifications: db.collection<VerificationDoc>("verification"),
   };
 }
 

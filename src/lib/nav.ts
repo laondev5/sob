@@ -94,6 +94,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     items: [
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
       { href: "/admin/settings", label: "Programme settings", icon: Settings },
+      { href: "/admin/account", label: "Your account", icon: UserRound },
     ],
   },
 ] as const;

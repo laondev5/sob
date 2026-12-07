@@ -14,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Art } from "@/components/illustration";
+import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { ProfileDocuments } from "@/components/portal/profile-documents";
 import { SignOutButton } from "@/components/portal/sign-out-button";
 import { Badge } from "@/components/ui/badge";
@@ -261,9 +262,12 @@ export default async function ProfilePage() {
           </CardHeader>
           <p className="text-[12.5px] leading-relaxed text-muted-foreground">
             Your password is hashed and never stored in plain text; sessions expire after 14 days of
-            inactivity. Sign out on any device you did not bring yourself.
+            inactivity. Changing it signs out every other device unless you uncheck that.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="mt-4">
+            <ChangePasswordForm compact />
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-border pt-4">
             <SignOutButton
               className="press inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-[12.5px] font-semibold text-heading transition-colors hover:border-danger hover:text-danger"
             />

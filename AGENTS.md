@@ -303,12 +303,21 @@ Specialist briefs live in `.qoder/agents/`:
       database (no crash on zero rows). `seed.ts` must never be run there — it injects fixture
       cohorts, modules, students and news. Procedure + the ObjectId trap when deleting a session:
       [docs/runbook.md](docs/runbook.md) §6.
-- [ ] **No password reset, no change-password, anywhere in the app.** `emailAndPassword` never sets
-      `sendResetLink`, no `/reset-password` route exists, and nothing calls `changePassword` —
-      `grep -rniE 'forgotPassword|changePassword|resetPassword' src` is empty. So a student who forgets
-      their password has no way back in, and an admin needs a terminal. This is the highest-consequence
-      gap left on the platform: sign-in is a single door with no key backup. Magic link is wired but
-      depends on verified Resend delivery and the person reading that mailbox.
+- [x] **Password recovery exists (7 Dec 2026).** `/forgot-password` → emailed link →
+      `/reset-password` → back to `/sign-in?reset=1`, plus change-password on `/portal/profile` and
+      `/admin/account`. Proved against a running server, not a compiler: a reset created a
+      `verification` row that expired in 58 minutes, the reset returned `{"status":true}`, the old
+      password then answered **401**, the new one **200**, a replayed token **INVALID_TOKEN**, and a
+      session issued *before* the reset read back `null` — because `revokeSessionsOnPasswordReset:
+      true` is set, which is what makes the form's "signs out every other device" sentence true
+      rather than a hope. An unknown address gets the identical **200** body, so the form cannot
+      enumerate accounts, and five reset requests from one IP produced **429**.
+      One finding belongs here: **Better Auth's rate limiter answers 429 with
+      `{ message, status }` and no `code` at all**, so a `switch (error.code)` that looked correct
+      would have told a rate-limited student "we couldn't reach the service" — a working server
+      described as down. `describePasswordError`/`describeSignInError` check `status === 429` first,
+      and `auth-error.test.ts` asserts it using the captured response body. Still owed: one real
+      email delivered, and the pages clicked through in a browser.
 - [ ] **Production database has no programme data** — 0 cohorts, modules, students, publications, and
       no `settings` document with `key: "programme"`, so `/programme` shows defaults, the newsroom is
       empty and `programmeContext()` has nothing to ground the assistant on. Filling it is admin work

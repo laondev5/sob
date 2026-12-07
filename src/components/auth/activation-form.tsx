@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Eye, EyeOff, GraduationCap, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, LoaderCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { FieldError, Input, Label } from "@/components/ui/input";
+import { PasswordChecks } from "@/components/auth/password-checks";
 import { authClient } from "@/lib/auth-client";
 import { describeThrownError } from "@/lib/auth-error";
 import { completeActivationAction } from "@/lib/actions/activation";
@@ -15,7 +16,9 @@ import { z } from "zod";
 
 const schema = z
   .object({
-    password: z.string().min(10, "Use at least 10 characters.").max(200),
+    // 128, not more: Better Auth's own `maxPasswordLength` default refuses anything
+    // longer, so a looser rule here lets a password be typed twice and then rejected.
+    password: z.string().min(10, "Use at least 10 characters.").max(128),
     confirm: z.string().min(1),
   })
   .refine((value) => value.password === value.confirm, {
@@ -59,11 +62,6 @@ export function ActivationForm({
   });
 
   const password = watch("password") ?? "";
-  const checks = [
-    { label: "At least 10 characters", ok: password.length >= 10 },
-    { label: "Not all numbers", ok: /\D/.test(password) },
-    { label: "A capital and a lowercase letter", ok: /[a-z]/.test(password) && /[A-Z]/.test(password) },
-  ];
 
   async function onSubmit(values: Values) {
     setBusy(true);
@@ -143,24 +141,7 @@ export function ActivationForm({
           </button>
         </div>
         <FieldError>{errors.password?.message}</FieldError>
-        <ul className="mt-2 space-y-1">
-          {checks.map((item) => (
-            <li
-              key={item.label}
-              className={`flex items-center gap-1.5 text-[11.5px] ${item.ok ? "text-success" : "text-muted-foreground"}`}
-            >
-              <span
-                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                  item.ok ? "bg-success-soft" : "bg-surface-2 border border-border"
-                }`}
-                aria-hidden="true"
-              >
-                {item.ok ? <Check className="h-3 w-3" strokeWidth={2.6} /> : null}
-              </span>
-              {item.label}
-            </li>
-          ))}
-        </ul>
+        <PasswordChecks password={password} />
       </div>
 
       <div className="mt-4">

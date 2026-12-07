@@ -105,7 +105,11 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="password">Password</Label>
           <span className="mb-1.5 text-[11.5px] text-muted-foreground">
-            Forgot it? Use a{" "}
+            Forgot it?{" "}
+            <Link href="/forgot-password" className="font-semibold text-accent-strong underline underline-offset-2">
+              Reset your password
+            </Link>{" "}
+            or use a{" "}
             <button type="button" onClick={sendMagicLink} className="font-semibold text-accent-strong underline underline-offset-2">
               sign-in link
             </button>
