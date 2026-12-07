@@ -64,6 +64,18 @@ describe("redactText", () => {
   it("keeps the domain of an address but not the person", () => {
     expect(redactText("no mailbox for grace.okafor@pigds.org")).toBe("no mailbox for g***@pigds.org");
   });
+
+  it("drops a model provider key quoted into an error, whatever its shape", () => {
+    for (const key of ["nvapi-AAAAAAAAAAAAAAAAAAAA1111", "sk-BBBBBBBBBBBBBBBBBBBB2222"]) {
+      const out = redactText(`401 from the assistant provider: Bearer ${key}`);
+      expect(out).not.toContain(key);
+      expect(out).toContain("[redacted]");
+    }
+  });
+
+  it("leaves a model name alone, because it is not a credential", () => {
+    expect(redactText("404 for moonshotai/kimi-k3.1-pro")).toBe("404 for moonshotai/kimi-k3.1-pro");
+  });
 });
 
 describe("scrubEvent", () => {

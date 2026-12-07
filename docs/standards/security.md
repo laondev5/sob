@@ -112,13 +112,18 @@ knows the per-request nonce.
   alone yields nothing usable; the key lives only in the server env (mode 600). Rotating the key
   invalidates every connection and staff must reconnect — see
   [ADR 0003](adr/0003-per-facilitator-google-oauth.md). Disconnecting revokes at Google first.
+- NVIDIA NIM (`/api/chat`): the assistant sends public programme facts plus whatever a visitor typed.
+  No student, applicant or staff record is ever in that prompt, which is the only reason an anonymous
+  visitor may use it. `NVIDIA_API_KEY` is server-env only, and `nvapi-` shaped keys are redacted out
+  of error text — see [ADR 0005](adr/0005-nvidia-nim-for-the-assistant.md).
 - Upstash, Sentry: scrub PII from events (no emails, no document contents, no passwords).
   For Sentry that rule lives in one file — `src/lib/sentry-filter.ts` — and is tested, because a
   scrubber that quietly stops working is a leak nobody can see. Two layers: `dataCollection` stops
   the SDK gathering Mongo query parameters and result documents, HTTP bodies, `/api/chat` prompt
   text, cookies and the client IP at all; `beforeSend` then redacts what those switches cannot
   reach, which is a bearer token carried in a *path* (`/verify/<token>`), an OAuth `code`/`state`
-  on the callback, an `X-Amz-Signature` quoted in a fetch error, and the local part of any email
+  on the callback, an `X-Amz-Signature` quoted in a fetch error, a provider key quoted into an error
+  (`nvapi-…`, `sk-…`), and the local part of any email
   address (`g***@pigds.org`). Session replay is sampled at zero and runs only on a session that
   errored, with every text node masked and all media blocked.
 

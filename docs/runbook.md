@@ -103,7 +103,9 @@ and are **not** incidents:
   POSTing a body to a page; Next logs it as "failed to find server action". Harmless.
 
 Worth investigating: anything that repeats from one IP against `/api/auth/*`, `/sign-in`, `/apply`,
-or `/api/cron/*`; `MongoServerSelectionError`; and `ECONNREFUSED 127.0.0.1:27017` in app logs.
+or `/api/cron/*`; `MongoServerSelectionError`; and `ECONNREFUSED 127.0.0.1:27017` in app logs. Also
+`[assistant] …`, which names the model that failed and why — one line every few minutes is NVIDIA's
+free tier being busy, a line for *every* question means the key is out of credit or revoked.
 
 ```bash
 # who is hammering the site
@@ -239,7 +241,7 @@ sleep 20 && curl -s http://127.0.0.1:3000/api/health
 **The trap:** `NEXT_PUBLIC_*` variables are compiled into the browser bundle at build time. Changing
 `NEXT_PUBLIC_APP_URL` or `NEXT_PUBLIC_SENTRY_DSN` in that file and restarting does **nothing** — you
 have to rebuild the image (§4). Everything else (`MONGODB_URI`, `R2_*`, `UPSTASH_*`, `RESEND_API_KEY`,
-`CRON_SECRET`, `SENTRY_DSN`) is read at runtime and takes effect on recreate.
+`CRON_SECRET`, `SENTRY_DSN`, `NVIDIA_*`) is read at runtime and takes effect on recreate.
 
 | Variable | Change method | Side effect |
 |---|---|---|
@@ -247,6 +249,8 @@ have to rebuild the image (§4). Everything else (`MONGODB_URI`, `R2_*`, `UPSTAS
 | `BETTER_AUTH_SECRET` | recreate | **logs every user out** and invalidates verification tokens |
 | `CRON_SECRET` | recreate | update the Cloudflare Worker secret in the same window or cron stops |
 | `R2_*` | recreate | existing upload keys stay valid only if the buckets are the same |
+| `NVIDIA_API_KEY` | recreate | no key means the landing-page assistant says it is not configured |
+| `NVIDIA_MODEL` / `NVIDIA_FALLBACK_MODEL` | recreate | swaps which model answers; a bad id falls through to the other one, then 503 |
 | `NEXT_PUBLIC_*` | **rebuild + redeploy** | inlined into client JS |
 | `SENTRY_*` (non-public) | recreate | — |
 
@@ -465,7 +469,10 @@ from the provider panel rather than hunting for it.
 - `DEPLOY_SSH_KEY` in GitHub — §4. Until then pushes run the checks but cannot deploy.
 - Cloudflare Worker cron — §8. Until then no reminder or notification email is sent.
 - Resend DNS (DKIM/SPF) on `pigds.org` — until it is set, emails go to the Resend test sandbox only.
-- `OPENAI_API_KEY` — the landing-page assistant answers "not configured on this deployment yet".
+- `NVIDIA_API_KEY` in `/opt/sob/secrets/app.env` — the code is in the repo, the key is in
+  `.env.local` only, so until it is copied to the box the landing-page assistant answers
+  "not configured on this deployment yet". Needs §5 recreate *after* the image that reads it is
+  deployed. The chat panel has also never been opened in a browser.
 - `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` / `REDIRECT_URI` — live-class Meet links stay disabled.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if

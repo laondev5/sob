@@ -5,8 +5,8 @@ import type { ErrorEvent } from "@sentry/nextjs";
  * student identities, exam answers and bearer tokens. The SDK's built-in
  * denylist only matches *key names* (token, key, auth…), so it does not see a
  * secret sitting in a URL path or in an error message. This module closes the
- * three gaps that matter here: tokens carried in a path, presigned-S3 and
- * OAuth query parameters, and email addresses in free text.
+ * gaps that matter here: tokens carried in a path, presigned-S3 and OAuth query
+ * parameters, email addresses in free text, and provider API keys quoted whole.
  */
 
 /** Routes where every query parameter is either a credential or personal data. */
@@ -26,6 +26,13 @@ const SENSITIVE_QUERY = /(token|secret|password|passwd|pwd|signature|amz|jwt|bea
 const SECRET_IN_TEXT =
   /([?&](?:x-amz-signature|x-amz-credential|signature|token|code|state|key|k|sig)=)([^&#\s"')]+)/gi;
 const EMAIL_IN_TEXT = /([A-Za-z0-9._%+-])([A-Za-z0-9._%+-]*)@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+
+/**
+ * Provider keys pasted into a URL, a proxy error or a `cause` chain. Matched by
+ * shape rather than by context because the only way one reaches an error
+ * message is by being quoted out of somewhere we did not think to guard.
+ */
+const TOKEN_IN_TEXT = /\b(?:nvapi|sk|re|sntrys)[-_][A-Za-z0-9_-]{12,}/g;
 
 function isSecret(segment: string): boolean {
   return LONG_HEX.test(segment) || OPAQUE_SEGMENT.test(segment);
@@ -69,6 +76,7 @@ export function redactUrl(raw: string): string {
 export function redactText(value: string): string {
   return value
     .replace(SECRET_IN_TEXT, "$1[redacted]")
+    .replace(TOKEN_IN_TEXT, "[redacted]")
     .replace(EMAIL_IN_TEXT, "$1***@$3");
 }
 

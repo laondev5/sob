@@ -32,7 +32,7 @@ Operating the live deployment — SSH, logs, restarts, deploys, database, DNS:
 | Email | Resend + React Email templates |
 | File storage | Cloudflare R2 (S3-compatible) — **private** bucket for documents, public CDN for news media |
 | Charts | Recharts (admin/student analytics only) |
-| AI assistant | **Vercel AI SDK v7** (`ai`, `@ai-sdk/react`, `@ai-sdk/openai`) + `streamdown`; grounded on public programme data only, no tools, no student data |
+| AI assistant | **Vercel AI SDK v7** (`ai`, `@ai-sdk/react`, `@ai-sdk/openai` against **NVIDIA NIM**) + `streamdown`; kimi-k3.1-pro default, nemotron fallback; grounded on public programme data only, no tools, no student data — see ADR 0005 |
 | Tables | TanStack Table (admin grids) |
 | Rate limiting | Upstash Redis + `@upstash/ratelimit` |
 | Scheduling | **Cloudflare Workers Cron Trigger** → secret-protected `/api/cron/tick` on the VPS |
@@ -179,8 +179,11 @@ Specialist briefs live in `.qoder/agents/`:
 - [x] Dashboards coloured: `Stat` tiles are saturated tint cards (gold/leaf/water/berry), not
       cream cards with a small coloured icon. Four identical tiles read as one grey block.
 - [x] Programme assistant on the landing FAQ — Vercel AI SDK v7 (`ai@7`, `@ai-sdk/react`),
-      `/api/chat`, grounded on public programme data only, no tools, rate-limited per user/IP.
-      Needs `OPENAI_API_KEY`; without one it says so rather than failing.
+      `/api/chat`, grounded on public programme data only, no tools, rate-limited per user/IP
+      **before** any model call. Runs on **NVIDIA NIM**: `moonshotai/kimi-k3.1-pro` first,
+      `nvidia/nemotron-3.5-bolt-e4b` if the better model returns nothing ([ADR 0005](docs/standards/adr/0005-nvidia-nim-for-the-assistant.md)).
+      Needs `NVIDIA_API_KEY`; without one it says so rather than failing. Proved against the live
+      endpoint, not yet clicked through in the chat panel.
 - [x] **The real logo is in the app.** `scripts/brand-assets.py` derives `public/brand/*` plus
       `src/app/icon.png`, `apple-icon.png` and `opengraph-image.png` from the artwork the office
       supplied (run `python scripts/brand-assets.py` to rebuild). `src/components/brand.tsx` is the
