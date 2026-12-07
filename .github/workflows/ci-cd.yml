@@ -87,10 +87,18 @@ jobs:
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
 
       - name: Prepare the SSH identity
+        env:
+          # Passed as a step env var rather than interpolated into the script: `${{ }}` is textual
+          # substitution, so a secret containing a quote becomes shell syntax on the runner.
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${DEPLOY_SSH_KEY:-}" ]; then
+            echo "::error::Repository secret DEPLOY_SSH_KEY is missing or empty. Paste the full key file, including the -----BEGIN OPENSSH PRIVATE KEY----- line. See docs/standards/deployment.md." >&2
+            exit 1
+          fi
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
           ssh-keyscan -t ed25519,rsa "$DEPLOY_HOST" 2>/dev/null > /tmp/known_hosts
