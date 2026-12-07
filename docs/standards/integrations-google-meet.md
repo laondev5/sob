@@ -165,17 +165,53 @@ are trying to invalidate.
 ## 6. Setup checklist
 
 - [ ] Google Cloud project; **Calendar API enabled**
-- [ ] OAuth consent screen: External, verified (otherwise users see an "unverified app" wall),
-      scopes `calendar.events`, `openid`, `email`, `profile`
+- [ ] OAuth consent screen: External. While it stays in **Testing**, only the addresses listed under
+      *Test users* can connect — a facilitator outside that list gets a "not verified" wall, so either
+      add every teacher's Gmail or publish the app. Verification for `calendar.events` is a separate,
+      slower Google process; don't count on it landing before the first class.
 - [ ] OAuth client id + secret of type **Web application**
-- [ ] Authorised redirect URI entered verbatim: `https://<host>/api/google/callback`
-      (plus `http://localhost:3000/api/google/callback` for development)
-- [ ] `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` in the VPS env file (mode 600)
+- [ ] Authorised redirect URIs, each one ending in **`/api/google/callback`** — the path
+      `redirectUri()` derives in `src/lib/google/config.ts`, and the route that exists on disk.
+      `…/api/auth/google/callback` is a 404, so a Console entry written that way makes the flow die
+      inside Google with `redirect_uri_mismatch`; if the path were somehow accepted, the browser would
+      then land on a route that isn't there. Both halves were proved on 7 Dec 2026.
+
+      ```
+      https://schoolofbiodiversity.pigds.org/api/google/callback
+      https://www.schoolofbiodiversity.pigds.org/api/google/callback
+      http://localhost:3117/api/google/callback
+      ```
+
+      The dev URI carries the port the dev server actually runs on — `BETTER_AUTH_URL` is the base, so
+      change both together. *Authorized JavaScript origins* play no part in this flow: the code
+      exchange is server-side, so the origin list can stay as it is.
+- [ ] `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY` in the VPS env file (mode 600).
+      Leave `GOOGLE_REDIRECT_URI` empty unless a deployment is served from a host neither
+      `BETTER_AUTH_URL` nor `NEXT_PUBLIC_APP_URL` names. The key seal is per-environment: the dev box
+      has its own `GOOGLE_TOKEN_KEY`, and production's was generated on the server so it never crossed
+      a chat log. Rotating a key invalidates that environment's stored tokens — reconnect, don't roll back.
 - [ ] Each facilitator signs in and presses **Connect Google** once
 - [ ] Smoke test, in this order: create class → link appears on the admin row → the event is on
       the *host's* calendar with that same link → move the class → link unchanged, time changed →
       student sees the new time → cancel → event gone from the host's calendar
 
 There is no Workspace requirement. Any Gmail address works, which is the point: the programme's
-facilitators are external academics who already have a personal Gmail and no access to a PIGD
-tenant.
+facilitators are external academics who already have a personal Gmail and no access to a PIGD tenant.
+
+### Reading the error Google shows
+
+Google explains itself before our code ever runs, so the wording on *its* page names the layer at fault:
+
+| Google says | Means | Fix |
+|---|---|---|
+| `redirect_uri_mismatch` | The Console list and `redirectUri()` disagree | §6 list above, character for character |
+| `origin_mismatch` / app is "not verified" | Consent screen still in Testing, or the address is not a test user | Add the Gmail, or publish |
+| `access_denied` | The person pressed Cancel on the picker | Nothing is wrong; connect again |
+| `invalid_grant` on the token exchange | The authorisation code was replayed or expired (~10 min) | Start `/api/google/connect` again |
+
+Our own failures never reach Google's page: `/api/google/callback` redirects to
+`/admin/timetable?google=<code>` — `connected`, `denied`, `refused`, `no_code`, `bad_state`,
+`wrong_user`, `not_staff`, `bad_nonce`, `no_identity`, `not_configured` — and the page maps each to a
+sentence. That is how you tell a Console mistake apart from a teacher closing the tab. Note the order in
+that route: `state` is verified *before* the code is exchanged, so an unsigned or foreign `state` is
+rejected without Google's authorisation code ever being redeemed.

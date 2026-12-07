@@ -174,8 +174,18 @@ Specialist briefs live in `.qoder/agents/`:
 - [x] **Live classes run on the teacher's own Gmail.** Per-facilitator Google OAuth
       (`/api/google/connect`), refresh tokens sealed at rest, Meet rooms created on the host's
       calendar and patched when the class moves. The earlier service-account plan is superseded by
-      [ADR 0003](docs/standards/adr/0003-per-facilitator-google-oauth.md). Needs
-      `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_TOKEN_KEY` to do anything.
+      [ADR 0003](docs/standards/adr/0003-per-facilitator-google-oauth.md). **Credentials are in** —
+      `.env.local` (own `GOOGLE_TOKEN_KEY`) and `/opt/sob/secrets/app.env` — and the flow was proved to
+      Google's door on 7 Dec 2026: the connect route 302s with
+      `redirect_uri=…/api/google/callback`, `access_type=offline`, and a 10-minute nonce cookie, and an
+      unsigned `state` is refused before any code is redeemed. Two things keep it from working, both
+      outside this repo: every Authorized redirect URI in the Cloud Console was saved as
+      `/api/auth/google/callback`, which is not a route here (proved — that path answers 404, and Google
+      returns `redirect_uri_mismatch`), and the consent screen is still External/Testing, so only listed
+      test users can connect. `GOOGLE_REDIRECT_URI` stays empty: `redirectUri()` derives the right value
+      from `BETTER_AUTH_URL`, and `env_file: /opt/sob/secrets/app.env` in
+      `infra/deploy/docker-compose.prod.yml` feeds it to the container, so a deploy picks it up with no
+      extra step.
 - [x] Dashboards coloured: `Stat` tiles are saturated tint cards (gold/leaf/water/berry), not
       cream cards with a small coloured icon. Four identical tiles read as one grey block.
 - [x] Programme assistant on the landing FAQ — Vercel AI SDK v7 (`ai@7`, `@ai-sdk/react`),

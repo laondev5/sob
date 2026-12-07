@@ -650,7 +650,17 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
   predates the code that reads it, so the landing-page assistant answers "not configured on this
   deployment yet" until the next deploy (§5 recreate, after §4). The chat panel has never been opened
   in a browser.
-- `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` / `REDIRECT_URI` — live-class Meet links stay disabled.
+- **Google Meet is configured but not live.** `GOOGLE_CLIENT_ID` / `SECRET` / `TOKEN_KEY` were appended
+  to `/opt/sob/secrets/app.env` on 7 Dec 2026 (backup: `app.env.bak-pre-google`), and the flow was proved
+  as far as Google allows: `/api/google/connect` 302s to `accounts.google.com` with
+  `redirect_uri=…/api/google/callback`, the nonce cookie is set for 10 minutes, and an unsigned
+  `state` is refused before any token exchange. Two things stand between that and a working Meet link:
+  the OAuth client's *Authorized redirect URIs* in Cloud Console are all saved as
+  `/api/auth/google/callback`, which is not a route this app has — see the list in
+  [the integration standard](integrations-google-meet.md) §6 — and the container has not been recreated,
+  so it is still running with no `GOOGLE_CLIENT_ID` in its environment and the Connect button correctly
+  says "not configured". Fix the Console first; recreating the container before that only turns an
+  honest "not configured" into a Google error page.
 - The CSP is `Content-Security-Policy-Report-Only`. After a browser pass with no reports that matter,
   flip `ENFORCE` in `src/lib/csp.ts` — that is a deliberate decision, and `csp.test.ts` fails if
   anyone flips it by accident.
