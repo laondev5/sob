@@ -217,25 +217,36 @@ Optional, same screen: secrets `SENTRY_AUTH_TOKEN` (uploads source maps, otherwi
 browser stacks arrive minified) and `NEXT_PUBLIC_SENTRY_DSN`; variables `SENTRY_ORG`
 (`schoolofbiodiversity`) and `SENTRY_PROJECT`. Without them the app runs and Sentry stays silent.
 
-### Deploy right now, without waiting for GitHub
+### Deploy without GitHub Actions at all
 
-Useful when Actions is down or you want the current tree up before the secret exists. This builds on
-the box, which is slower than the runner:
+Actions on this account is locked until a payment method is added, and the owner has decided not to add
+one. That is not a problem for **scheduled** work — nothing in this platform is on a GitHub cron. The
+five-minute tick that sends reminders and queues emails is a Cloudflare Worker cron trigger
+(`infra/cron-worker/wrangler.jsonc`, `"crons": ["*/5 * * * *"]`), and GitHub only ever *deploys*. So the
+free path is: push to GitHub for history, deploy from the laptop.
 
 ```bash
-# from the repo on your laptop — pack the source up
-tar --exclude=node_modules --exclude=.next --exclude=.git --exclude='.env*' \
-    --exclude=.storage --exclude=vibe_images --exclude=design -czf /tmp/sob-src.tgz -C . .
-
-scp -i ~/.ssh/sob_vps /tmp/sob-src.tgz root@77.216.171.32:/root/
-ssh -i ~/.ssh/sob_vps root@77.216.171.32
-rm -rf /opt/sob/src && mkdir -p /opt/sob/src && tar -xzf /root/sob-src.tgz -C /opt/sob/src
-chown -R sob-deploy:sob-deploy /opt/sob/src
-su - sob-deploy -c '/opt/sob/deploy.sh --build 2>&1 | tee /opt/sob/build.log'
+pnpm deploy:dry     # gate + server checks + what it would run; touches nothing
+pnpm deploy         # scripts/deploy-vps.sh — gate, upload, build, deploy.sh, verify
 ```
 
-That takes ~10 minutes (a full `pnpm install` + `next build` on the VPS). Keep the SSH window open,
-or run it with `nohup ... &` and read `/opt/sob/build.log`.
+It is the workflow's own recipe with GitHub removed: `tsc --noEmit` and `vitest run` have to pass first
+(CI is not the only place those can run), the source travels as `git archive HEAD` so an uncommitted
+edit cannot end up in an image labelled with a SHA it does not contain, the build uses the same
+`--build-arg`s as `.github/workflows/ci-cd.yml` — including `NEXT_PUBLIC_GIT_SHA`, which is what makes
+`/api/health` name the commit — and the image is handed to the same `/opt/sob/deploy.sh`, so the
+health-gate and automatic rollback are unchanged. It refuses to start on a dirty tree, or with under
+3G free on the box, because a `docker build` that fills the disk takes nginx down with it.
+
+Expect 5–10 minutes, mostly `pnpm install` + `next build` on a small VPS. Keep the window open.
+
+If the script is the thing that is broken, the same steps by hand:
+
+```bash
+ssh -i ~/.ssh/sob_vps root@77.216.171.32
+cd /opt/sob/src-<short-sha> && docker build --build-arg NEXT_PUBLIC_GIT_SHA=<short-sha> -t sob:<short-sha> .
+/opt/sob/deploy.sh sob:<short-sha>
+```
 
 ### Force the previous version back
 

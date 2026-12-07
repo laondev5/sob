@@ -70,6 +70,9 @@ Do not swap a layer without recording the decision in `docs/standards/adr/` and 
   throws into the request path).
 - **Scheduling** is driven by the Cloudflare Worker (`infra/cron-worker`) calling
   `POST /api/cron/tick` with `CRON_SECRET`; jobs are idempotent and evaluated in `Africa/Lagos`.
+  There is deliberately **no GitHub Actions `schedule:` anywhere** — the account has no payment method,
+  so anything timed would stop the day the plan complains, and Cloudflare's cron is free. Keep it that
+  way: new recurring work belongs in the Worker's `scheduled` handler, not in a workflow.
 - **Google Meet** is provisioned on the **facilitator's own Gmail**: each teacher connects their
   Google account once (`/api/google/connect` → `/api/google/callback`), the refresh token is
   sealed with AES-256-GCM in `google_connections`, and the class's Meet room is created on that
@@ -282,7 +285,14 @@ Specialist briefs live in `.qoder/agents/`:
       `/opt/sob/bin/ci-gate` as a forced command, which accepts only `gunzip | docker load` and
       `deploy.sh sob:<sha>` — because `sob-deploy` sits in the `docker` group and can read the Mongo
       admin password, an unrestricted key there would be root on the box for anyone who can read
-      Actions secrets. Still needs the secret pasted; verified end-to-end over SSH on 7 Dec 2026.
+      Actions secrets. `DEPLOY_SSH_KEY` is pasted and proved against the box.
+- [x] **Deploying does not depend on GitHub.** The account has no payment method and the owner will not
+      add one, so Actions cannot run: run #1 (7 Dec 2026) failed in 3 seconds with zero steps and the
+      annotation "The job was not started because your account is locked due to a billing issue", and
+      `deploy` was correctly skipped. `scripts/deploy-vps.sh` (`pnpm deploy`) runs the same recipe from
+      the laptop — typecheck and tests first, `git archive HEAD` as the transport, the same
+      `--build-arg`s including `NEXT_PUBLIC_GIT_SHA`, then the same health-gated `deploy.sh`. It refuses
+      a dirty tree and a nearly-full disk. The workflow stays in the repo for the day a runner exists.
 - [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
       ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
       `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as
@@ -347,10 +357,16 @@ Specialist briefs live in `.qoder/agents/`:
       dates on a cohort are permanent except through the script.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
       production browser stacks arrive as minified offsets. The build degrades rather than failing.
-- [ ] **No push has gone through the pipeline yet** — commits are local. The deploy job has never
-      run for real, so push-to-deploy is wired and individually proved, but not end to end.
+- [ ] **No deploy has come through GitHub.** `main` is pushed (`7ee7dd5`, 14 commits), run #1 exists, and
+      the gate worked — `checks` could not start and `deploy` was skipped. Unblock needs a payment
+      method, which the owner has refused; deploy with `pnpm deploy` instead (see above). Until a runner
+      exists, push-to-deploy is wired and individually proved but not end to end.
+- [ ] **The repository is public** — `api.github.com/repos/laondev5/sob` answers without a token. No
+      secret is in it (`.env*` is ignored), but `docs/runbook.md` publishes the VPS IP, the `sob-deploy`
+      forced-command design, key paths and the nginx/compose layout, and `infra/` is the rest of the map.
+      Flip it to private: Settings → General → Change repository visibility.
 - [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
-- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 106 unit
+- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 132 unit
       tests and `next build` pass; the design gate (390/834/1440, light + dark) is still owed,
       and the Google OAuth flow has never run against real credentials.
 
