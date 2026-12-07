@@ -13,6 +13,7 @@
     "db:setup": "tsx scripts/db-setup.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:admin": "tsx scripts/create-admin.ts",
+    "db:cohort": "tsx scripts/bootstrap-cohort.ts",
     "test": "vitest run"
   },
   "dependencies": {

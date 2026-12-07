@@ -320,8 +320,15 @@ Specialist briefs live in `.qoder/agents/`:
       email delivered, and the pages clicked through in a browser.
 - [ ] **Production database has no programme data** — 0 cohorts, modules, students, publications, and
       no `settings` document with `key: "programme"`, so `/programme` shows defaults, the newsroom is
-      empty and `programmeContext()` has nothing to ground the assistant on. Filling it is admin work
-      in the UI, not a code change.
+      empty and `programmeContext()` has nothing to ground the assistant on. Most of it is admin work
+      in the UI: modules (`/admin/modules`), news (`/admin/news`) and settings (`/admin/settings`) all
+      have working forms. **The cohort does not** — nothing in the app writes to `cohorts`, so
+      `pnpm db:cohort` exists to create the first one and is deliberately blocked on real dates: the
+      application window is printed on `/apply` and quoted to applicants, so a guessed deadline is a
+      wrong promise to strangers, not a placeholder. Students arrive through admissions, not data entry.
+- [ ] **No admin screen creates or edits a cohort.** `/admin/settings` says "Create a cohort to open
+      applications" and "edit it where cohorts are managed"; neither screen exists. Until one does, the
+      dates on a cohort are permanent except through the script.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
       production browser stacks arrive as minified offsets. The build degrades rather than failing.
 - [ ] **No push has gone through the pipeline yet** — commits are local. The deploy job has never

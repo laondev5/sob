@@ -396,6 +396,52 @@ Finally, the throttle: `/api/auth/request-password-reset` allows **5 requests pe
 campus behind one NAT address can trip it together — the answer is to wait, not to raise the limit,
 because the endpoint is the cheapest way to spray emails at arbitrary addresses.
 
+### The first cohort — there is no screen that creates one
+
+`/admin/settings` tells you to "create a cohort to open applications" and to "edit it where cohorts are
+managed". Both are dead ends: nothing in `src/` writes to `cohorts` — check with `grep -rn
+"cohorts\.\(insertOne\|updateOne\|bulkWrite\)" src/`, which returns nothing. The only insert in the
+repository is `scripts/seed.ts`, which also invents students, facilitators and news — never run that
+against production. So the cohort comes from a script, and it is the one piece of programme data that
+cannot be clicked into place:
+
+```bash
+export MONGODB_URI="$(grep '^MONGODB_URI=' <(ssh -i ~/.ssh/sob_vps root@77.216.171.32 'cat /opt/sob/secrets/app.env') | cut -d= -f2- | sed 's#mongo:27017#127.0.0.1:27027#')"
+
+COHORT_YEAR=2027 COHORT_STARTS=2027-02-01 COHORT_ENDS=2027-10-31 \
+REG_OPEN=2026-12-08 REG_CLOSE=2027-01-15 BOOTSTRAP_ACTOR=you@example.org \
+pnpm db:cohort --check
+```
+
+`--check` validates and prints the table without writing. **Fill the four dates yourself** — the script
+refuses to guess, because `REG_OPEN`/`REG_CLOSE` are rendered on `/apply` as the deadline applicants are
+held to, and `COHORT_STARTS`/`ENDS` drive the timetable and the nine-month promise. Bare `YYYY-MM-DD` is
+read as Lagos midnight, and the table prints Lagos dates, so what you see is what the portal shows.
+
+It lands as `status: "draft"`, which keeps `registrationState()` answering `not_started` — the apply
+form stays shut. `COHORT_STATUS=open` is refused unless you repeat it as `COHORT_CONFIRM=open`, because
+that one word opens `/apply` to strangers on the dates above. Re-running for an existing year stops;
+`COHORT_REPLACE=1` overwrites the row, and either way an `audit_logs` row names `BOOTSTRAP_ACTOR` as the
+author, because a cohort changes what the public is told.
+
+Then read it back through the running app rather than the database — that is the only proof the row is
+shaped the way the services expect:
+
+```bash
+curl -s --noproxy '*' https://schoolofbiodiversity.pigds.org/api/health   # db up
+curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}\n' \
+  https://schoolofbiodiversity.pigds.org/apply
+```
+
+Observed on 7 Dec 2026 with no cohort in the database: **307 → `/programme?note=no-cohort`**, and
+`/programme` falls back to its hard-coded quarter copy. Once a cohort exists the redirect stops —
+`draft` then renders "Registration opens soon" on `/apply`, and a status of `open` inside the window
+renders the form. `/apply` returning 307 is therefore the check that the cohort landed, not an error.
+
+Everything else in that empty database has a UI and should be filled from it, so the change is audited:
+modules at `/admin/modules`, news at `/admin/news`, programme settings at `/admin/settings`. Students
+are not data entry — they arrive when an application is admitted.
+
 ### Give another project its own database
 
 That is what this setup is for — one server, separate users, separate databases, no shared credential.
@@ -583,10 +629,17 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
 
 - **Production has no programme data at all**: 0 cohorts, 0 modules, 0 students, 0 publications, and no
   `settings` document with `key: "programme"`. So `/programme` renders defaults, the newsroom is empty,
-  and `programmeContext()` has nothing to ground the assistant on. That is `/admin/settings` + the
-  timetable + CMS work waiting to be clicked through, not a bug. Do not run `pnpm db:seed` here (§6).
+  and `programmeContext()` has nothing to ground the assistant on. Modules, news and settings all have
+  working admin forms and are waiting to be clicked through. The cohort has **no UI at all** (§6) and is
+  waiting on four dates only the office can give. Do not run `pnpm db:seed` here (§6).
+- **No screen creates or edits a cohort.** `pnpm db:cohort` is the workaround, not the feature. Until
+  `/admin` grows the form, a cohort's dates are effectively permanent, and the wording on
+  `/admin/settings` points at a screen that does not exist.
 - **The first push-to-deploy has not run yet.** The secret is pasted and the gate was proved by hand,
-  but no push has gone through the pipeline end to end — §4.
+  but no push has gone through the pipeline end to end — §4. `/api/health` reports `version: "dev"`
+  while that is true, because the image on the box was built by hand without `NEXT_PUBLIC_GIT_SHA`;
+  the first CI deploy is what turns that field into the commit it built, so the endpoint is itself the
+  proof the pipeline ran.
 - Cloudflare Worker cron — §8. Until then no reminder or notification email is sent.
 - Resend DKIM/SPF records are published (§3 step 2) and should verify, but **no email has actually
   been sent** since. Until one is, treat delivery as unproven; the app still falls back to the Resend
