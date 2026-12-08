@@ -1,12 +1,21 @@
 name: ci-cd
 
-# One workflow, two jobs: a push to `main` checks itself and then ships. A pull request runs the
-# same checks, so a broken branch is caught before it becomes a broken deploy rather than after.
+# DOES NOT RUN ON PUSH, ON PURPOSE.
+#
+# The account has no payment method and the owner has declined to add one, so every job GitHub is
+# asked to start fails in about three seconds with "The job was not started because your account is
+# locked due to a billing issue". A push trigger here therefore buys nothing except a red cross on
+# every commit and an e-mail when Actions disables itself after enough of them.
+#
+# The pipeline that actually ships is `pnpm deploy` (scripts/deploy-vps.sh): same typecheck and unit
+# tests, same --build-arg set, same health-gated /opt/sob/deploy.sh with automatic rollback — run
+# from the laptop instead of a runner. See docs/runbook.md §4.
+#
+# This file stays as the recipe for the day a runner exists. Re-adding `push:` below is then the only
+# change needed; the DEPLOY_SSH_KEY secret is already pasted and the ci-gate forced command on the
+# box was proved against it.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -77,7 +86,7 @@ jobs:
             --build-arg NEXT_PUBLIC_SENTRY_DSN="${NEXT_PUBLIC_SENTRY_DSN:-}" \
             --build-arg NEXT_PUBLIC_GIT_SHA="${GITHUB_SHA:0:7}" \
             --build-arg SENTRY_ORG="${SENTRY_ORG:-schoolofbiodiversity}" \
-            --build-arg SENTRY_PROJECT="${SENTRY_PROJECT:-sob-server}" \
+            --build-arg SENTRY_PROJECT="${SENTRY_PROJECT:-sob-web}" \
             --build-arg SENTRY_RELEASE="$GITHUB_SHA" \
             -t "sob:$GITHUB_SHA" -t sob:latest .
         env:

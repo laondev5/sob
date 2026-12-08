@@ -49,7 +49,9 @@ ARG NEXT_PUBLIC_GIT_SHA=dev
 # Org, project and release are not secrets (they appear in Sentry's own URLs), but next.config.ts
 # reads all three from the build environment, so they have to be ARGs rather than mounted.
 ARG SENTRY_ORG=schoolofbiodiversity
-ARG SENTRY_PROJECT=sob-server
+# sob-web, not sob-server: only client bundles are uploaded, and the build deletes those maps
+# afterwards. Server source maps stay on disk and symbolicate at runtime.
+ARG SENTRY_PROJECT=sob-web
 ARG SENTRY_RELEASE=
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \

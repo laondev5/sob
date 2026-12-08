@@ -161,7 +161,8 @@ Specialist briefs live in `.qoder/agents/`:
 - [x] Scaffold Next.js app and base template (tokens, primitives, theme, public chrome)
 - [x] Data layer proven at runtime: local replica set → index bootstrap → seed → auth
 - [x] Notifications (in-app + email) via cron tick — deduped, idempotent, verified end-to-end
-- [x] Public site: landing, programme, news list + article (DB-driven, light/dark, 390–1440)
+- [x] Public site: landing, programme, news list + article (DB-driven; landing is light-only by
+      the owner's call, the rest still follows the theme cookie, 390–1440)
 - [x] Student portal overview + calendar & live classes
 - [x] Admin portal shell + overview (`/admin`) — first slice of Phase 4. Staff sign-in used to
       redirect here before the route existed and dead-end on a 404.
@@ -293,24 +294,31 @@ Specialist briefs live in `.qoder/agents/`:
       need it, ADR 0001) with `--auth`; the app's credential is scoped to `readWrite@sob` and
       nothing else, so a new project gets its own user and its own database name in the same URI.
       Never exposed publicly: `27017` is bound to loopback, so remote access is an SSH tunnel.
-- [x] **Push-to-deploy is wired** — `.github/workflows/ci-cd.yml`: typecheck + unit tests gate the
-      build, then `docker save | ssh | docker load` and `/opt/sob/deploy.sh`, which only repoints
-      `sob:latest` after the container reports healthy and rolls back to the previous image id if
-      it does not. No container registry, one secret (`DEPLOY_SSH_KEY`), and the host key is pinned
-      by fingerprint so a `ssh-keyscan` cannot be silently MITM'd. That key runs
+- [x] **The CI/CD recipe exists in GitHub Actions, and is parked there.** `.github/workflows/ci-cd.yml`:
+      typecheck + unit tests gate the build, then `docker save | ssh | docker load` and
+      `/opt/sob/deploy.sh`, which only repoints `sob:latest` after the container reports healthy and rolls
+      back to the previous image id if it does not. No container registry, one secret (`DEPLOY_SSH_KEY`),
+      and the host key is pinned by fingerprint so a `ssh-keyscan` cannot be silently MITM'd. That key runs
       `/opt/sob/bin/ci-gate` as a forced command, which accepts only `gunzip | docker load` and
       `deploy.sh sob:<sha>` — because `sob-deploy` sits in the `docker` group and can read the Mongo
       admin password, an unrestricted key there would be root on the box for anyone who can read
-      Actions secrets. `DEPLOY_SSH_KEY` is pasted and proved against the box.
-- [x] **Deploying does not depend on GitHub.** The account has no payment method and the owner will not
-      add one, so Actions cannot run: run #1 (7 Dec 2026) failed in 3 seconds with zero steps and the
-      annotation "The job was not started because your account is locked due to a billing issue", and
-      `deploy` was correctly skipped. `scripts/deploy-vps.sh` (`pnpm deploy`) runs the same recipe from
-      the laptop — typecheck and tests first, `git archive HEAD` as the transport, the same
-      `--build-arg`s including `NEXT_PUBLIC_GIT_SHA`, then the same health-gated `deploy.sh`. It refuses
-      a dirty tree and a nearly-full disk. Ran for real on 7 Dec 2026: `fd4f930` built on the box, health
-      gate passed, `/api/health` now reports the commit it is running. The workflow stays in the repo for
-      the day a runner exists.
+      Actions secrets. `DEPLOY_SSH_KEY` is pasted and proved against the box. **Its triggers are now
+      `workflow_dispatch` only**, because the account cannot start a job: see the next item.
+- [x] **GitHub is out of the deploy path — no card, no runner, no failed runs.** The account has no payment
+      method and the owner will not add one, so Actions cannot run: run #1 (7 Dec 2026) failed in 3 seconds
+      with zero steps and the annotation "The job was not started because your account is locked due to a
+      billing issue", and `deploy` was correctly skipped. Rather than keep asking for a runner that will
+      refuse to start one, the workflow lost its `push` and `pull_request` triggers (8 Dec 2026) — every
+      push was producing a red check that could only ever mean "billing", and GitHub disables a workflow
+      automatically after enough of them. `scripts/deploy-vps.sh` (`pnpm deploy`) is now the pipeline, not
+      the workaround: typecheck and tests first, `git archive HEAD` as the transport, the same
+      `--build-arg`s including `NEXT_PUBLIC_GIT_SHA`, then the same health-gated `deploy.sh`. It refuses a
+      dirty tree and a nearly-full disk. Ran for real on 7 Dec 2026: `fd4f930` built on the box, health gate
+      passed, `/api/health` reports the commit it is running. It now also carries the two build inputs the
+      workflow had and this script did not — `NEXT_PUBLIC_SENTRY_DSN` (without it the client bundle has no
+      DSN and browser Sentry is inert in production regardless of container env) and an optional BuildKit
+      `sentry_token` secret for source maps — so nothing is lost by having no runner. Re-add `push:` there
+      if a runner ever exists; that is the only change needed.
 - [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
       ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
       `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as
@@ -379,23 +387,60 @@ Specialist briefs live in `.qoder/agents/`:
       `idFormat` is frozen once the cohort has students, and the name is frozen once it has
       certificate serials — because `nextCertificateSerial` counts from a counter named after the
       cohort, so a rename restarts the series at 1 against an existing `uniq_serial`.
-- [ ] **`/apply` still bounces silently when no cohort exists.** The redirect to
-      `/programme?note=no-cohort` is deliberate, but nothing under `/programme` reads `note`, so an
-      applicant sees the button do nothing rather than being told admissions are not open.
+- [x] **`/apply` no longer bounces silently.** `/programme` now reads `?note=no-cohort` and prints a
+      `notice-warn` at the top of the hero: there is no form today, here is why, and here is the
+      address to write to. The redirect was always deliberate — an applicant pressed Apply in
+      production (no cohort exists there) and the page looked unchanged, which reads as a broken
+      link, not an answer.
+- [x] **The landing page is built around photography, colour and motion** (8 Dec 2026, on the
+      owner's review recording). It had become a wall of cream cards with one hand-drawn SVG, and he
+      said so: *"the homepage is just looking static… it should be colorful… I don't think you
+      should crowd the homepage with a whole lot of stuff."* Now: a full-bleed forest-scrim photo
+      hero with a slow Ken-Burns drift, the four-hue brand ribbon under it, a tilted postcard
+      gallery, the savanna field-class photo in About, a `water` promise card, chroma-numbered
+      steps, and one closing band instead of two. Sections went 9 → 7 and every heading got heavier
+      (`display-hero` 800, `display-2` 700, `.stat-strip b` 700). All motion is CSS keyframes or the
+      fail-open `Reveal`, so nothing is `opacity: 0` in the SSR HTML. Proved in a real browser at
+      390, 834 and 1440 — the first time this page has been seen rendered rather than curl'd.
+      Two things it settled on the way: the curriculum no longer prints invented month names beside
+      "the curriculum is being finalised" (one honest empty state), and the invented student
+      testimonial is gone — there are no graduates yet, so the third gallery cell states promises
+      the platform already keeps. `src/components/public/tile-carousel.tsx` was orphaned and deleted.
+- [x] **The public site is light-only.** No theme control in `site-header.tsx`, and `ThemeProvider`
+      no longer adopts `prefers-color-scheme` on first visit — a dark-mode OS used to repaint the
+      brochure dark a beat after load, which is not what a school in the sun should look like. Dark
+      stays an explicit, remembered choice for anyone who opens the toggle in the portal.
+      `ApplicationCountdown` now inherits its colour instead of hard-coding `text-heading`, which is
+      what let it sit on a near-black photo scrim without going invisible.
+- [ ] **The public contact mailbox is still a guess.** Every mailto on the public site reads
+      `settings.contactEmail`, which falls back to `sob@pigds.org` because production has no settings
+      document. The owner says it must be a PIGD address and will supply it: set it at
+      `/admin/settings`. Whatever is chosen has to actually receive mail — `pigd.org`, without the
+      "s", is a parked domain owned by somebody else, and the dev database was carrying exactly that
+      stale value until it was corrected.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
-      production browser stacks arrive as minified offsets. The build degrades rather than failing.
-- [ ] **No deploy has come through GitHub.** `main` is pushed (`7ee7dd5`, 14 commits), run #1 exists, and
-      the gate worked — `checks` could not start and `deploy` was skipped. Unblock needs a payment
-      method, which the owner has refused; deploy with `pnpm deploy` instead (see above). Until a runner
-      exists, push-to-deploy is wired and individually proved but not end to end.
+      production browser stacks arrive as minified offsets. The key exists in `.env.local` and is empty;
+      the token itself comes from Sentry → Org → Auth tokens. This no longer needs CI: `pnpm deploy` reads
+      it from the environment or `.env.local` and mounts it as a BuildKit secret, so the build degrades
+      rather than failing until a value is pasted.
+- [x] **No deploy comes through GitHub, by decision.** `main` is pushed for history (`7ee7dd5` →
+      `094de94`), the workflow is dispatch-only so a push creates no run and no red check, and every
+      roll-out since 7 Dec 2026 has been `pnpm deploy`. The billing lock is therefore irrelevant to
+      shipping — which is the point; it stays relevant to nothing else either, because no schedule lives in
+      Actions (see §3, scheduling is the Cloudflare Worker).
 - [ ] **The repository is public** — `api.github.com/repos/laondev5/sob` answers without a token. No
       secret is in it (`.env*` is ignored), but `docs/runbook.md` publishes the VPS IP, the `sob-deploy`
       forced-command design, key paths and the nginx/compose layout, and `infra/` is the rest of the map.
       Flip it to private: Settings → General → Change repository visibility.
 - [ ] Cloudflare Worker cron deployed (code is in `infra/cron-worker`; deploy needs your account)
-- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 132 unit
-      tests and `next build` pass; the design gate (390/834/1440, light + dark) is still owed,
-      and the Google OAuth flow has never run against real credentials.
+- [ ] **Nothing in Phase 2/3/4 has been clicked through in a browser.** `tsc --noEmit`, 151 unit
+      tests and `next build` pass. The landing page is now the one screen that has: shot in a real
+      headless browser at 390, 834 and 1440. The way to do it here is the Scrapling MCP
+      (`browser_open` with `additional_args.viewport` → `browser_fetch` → `browser_screenshot`);
+      the Qoder in-app browser pane reports
+      `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE` and refuses to capture, so do not waste a turn on it.
+      The rest of the design gate (portal and admin, light + dark) is still owed, and the Google
+      OAuth flow has never run against real credentials.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

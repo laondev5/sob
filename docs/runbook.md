@@ -183,62 +183,66 @@ dig +short A schoolofbiodiversity.pigds.org @1.1.1.1                      # what
 
 ## 4. Ship a code change (the normal path)
 
-You do not deploy by hand. You push, and GitHub Actions does it.
+You do not deploy by hand, and you do not deploy from GitHub. Commit, then run one command from the
+laptop:
 
 ```bash
 cd ~/Desktop/workspace/nextjs/pidgs
-# edit, then:
-pnpm typecheck && pnpm test
+pnpm typecheck && pnpm test          # the script runs these too; cheaper to fail here
 git add <files> && git commit -m "..."
-git push origin main
+git push origin main                 # history only — pushing deploys nothing
+pnpm deploy                          # scripts/deploy-vps.sh → the live site
 ```
 
-Watch it: **github.com/laondev5/sob → Actions**. Two jobs run:
+`pnpm deploy` gates on `tsc --noEmit` and `vitest run`, ships the source as `git archive HEAD` (so an
+uncommitted edit cannot end up in an image labelled with a SHA it does not contain), builds on the box
+with the same `--build-arg`s as `.github/workflows/ci-cd.yml` — including `NEXT_PUBLIC_GIT_SHA`, which is
+what makes `/api/health` name the commit — and hands the result to `/opt/sob/deploy.sh`. That script
+starts the new container, waits for Docker to report *healthy*, only then repoints `sob:latest`, and
+**restores the previous image id** if the new one never becomes healthy. So a bad deploy cannot leave the
+site down; it leaves the last good version serving while you read the log.
 
-1. `checks` — typecheck + 91 unit tests. If this fails, nothing deploys.
-2. `deploy` — builds the image on the runner, ships it over SSH, then runs `/opt/sob/deploy.sh`.
-   `deploy.sh` starts the new container, waits for Docker to report *healthy*, and only then repoints
-   `sob:latest`. If the new container never becomes healthy, it **rolls back to the previous image id
-   automatically** and prints the last 80 log lines in the Actions output.
-
-So a bad push cannot leave the site down — but it does mean the last good version keeps serving while
-you look at the log.
-
-One-time setup that this depends on (**not yet done**): GitHub → repo → **Settings** →
-**Secrets and variables** → **Actions**, add a *Repository secret* named `DEPLOY_SSH_KEY` whose value
-is the entire file:
-
-```bash
-notepad ~/.ssh/sob-ci-deploy_ed25519
-# copy everything, including the BEGIN/END lines
-```
-
-Optional, same screen: secrets `SENTRY_AUTH_TOKEN` (uploads source maps, otherwise production
-browser stacks arrive minified) and `NEXT_PUBLIC_SENTRY_DSN`; variables `SENTRY_ORG`
-(`schoolofbiodiversity`) and `SENTRY_PROJECT`. Without them the app runs and Sentry stays silent.
-
-### Deploy without GitHub Actions at all
-
-Actions on this account is locked until a payment method is added, and the owner has decided not to add
-one. That is not a problem for **scheduled** work — nothing in this platform is on a GitHub cron. The
-five-minute tick that sends reminders and queues emails is a Cloudflare Worker cron trigger
-(`infra/cron-worker/wrangler.jsonc`, `"crons": ["*/5 * * * *"]`), and GitHub only ever *deploys*. So the
-free path is: push to GitHub for history, deploy from the laptop.
+It also refuses to start on a dirty tree, or with under 3G free on the box, because a `docker build` that
+fills the disk takes nginx down with it. Expect 5–10 minutes, mostly `pnpm install` + `next build` on a
+small VPS. Keep the window open.
 
 ```bash
 pnpm deploy:dry     # gate + server checks + what it would run; touches nothing
-pnpm deploy         # scripts/deploy-vps.sh — gate, upload, build, deploy.sh, verify
 ```
 
-It is the workflow's own recipe with GitHub removed: `tsc --noEmit` and `vitest run` have to pass first
-(CI is not the only place those can run), the source travels as `git archive HEAD` so an uncommitted
-edit cannot end up in an image labelled with a SHA it does not contain, the build uses the same
-`--build-arg`s as `.github/workflows/ci-cd.yml` — including `NEXT_PUBLIC_GIT_SHA`, which is what makes
-`/api/health` name the commit — and the image is handed to the same `/opt/sob/deploy.sh`, so the
-health-gate and automatic rollback are unchanged. It refuses to start on a dirty tree, or with under
-3G free on the box, because a `docker build` that fills the disk takes nginx down with it.
+### Why the deploy does not live in GitHub Actions
 
-Expect 5–10 minutes, mostly `pnpm install` + `next build` on a small VPS. Keep the window open.
+Actions jobs on this account cannot start: no payment method, and the owner has decided against adding
+one. Run #1 (7 Dec 2026) failed in three seconds with zero steps and the annotation *"The job was not
+started because your account is locked due to a billing issue"*, and `deploy` was skipped. The workflow
+file is still in the repo as the recipe, but its only trigger is now `workflow_dispatch` — a push that
+asks GitHub for a runner it will refuse to give is a red cross on every commit and an e-mail the day
+Actions disables itself for repeated failures. Re-add `push: branches: [main]` if a runner ever exists.
+
+The `DEPLOY_SSH_KEY` repository secret is pasted and the box-side `ci-gate` was proved against it, so the
+only thing missing is a runner — and nothing scheduled depends on one ever appearing: the five-minute tick
+that sends reminders and queues emails is a Cloudflare Worker cron trigger
+(`infra/cron-worker/wrangler.jsonc`, `"crons": ["*/5 * * * *"]`), which is free. Keep it that way, and keep
+`schedule:` out of this workflow (ADR 0002).
+
+One asymmetry to be aware of, so the two routes are not mistaken for each other. The workflow authenticates
+as `sob-deploy`, whose key carries a `command=`-restricted `ci-gate` that accepts two command shapes and
+nothing else (§1) — because that private key sits on a machine nobody here controls. `deploy-vps.sh`
+connects as **root, with a full shell**, because its key never leaves this laptop. That is the tradeoff, not
+an oversight; if this laptop is ever shared, or that key is pasted anywhere remote, switch the script to the
+`sob-deploy` identity and extend `ci-gate` to cover `tar -x`, `docker build` and the cleanup.
+
+Optional, and belongs to a deploy rather than to a laptop: the same `pnpm deploy` build picks up
+`SENTRY_AUTH_TOKEN` from the environment if you export it (source maps; otherwise production browser stacks
+arrive as minified offsets), and `NEXT_PUBLIC_SENTRY_DSN` if set. Without them the app runs and Sentry stays
+silent about the client.
+
+One scope limit worth knowing, because it is the same in both routes: a deploy ships **app code only**.
+`deploy.sh` reads `/opt/sob/docker-compose.yml`, and that file plus the nginx site and the two header
+snippets are installed by hand — the mapping is the table in
+[standards/deployment.md §1](standards/deployment.md#where-the-repo-files-live-on-the-box). So editing
+anything under `infra/` changes nothing on the box until it is copied across, and neither `git push` nor
+`pnpm deploy` copies it.
 
 If the script is the thing that is broken, the same steps by hand:
 
@@ -672,9 +676,11 @@ recovery (§6: reset link, change-password, sessions revoked, throttle proved wi
 - **`/apply` bounces without saying why.** With no cohort it redirects to `/programme?note=no-cohort`,
   and nothing under `/programme` reads `note` — so the Apply button looks broken rather than telling the
   visitor admissions are not open. The redirect is correct; the missing banner is not.
-- **No deploy has come through GitHub Actions.** The secret is pasted and the gate was proved by hand,
-  but the account is locked for billing and no card is being added, so run #1 never started — §4. The
-  first real deploy happened on 7 Dec 2026 via `pnpm deploy` instead, and `/api/health` proves it:
+- **GitHub Actions is not part of the pipeline, and no longer pretends to be.** The account is locked for
+  billing and no card is being added, so run #1 never started; every deploy since has been `pnpm deploy`
+  (§4). The workflow keeps its recipe but lost its `push`/`pull_request` triggers, so a push to `main`
+  creates no run and no failed check. The first real deploy proved the substitution on 7 Dec 2026 and
+  `/api/health` still reports the commit it runs:
   `{"ok":true,"db":"up","version":"fd4f930"}`. That field is the commit the image was built from, so it
   is the check that the running site matches `main`; if it ever reads `dev` again, somebody built without
   `--build-arg NEXT_PUBLIC_GIT_SHA`.

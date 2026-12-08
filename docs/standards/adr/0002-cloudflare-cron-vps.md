@@ -37,7 +37,9 @@ email notifications must go out through Resend.
 
 ## Consequences
 
-- No platform lock-in to Vercel. CI/CD is GitHub Actions → SSH/registry deploy.
+- No platform lock-in to Vercel. Deploys are a script run from the laptop over SSH (`pnpm deploy`);
+  GitHub Actions holds the same recipe but is dispatch-only, because the account cannot start a job and
+  no card is being added. Nothing scheduled lives in Actions either way — that is what this Worker is for.
 - Cron observability lives in Cloudflare + app logs (`cron_runs` collection), not Vercel logs.
 - Backups, TLS, disk capacity and Mongo upgrades are the VPS owner's responsibility; see the
   deployment runbook (`mongodump` + R2, weekly restore check).

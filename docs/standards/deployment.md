@@ -8,7 +8,8 @@
 | Production | schoolofbiodiversity.pigds.org | VPS Mongo replica set, auth on, loopback only | R2 prod | Resend live | the facilitator's own Gmail |
 
 There is no staging box. The VPS is the only deployment target, and the pipeline below is the only
-way anything reaches it — `git push` never edits the server directly.
+way **app code** reaches it — `git push` never edits the server, and neither does a deploy copy the
+`infra/` files: those are installed by hand, per the table above.
 
 - The app and MongoDB both run on the VPS via Docker Compose; **nginx** terminates TLS and proxies
   to the app container ([ADR 0004](adr/0004-nginx-instead-of-caddy.md)).
@@ -28,9 +29,9 @@ way anything reaches it — `git push` never edits the server directly.
 | `infra/nginx/snippets/sob-proxy-headers.conf` | `/etc/nginx/snippets/sob-proxy-headers.conf` |
 | `infra/deploy/docker-compose.prod.yml` | `/opt/sob/docker-compose.yml` |
 | `infra/deploy/deploy.sh` | `/opt/sob/deploy.sh` (mode 750, owned by `sob-deploy`) |
-| `infra/deploy/ci-gate` | `/opt/sob/bin/ci-gate` (forced command for the Actions key) |
+| `infra/deploy/ci-gate` | `/opt/sob/bin/ci-gate` (forced command for the `sob-deploy` key) |
 
-### The Actions key is a forced command, not a shell
+### The sob-deploy key is a forced command, not a shell
 
 `sob-deploy` is in the `docker` group, which is root-equivalent by definition, and it can read
 `/opt/sob/secrets` (640) — including the Mongo admin password. The key that lives in a GitHub
@@ -42,10 +43,17 @@ first deploy). Anything else exits 1.
 Proved over real SSH rather than assumed, because the first installation of that key line was
 `no-pty,...,no-user-rc,ssh-ed25519 AAAA==` — options joined to the key type with a comma. OpenSSH
 requires a space there, so sshd read one unknown option and refused the key; the failure would have
-arrived as a bare `Permission denied (publickey)` in a Actions log with nothing pointing at the
+arrived as a bare `Permission denied (publickey)` in a CI log with nothing pointing at the
 comma. The checks that now exist: `uname -a` → refused, `deploy.sh sob:deadbeef` → passes the gate
 and fails on deploy.sh's own `image is not loaded`, `deploy.sh sob:deadbeef; id` → refused by the
 anchored regex, `ssh -tt` → no PTY.
+
+The laptop route does not use that identity. `scripts/deploy-vps.sh` needs `mkdir`, `tar -x`,
+`docker build` and a cleanup `rm`, which `ci-gate` refuses by design, so it connects as root with the
+`~/.ssh/sob_vps` key — a full shell, on a machine whose key never leaves this laptop. The asymmetry is
+deliberate: the restricted key exists because a GitHub repository secret is somebody else's filesystem.
+If that stops being true, switch the script over with `SOB_SSH_USER=sob-deploy` and extend the gate to
+the four shapes it needs, rather than handing CI a root shell.
 
 The site file is named after the `server_name`, not after the repo file. On 7 Dec 2026 an edit
 installed to a second name left `nginx -t` passing and `systemctl reload` succeeding while the
@@ -80,17 +88,23 @@ public by design — a DSN can write to one project and cannot read back.
 
 ## 3. Pipeline
 
-`.github/workflows/ci-cd.yml`, one workflow, two jobs:
+The route that ships code is **`pnpm deploy`** (`scripts/deploy-vps.sh`), run from the laptop.
+`.github/workflows/ci-cd.yml` holds the same recipe for a runner that does not exist yet: the account is
+locked for billing, no card is being added, and the workflow now triggers only on `workflow_dispatch` so a
+push stops asking GitHub for compute it will refuse to start. Two jobs when it runs:
 
-1. `checks` — install → typecheck → unit tests. Runs on every push to `main` and on every pull
-   request, so a branch fails before it can become a deploy.
-2. `deploy` — needs `checks`, and only on non-PR events. Builds the image on the runner, ships it
-   over SSH, and rolls it out through `/opt/sob/deploy.sh`.
+1. `checks` — install → typecheck → unit tests.
+2. `deploy` — needs `checks`. Builds the image, ships it over SSH, rolls it out through
+   `/opt/sob/deploy.sh`.
 
-There is no container registry. The runner has the image, the VPS has no way to pull one (the repo
-is private and the box has no registry credentials), so the artifact moves as
-`docker save | ssh | docker load`. That costs one transfer of ~200 MB and buys the pipeline a single
-secret: `DEPLOY_SSH_KEY`.
+`deploy-vps.sh` is those two jobs in one script: `tsc --noEmit` and `vitest run` must pass, the source
+travels as `git archive HEAD` into `/opt/sob/src-<sha>`, the build passes the same `--build-arg`s, and the
+same `/opt/sob/deploy.sh` does the roll-out. So everything below about the gate and the rollback applies to
+either route. See [runbook §4](../runbook.md) for the commands.
+
+There is no container registry. The build box has the image and the VPS has no way to pull one (no registry
+credentials on the box), so the artifact moves as `docker save | ssh | docker load`. That costs one transfer
+of ~200 MB and buys the pipeline a single secret: `DEPLOY_SSH_KEY`.
 
 The deploy is gated, not blind. `deploy.sh` records the image id behind `sob:latest`, starts the new
 container, and polls its healthcheck — which is the app's own `/api/health`, so it proves the Node
