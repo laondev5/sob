@@ -318,7 +318,11 @@ Specialist briefs live in `.qoder/agents/`:
       workflow had and this script did not — `NEXT_PUBLIC_SENTRY_DSN` (without it the client bundle has no
       DSN and browser Sentry is inert in production regardless of container env) and an optional BuildKit
       `sentry_token` secret for source maps — so nothing is lost by having no runner. Re-add `push:` there
-      if a runner ever exists; that is the only change needed.
+      if a runner ever exists; that is the only change needed. The rewritten script was then proved for
+      real on 8 Dec 2026: `5f62686` built on the box, health gate passed, and the live client bundle
+      carries the DSN (checked by fetching `/_next/static/chunks/*.js` off the site), which the previous
+      build did not. Its first run failed at the build step on a doubled build context — the fix is in
+      history, and it left production untouched because `deploy.sh` was never reached.
 - [x] **The CSP is now real** — there was none at all, which left AGENTS.md §4 failure mode 9
       ("script in name") resting on React escaping alone. Nonce + `strict-dynamic`, built in
       `src/lib/csp.ts`, attached in `src/proxy.ts`, tested in `csp.test.ts`. Shipped as
@@ -412,12 +416,13 @@ Specialist briefs live in `.qoder/agents/`:
       stays an explicit, remembered choice for anyone who opens the toggle in the portal.
       `ApplicationCountdown` now inherits its colour instead of hard-coding `text-heading`, which is
       what let it sit on a near-black photo scrim without going invisible.
-- [ ] **The public contact mailbox is still a guess.** Every mailto on the public site reads
-      `settings.contactEmail`, which falls back to `sob@pigds.org` because production has no settings
-      document. The owner says it must be a PIGD address and will supply it: set it at
-      `/admin/settings`. Whatever is chosen has to actually receive mail — `pigd.org`, without the
-      "s", is a parked domain owned by somebody else, and the dev database was carrying exactly that
-      stale value until it was corrected.
+- [x] **The public contact address is a real one on our own domain.** `CONTACT_EMAIL=sob@schoolofbiodiversity.pigds.org`
+      is set in `/opt/sob/secrets/app.env` on the box, and the live site proves it: `/programme?note=no-cohort`
+      prints a mailto to that address (checked 8 Dec 2026), not the `sob@pigds.org` this file used to warn
+      about and not the parked `pigd.org` before it. It satisfies the owner's rule — the address is under
+      `pigds.org`, where the office reads it. One thing remains unproven, and it is not the string: that
+      mailbox has never received a message. `pigds.org` is configured for **sending** (Resend DKIM + SPF in
+      BasicDNS); inbound depends on the parent domain's MX, which nobody here controls.
 - [ ] Sentry build token (`SENTRY_AUTH_TOKEN`) — without it client source maps are never uploaded and
       production browser stacks arrive as minified offsets. The key exists in `.env.local` and is empty;
       the token itself comes from Sentry → Org → Auth tokens. This no longer needs CI: `pnpm deploy` reads
