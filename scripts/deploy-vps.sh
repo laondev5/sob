@@ -102,6 +102,9 @@ else
 fi
 
 say "docker build (on the server, ~5-10 min)"
+# Options and tags only — the build context is appended by each call site, because on a box with the
+# containerd/buildx backend `docker build` takes exactly one positional argument and a second "." is
+# refused outright.
 BUILD_ARGS="--build-arg NEXT_PUBLIC_APP_URL=$APP_URL \
   --build-arg NEXT_PUBLIC_SENTRY_DSN=$DSN_WEB \
   --build-arg NEXT_PUBLIC_GIT_SHA=$SHORT \
@@ -109,9 +112,9 @@ BUILD_ARGS="--build-arg NEXT_PUBLIC_APP_URL=$APP_URL \
   --build-arg SENTRY_PROJECT=$PROJ \
   --build-arg SENTRY_RELEASE=$SHA \
   $SECRET_ARG \
-  -t sob:$SHORT ."
+  -t sob:$SHORT"
 if [ "$DRY" = "1" ]; then
-  echo "  dry run: docker build $BUILD_ARGS && $SRC_ROOT/deploy.sh sob:$SHORT"
+  echo "  dry run: docker build $BUILD_ARGS . && $SRC_ROOT/deploy.sh sob:$SHORT"
   exit 0
 fi
 if [ -n "$TOKEN" ]; then
