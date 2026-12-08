@@ -40,3 +40,9 @@ infra/cron-worker/dist/
 # artwork is public/brand/ + src/app/opengraph-image.png, derived by
 # scripts/brand-assets.py from the files the office supplied.
 vibe_images/
+
+# Downloaded originals and ffmpeg intermediates for the landing media. The
+# shipped derivatives live in public/media/; the untouched source photos are
+# kept in xs/media-src/ on this machine only — they are 6.4 MB of duplicates and
+# boomerang scratch, and `pnpm deploy` refuses a tree with uncommitted files in it.
+xs/

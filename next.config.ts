@@ -32,7 +32,11 @@ const nextConfig: NextConfig = {
   // chunk graph) unless the host is listed. We bind to 0.0.0.0 and reach the
   // server as both `localhost` and `127.0.0.1`, so without this the second host
   // silently loads a fully rendered page that never hydrates.
-  allowedDevOrigins: ["localhost", "127.0.0.1"],
+  //
+  // The LAN address is here so a phone on the same Wi-Fi can be shown the dev
+  // server. It is a dev-only allowlist, but it is still this machine's address —
+  // a different network means a different value, not a working page.
+  allowedDevOrigins: ["localhost", "127.0.0.1", "192.168.28.73"],
 };
 
 /**

@@ -65,6 +65,7 @@ export const PROGRAMME_FIELDS: ProgrammeSettingField[] = [
     hint: "Appears in transactional emails as the reply-to-here-if-wrong address.",
     kind: "email",
     consumers: [
+      { code: "src/app/(public)/layout.tsx · page.tsx · programme/page.tsx", effect: "Every address printed on the public site: footer, the FAQ contact card and the no-cohort notice." },
       { code: "src/lib/services/applications.ts", effect: "Footer of the application-received email." },
       { code: "src/lib/ai/context.ts", effect: "Address the assistant quotes when asked how to reach the office." },
     ],

@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
   ArrowRight,
   Award,
+  BadgeCheck,
   Binoculars,
   BookOpen,
   Bug,
@@ -19,9 +21,18 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { AnimatedList } from "@/components/ui/animated-list";
+import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { buttonVariants } from "@/components/ui/button";
-import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
-import { assessmentLabel, currentCohort, listModules, sessionDatesByModule } from "@/lib/services/programme";
+import { Reveal } from "@/components/ui/motion";
+import type { Tone } from "@/components/ui/tint";
+import {
+  assessmentLabel,
+  currentCohort,
+  listModules,
+  programmeSetting,
+  sessionDatesByModule,
+} from "@/lib/services/programme";
 import { formatWat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +62,62 @@ const ASSESSMENTS = [
   { name: "Assignments & attendance", month: "1–9", weight: "15%", format: "Continuous" },
 ];
 
+/**
+ * The three phases, in the school's own words — the titles, month ranges and
+ * sentences are the ones that were already on this page; only the layout and
+ * the photographs are new.
+ *
+ * The pictures are frames from PIGD's field films and the licensed stills the
+ * landing page already credits, chosen so each one shows what its phase is
+ * actually about: regrowth for the science, the water for the practice, people
+ * for the application. They are cut at 16/9 because that is the shape these
+ * panoramic frames were shot in — `regrowth.jpg` is 1400×574 and
+ * `climate-march.jpg` is 1400×786, so a 16/9 band throws away at most a
+ * quarter of the width and nothing of the subject. A 4/3 box would have eaten
+ * half of each composition, which is the distortion the owner rejected on the
+ * landing page.
+ */
+const PHASES: {
+  tag: string;
+  title: string;
+  body: string;
+  photo: string;
+  alt: string;
+  tone: Tone;
+}[] = [
+  {
+    tag: "Months 1–3",
+    title: "Foundations",
+    body: "Ecology, taxonomy and the genetic basis of conservation. The first assessment closes in month 3.",
+    photo: "/media/regrowth.jpg",
+    alt: "New growth along the muddy bank of a Niger Delta creek",
+    tone: "leaf",
+  },
+  {
+    tag: "Months 4–6",
+    title: "Practice",
+    body: "Field methods, wildlife monitoring and community conservation. The second assessment is in month 6.",
+    photo: "/media/livelihood-net.jpg",
+    alt: "A fisherman casting a net from a canoe at low sun",
+    tone: "water",
+  },
+  {
+    tag: "Months 7–9",
+    title: "Application",
+    body: "Policy, climate change and a capstone project, ending with the comprehensive final examination.",
+    photo: "/media/climate-march.jpg",
+    alt: "A community climate march, a frame from PIGD field footage",
+    tone: "clay",
+  },
+];
+
+/** The band behind the headline. A mangrove islet in the Rivers State
+ *  waterways, from PIGD's own footage — the habitat the syllabus is built on,
+ *  and the only thing on this page that is a photograph of somewhere we work
+ *  rather than of a classroom that has not happened yet. */
+const HERO_IMAGE = "/media/waterway-poster.jpg";
+const HERO_ALT = "A mangrove islet in the Rivers State waterways";
+
 export default async function ProgrammePage({
   searchParams,
 }: {
@@ -61,15 +128,34 @@ export default async function ProgrammePage({
   // bounce felt like a broken link rather than an answer.
   const { note } = await searchParams;
   const cohort = await currentCohort();
-  const [modules, dates] = await Promise.all([
+  // The address has to come from the settings document, not the build-time
+  // constant: an admin who changes it at /admin/settings would otherwise move
+  // the footer and leave this notice — the one an applicant with no form reads
+  // most carefully — quoting the old one.
+  const [modules, dates, settings] = await Promise.all([
     listModules(),
     sessionDatesByModule(cohort?._id ?? null),
+    programmeSetting(),
   ]);
   const assessmentCount = modules.filter((module) => module.isAssessment).length || 3;
 
   return (
     <>
-      <section className="hero pb-7">
+      {/* ---------------------------------------------------------------- hero
+          The photograph is the band and the words sit on a gradient laid over
+          its left side, which is how every other public page here opens. The
+          image is `priority` because it is the largest thing above the fold on
+          this route; the scrim is a pseudo-element on the section, not a
+          wrapper, so nothing about the copy's own layout changes. */}
+      <section className="page-hero snap">
+        <Image
+          src={HERO_IMAGE}
+          alt={HERO_ALT}
+          fill
+          priority
+          sizes="100vw"
+          className="page-hero-img"
+        />
         <div className="wrap">
           {note === "no-cohort" && (
             <div className="notice notice-warn mb-6" role="status">
@@ -78,16 +164,16 @@ export default async function ProgrammePage({
                 <b className="block text-[14px]">Applications are not open right now.</b>
                 No cohort is accepting admissions today, so there is no form to fill yet. Read the
                 curriculum below, and write to{" "}
-                <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="underline underline-offset-2">
-                  {DEFAULT_CONTACT_EMAIL}
+                <a href={`mailto:${settings.contactEmail}`} className="underline underline-offset-2">
+                  {settings.contactEmail}
                 </a>{" "}
                 — we will tell you the moment the next window opens.
               </span>
             </div>
           )}
-          <span className="eyebrow eyebrow-line">Programme &amp; curriculum</span>
+          <span className="eyebrow eyebrow-line rise inline-block">Programme &amp; curriculum</span>
           <div className="mt-3.5 flex flex-wrap items-end justify-between gap-7">
-            <div className="max-w-[700px]">
+            <div className="rise max-w-[700px]" style={{ animationDelay: "0.07s" }}>
               <h1 className="display-2">Nine months of rigorous, field-grounded study.</h1>
               <p className="lead mt-3.5">
                 One live class each month, {modules.length || 9} modules,{" "}
@@ -95,7 +181,7 @@ export default async function ProgrammePage({
                 capstone project. Built for working professionals and graduates across Africa.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="rise flex flex-wrap gap-2.5" style={{ animationDelay: "0.14s" }}>
               <Link href="/news" className={buttonVariants({ variant: "gold" })}>
                 Latest news
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -106,7 +192,16 @@ export default async function ProgrammePage({
             </div>
           </div>
 
-          <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* The four facts arrive one after another off the left edge, the way
+              the stat row on the landing page does. `from="left"` rather than
+              the default: a tile that scales from its own centre looks like it
+              is inflating, and these sit in a row, not a list. */}
+          <AnimatedList
+            as="ul"
+            from="left"
+            delay={130}
+            className="mt-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4"
+          >
             <Stat
               label="Duration"
               icon={CalendarRange}
@@ -120,40 +215,53 @@ export default async function ProgrammePage({
             <Stat label="Live classes" icon={Video} value={String(modules.length || 9)} foot="One per month · Google Meet" />
             <Stat label="Assessments" icon={ClipboardCheck} value={String(assessmentCount)} foot="Months 3, 6 and 9" />
             <Stat label="Study load" icon={Clock} value="4–6 h" foot="Per week, part-time" />
-          </div>
+          </AnimatedList>
+
+          <p className="mt-5 text-[11.5px] text-[color:rgb(246_243_233/0.55)]">
+            {HERO_ALT} — a frame from PIGD&rsquo;s field footage.
+          </p>
         </div>
       </section>
 
       <section className="py-14">
-        <div className="wrap grid gap-4 md:grid-cols-3">
-          {[
-            {
-              tag: "Months 1–3",
-              tone: "border-accent/30 bg-accent-soft text-accent-strong",
-              title: "Foundations",
-              body: "Ecology, taxonomy and the genetic basis of conservation. The first assessment closes in month 3.",
-            },
-            {
-              tag: "Months 4–6",
-              tone: "border-[color:var(--success-text)]/25 bg-success-soft text-success",
-              title: "Practice",
-              body: "Field methods, wildlife monitoring and community conservation. The second assessment is in month 6.",
-            },
-            {
-              tag: "Months 7–9",
-              tone: "border-[color:var(--info-text)]/25 bg-info-soft text-info",
-              title: "Application",
-              body: "Policy, climate change and a capstone project, ending with the comprehensive final examination.",
-            },
-          ].map((phase) => (
-            <div key={phase.title} className="rounded-3xl border border-border bg-surface p-6 shadow-panel">
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold ${phase.tone}`}>
-                {phase.tag}
-              </span>
-              <h2 className="mt-3 font-display text-[1.18rem] text-heading">{phase.title}</h2>
-              <p className="fine mt-1.5">{phase.body}</p>
-            </div>
-          ))}
+        <div className="wrap">
+          <Reveal>
+            <span className="eyebrow eyebrow-line">The nine months</span>
+            <h2 className="display-2 mt-3">Three phases.</h2>
+          </Reveal>
+          <BentoGrid className="mt-6 md:grid-cols-3">
+            {PHASES.map((phase, index) => (
+              <Reveal key={phase.title} delay={index * 0.09} className="h-full min-w-0">
+                <BentoCard
+                  tone={phase.tone}
+                  eyebrow={phase.tag}
+                  name={phase.title}
+                  description={phase.body}
+                  image={phase.photo}
+                  imageAlt={phase.alt}
+                  imageRatio="16 / 9"
+                  imageSizes="(max-width: 767px) 92vw, 31vw"
+                  className="h-full"
+                />
+              </Reveal>
+            ))}
+          </BentoGrid>
+
+          {/* Provenance stated per frame, not as a blanket label. Two of these
+              three are cut from PIGD&rsquo;s own field films and one is licensed
+              stock, and a credit that says &ldquo;all stock&rdquo; over a Niger
+              Delta creek is as false as one that says &ldquo;our fieldwork&rdquo;
+              over a stock canoe. The honest ceiling is the habitats: the school
+              has never run, so nothing here can document a class. */}
+          <p className="media-credit">
+            <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              The creek bank and the march are frames from PIGD&rsquo;s own field films; the
+              fisherman is licensed stock (Pexels). The School of Biodiversity has never run, so
+              there is no photograph of a class to show — these are the habitats the programme is
+              built around.
+            </span>
+          </p>
         </div>
       </section>
 
@@ -170,6 +278,10 @@ export default async function ProgrammePage({
             </span>
           </div>
 
+          {/* The nine modules arrive one after another, top edge first, which is
+              the direction this list reads. Every accordion is in the served HTML
+              and stays visible if the scroll trigger ever misses — the same
+              fail-open contract the landing page holds. */}
           {modules.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-border bg-surface p-10 text-center">
               <h3 className="font-display text-[1.15rem] text-heading">
@@ -181,7 +293,7 @@ export default async function ProgrammePage({
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <AnimatedList delay={70} className="gap-2.5">
               {modules.map((module, index) => {
                 const Icon = ICONS[module.icon as keyof typeof ICONS] ?? BookOpen;
                 const startsAt = dates.get(module.position);
@@ -248,7 +360,7 @@ export default async function ProgrammePage({
                   </details>
                 );
               })}
-            </div>
+            </AnimatedList>
           )}
         </div>
       </section>
@@ -310,6 +422,14 @@ export default async function ProgrammePage({
   );
 }
 
+/**
+ * One fact on the photograph. The cream card these used to be is the right
+ * surface on flat paper and the wrong one over a picture: four bright panels
+ * read as a form laid on top of the hero rather than as part of it. So they
+ * take the same glass as the chips in the landing hero — a translucent forest
+ * panel, a hairline of cream, a blur — and the colour comes from the band, not
+ * from the theme, because this section is dark whatever the cookie says.
+ */
 function Stat({
   label,
   icon: Icon,
@@ -322,13 +442,13 @@ function Stat({
   foot: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 shadow-panel">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+    <li className="hero-glass">
+      <div className="hero-glass-label">
         {label}
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       </div>
-      <div className="mt-1.5 font-display text-[1.5rem] text-heading">{value}</div>
-      <div className="fine mt-0.5">{foot}</div>
-    </div>
+      <div className="hero-glass-value">{value}</div>
+      <div className="hero-glass-foot">{foot}</div>
+    </li>
   );
 }

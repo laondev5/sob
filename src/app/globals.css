@@ -63,6 +63,18 @@
   --c-moss-soft: #edf1da;
   --c-berry: #8a4a6b;
   --c-berry-soft: #f4e3ed;
+
+  /* The same six hues at ~80% saturation, held dark enough that cream body
+     copy clears AA on every one (worst measured: 4.7:1 on #0d733b). Mixing the
+     base colours toward `--forest-950` cannot reach this — no mix adds
+     saturation a colour does not have, and that attempt read as mud. For
+     surfaces meant to be seen as colour, not as an accent on a cream page. */
+  --c-leaf-deep: #0d733b;
+  --c-gold-deep: #81570e;
+  --c-clay-deep: #972f11;
+  --c-water-deep: #0f5987;
+  --c-moss-deep: #4d700c;
+  --c-berry-deep: #7c0e47;
 }
 
 /* ------------------------------------------------------------------
@@ -141,6 +153,11 @@
   --sidebar-active-fg: var(--forest-900);
   --shadow-soft: 0 1px 2px rgb(7 35 25 / 0.05), 0 12px 32px -16px rgb(7 35 25 / 0.18);
   --shadow-lift: 0 2px 4px rgb(7 35 25 / 0.06), 0 20px 44px -20px rgb(7 35 25 / 0.28);
+
+  /* The sticky site header is 68px plus its border. Anything the viewport is
+     asked to align to — a snap point or an anchor jump — has to clear it or the
+     section eyebrow disappears under the bar. */
+  --snap-top: 76px;
 }
 
 .dark {
@@ -523,32 +540,122 @@
   top: 16px;
   left: 16px;
 }
-.stat-strip {
+
+/* ------------------------------------------------------------------
+   Page hero: a still photograph with a gradient laid over it
+
+   Every other public band is photographed; this page opened on flat cream with
+   two radial tints, which made it look like a different school. So the same
+   treatment as the landing hero, one stop softer — the band is roughly half the
+   height, so the scrim has less room to lose the picture and the words need the
+   contrast sooner.
+
+   Two gradients, not one. The horizontal carries the headline, the lead and the
+   buttons; the vertical is a floor under the last row, because a photograph that
+   brightens at the bottom turns a cream button into a smudge. The header is
+   sticky and translucent over the band, which is why the top padding clears
+   `--snap-top` instead of assuming the image starts below it. */
+.page-hero {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 12px;
-  margin-top: 44px;
-  padding-top: 26px;
-  border-top: 1px solid var(--border);
+  overflow: hidden;
+  padding-block: calc(var(--snap-top) + clamp(28px, 5svh, 60px)) clamp(36px, 5svh, 58px);
+  background: var(--forest-950);
+  color: rgb(246 243 233 / 0.86);
 }
-@media (min-width: 768px) {
-  .stat-strip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.page-hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.page-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgb(5 21 15 / 0.95) 0 24%, rgb(6 26 20 / 0.8) 48%, rgb(6 26 20 / 0.46) 74%, rgb(6 26 20 / 0.16) 100%),
+    linear-gradient(to top, rgb(5 21 15 / 0.68), rgb(5 21 15 / 0) 42%);
+}
+/* The content, not the pseudo-element, is what sits above the scrim. */
+.page-hero > .wrap {
+  position: relative;
+  z-index: 2;
+}
+.page-hero .display-2 {
+  color: #fbf9f2;
+}
+.page-hero .lead {
+  color: rgb(246 243 233 / 0.84);
+}
+.page-hero .eyebrow {
+  color: rgb(246 243 233 / 0.78);
+}
+.page-hero .eyebrow-line::before {
+  background: var(--c-gold);
+}
+/* On a phone the horizontal scrim stops working: the words and the picture are
+   in the same column, so a gradient that is near-black for the left quarter
+   covers the entire frame and the photograph stops being a photograph. Turn it
+   vertical instead — dark where the headline and the tiles sit, clear through
+   the middle — and slide the crop right, because `object-fit: cover` in a
+   0.49:1 box keeps only the middle fifth of a 16:9 frame, and the middle fifth
+   of this one is bank and shadow. The water is on the right. */
+@media (max-width: 767px) {
+  .page-hero {
+    padding-block: calc(var(--snap-top) + 22px) 30px;
+  }
+  .page-hero::after {
+    background: linear-gradient(
+      to bottom,
+      rgb(5 21 15 / 0.9) 0 20%,
+      rgb(6 26 20 / 0.5) 46%,
+      rgb(5 21 15 / 0.66) 78%,
+      rgb(5 21 15 / 0.88) 100%
+    );
+  }
+  .page-hero-img {
+    object-position: 62% 50%;
   }
 }
-.stat-strip b {
-  display: block;
+/* The fact row on the photograph. Cream cards would read as a form laid over
+   the picture, so these are the same glass as the chips in the landing hero:
+   a translucent forest panel, a hairline of cream, and enough blur that the
+   digits stay legible whatever the frame is doing behind them. */
+.hero-glass {
+  min-width: 0;
+  padding: clamp(14px, 1.6vw, 20px);
+  border: 1px solid rgb(246 243 233 / 0.22);
+  border-radius: 18px;
+  background: rgb(6 26 20 / 0.42);
+  backdrop-filter: blur(10px);
+}
+.hero-glass-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(246 243 233 / 0.68);
+}
+.hero-glass-value {
+  margin-top: 6px;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: #fbf9f2;
 }
-.stat-strip span {
-  display: block;
+.hero-glass-foot {
   margin-top: 2px;
   font-size: 12.5px;
-  color: var(--fg-muted);
+  line-height: 1.5;
+  color: rgb(246 243 233 / 0.7);
 }
 
 .card-hover-lift {
@@ -756,62 +863,6 @@
   color: var(--danger-text);
 }
 
-/* ------------------------------------------------------------------
-   Landing photography + motion
-
-   The hero and the gallery are photographs, not illustration panels: a
-   biodiversity school sells the living world, and a flat SVG does not. The
-   motion here is CSS-only on purpose — a keyframe animation never puts a
-   hidden state into the SSR HTML, so a page whose JavaScript died still shows
-   the photograph and the headline, which is the failure mode the old
-   `initial={{opacity:0}}` reveal got wrong.
------------------------------------------------------------------- */
-.hero-photo {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  /* The panel colour doubles as the loading background, so a slow image never
-     flashes white behind white text. */
-  background: var(--forest-950);
-  padding-block: clamp(84px, 15svh, 176px);
-}
-.hero-img {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Two scrims: a left-to-right one so the headline column keeps contrast over
-   any photograph, and a bottom-up one so the ribbon and the stat row never sit
-   on a bright patch of sky. */
-.hero-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(97deg, rgb(7 35 25 / 0.93) 0%, rgb(7 35 25 / 0.78) 38%, rgb(7 35 25 / 0.34) 72%, rgb(7 35 25 / 0.16) 100%),
-    linear-gradient(to top, rgb(7 35 25 / 0.72), rgb(7 35 25 / 0) 44%);
-}
-.hero-photo > .wrap {
-  position: relative;
-  z-index: 1;
-}
-.kenburns {
-  animation: kenburns 30s ease-in-out infinite alternate;
-  transform-origin: 62% 42%;
-}
-@keyframes kenburns {
-  from {
-    transform: scale(1.04) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.15) translate3d(-1.6%, -1.4%, 0);
-  }
-}
 /* Staggered entrance for the hero column. `both` means the delay holds the first
    frame instead of popping, and the end state is the natural one. */
 .rise {
@@ -840,87 +891,406 @@
   );
 }
 
-/* Postcards: three photographs pinned at a slight angle that straighten and
-   lift on hover. The tilt is per-card so the row reads as placed, not tiled. */
-.postcards {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: 1fr;
-}
-@media (min-width: 640px) {
-  .postcards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
+/* ------------------------------------------------------------------
+   Scroll choreography: snap, stack, enter
+
+   Three constraints shaped this, and each one is a trap the obvious version
+   falls into:
+
+   • `proximity`, never `mandatory`. Mandatory snap on a page whose sections are
+     of wildly different heights throws the reader past the paragraph they were
+     mid-way through, and on a long section it can make the middle unreachable.
+     Proximity settles a scroll that ended near a boundary and leaves the rest
+     alone.
+   • The stacked cards are `position: sticky`, not a scroll timeline. Scroll
+     driven animations (`animation-timeline: view()`) are still Chrome-only, and
+     the Safari and Firefox answer would have to be "the cards just appear".
+     Sticky stacking is a plain layout offset: it animates in every engine that
+     renders the page, and it needs no JavaScript at all.
+   • `prefers-reduced-motion` switches the snapping off entirely. Snapping is
+     motion — it moves the viewport to a place the reader did not choose — and
+     for a reader with vestibular sensitivity it is the worst part of the page,
+     not the decorative part.
+
+   Nothing here hides content: no rule sets `opacity: 0` in the cascade, so the
+   server-rendered HTML is already the finished page. The entrance fade comes
+   from `Reveal`, which only ever adds a hidden state after hydration.
+------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (scroll-snap-type: y proximity) {
+    html {
+      scroll-snap-type: y proximity;
+      scroll-padding-top: var(--snap-top);
+    }
   }
-  /* Two photographs side by side, the voice across the full width beneath.
-     Three columns at tablet width would give a quote card no room to breathe. */
-  .postcards > :last-child {
-    grid-column: 1 / -1;
-  }
 }
-@media (min-width: 1024px) {
-  .postcards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .postcards > :last-child {
-    grid-column: auto;
-  }
-}
-.postcard {
-  --tilt: 0deg;
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: 22px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft);
-  text-decoration: none;
-  transform: rotate(var(--tilt));
-  transition:
-    transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1),
-    box-shadow 0.4s ease,
-    border-color 0.4s ease;
-}
-.postcard:hover,
-.postcard:focus-visible {
-  transform: rotate(0deg) translateY(-5px);
-  box-shadow: var(--shadow-lift);
-  border-color: var(--accent-soft);
-}
-.postcard-media {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  background: var(--surface-3);
-}
-.postcard-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-.postcard:hover .postcard-media img,
-.postcard:focus-visible .postcard-media img {
-  transform: scale(1.06);
-}
-.postcard-body {
-  padding: 15px 17px 17px;
+.snap {
+  scroll-snap-align: start;
+  scroll-margin-top: var(--snap-top);
 }
 
-/* A photograph framed as the object of the section it sits in. */
-.photo-frame {
+/* ------------------------------------------------------------------
+   Hero: the loop edge to edge, the words on a gradient over its left side
+
+   The picture is the whole band and the copy sits on it, so the gradient is
+   doing two jobs at once: contrast for the headline and the buttons, and a
+   reason for the eye to start on the left rather than in the middle of the
+   canopy. It is a scrim over the video, not a mask on it, because a masked
+   edge disappears into whatever is behind and there is nothing behind here.
+
+   • the video is `object-fit: cover` on the section, so the frame is cropped
+     the same way on every width and the canopy is what survives;
+   • the fact cards are a grid column, not an overlay. On a phone the column
+     collapses and they become a plain list under the copy — an overlay that
+     has to be repositioned per breakpoint is an overlay that ends up covering
+     the headline;
+   • the poster is exported from the clip’s own first frame, so a slow
+     connection, a data-saver browser or a reduced-motion preference all land
+     on the same picture rather than on black.
+------------------------------------------------------------------ */
+.landing-hero {
   position: relative;
+  display: grid;
+  align-content: center;
+  min-height: calc(100svh - var(--snap-top));
   overflow: hidden;
-  border-radius: 28px;
-  border: 1px solid var(--border);
-  background: var(--surface-3);
-  box-shadow: var(--shadow-float);
+  /* The top padding clears the sticky header, which sits over this band; the
+     bottom keeps the last line off the ribbon. */
+  padding-block: calc(var(--snap-top) + clamp(26px, 5svh, 62px)) clamp(56px, 11svh, 128px);
+  color: rgb(246 243 233 / 0.88);
+  background: var(--forest-950);
 }
-.photo-frame img {
+/* The loop is the section. `inset: 0` plus cover means it fills every pixel of
+   the band at any viewport, and the crop lands on the canopy rather than on the
+   horizon. */
+.landing-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Two gradients, one over the other. The first is the reason the words are
+   readable: near-opaque where the copy sits, off the right edge entirely where
+   the picture is meant to be seen. The second is a floor under the last line
+   and the ribbon, because a canopy that brightens at the bottom turns a cream
+   button into a smudge. */
+.landing-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(96deg, rgb(5 21 15 / 0.95) 0 26%, rgb(6 26 20 / 0.78) 46%, rgb(6 26 20 / 0.34) 68%, rgb(6 26 20 / 0.04) 92%),
+    linear-gradient(to top, rgb(5 21 15 / 0.66), rgb(5 21 15 / 0) 30%);
+}
+.landing-hero .display-hero {
+  color: #fbf9f2;
+}
+.landing-hero .lead {
+  color: rgb(246 243 233 / 0.84);
+}
+.landing-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: clamp(22px, 3vw, 46px);
+  align-items: center;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1500px;
+  padding-inline: clamp(16px, 3vw, 44px);
+}
+.landing-copy {
+  min-width: 0;
+  max-width: 62ch;
+}
+.landing-facts {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 1000px) {
+  .landing-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(288px, 348px);
+  }
+  .landing-facts {
+    margin-top: 0;
+    gap: 13px;
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+  }
+  /* The cascade, and only from 1000px — below it the cards are a grid and a
+     horizontal offset would just be a ragged column. The top card sits furthest
+     right and each one under it steps back left, which is what makes three
+     equal rows read as one gesture instead of a table.
+     Two things are deliberate:
+     • `width` subtracts the whole cascade, not the card’s own offset, so all
+       three cards stay the same size and only their edges move;
+     • the shift is `margin`, never `transform`, because `.rise` already owns
+       this element’s transform for the entrance animation, and the last one to
+       write the property wins. */
+  .landing-fact {
+    width: calc(100% - (var(--facts-n, 3) - 1) * 24px);
+    max-width: 300px;
+    margin-inline-start: calc((var(--facts-n, 3) - 1 - var(--facts-i, 0)) * 24px);
+  }
+}
+.landing-fact {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 13px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  background: rgb(248 245 236 / 0.92);
+  box-shadow: 0 14px 32px -18px rgb(0 0 0 / 0.74);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+/* The thumbnail is its own box rather than an icon because the owner asked for
+   photographs here, and a 54px square of the same stock set the card sits on
+   says "this is a real thing we do" better than a glyph. `overflow: hidden` on
+   a fixed square is safe: no text is inside it. */
+.landing-fact-thumb {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--forest-950);
+}
+.landing-fact-copy {
+  min-width: 0;
+}
+.landing-fact-copy b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--forest-900);
+}
+.landing-fact-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.landing-proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 26px;
+}
+/* Four faces cut from one of the stock group photographs, so the avatars are
+   real people in real cloth rather than generated heads. The ring is what makes
+   the overlap read as separate circles on a moving background. */
+.landing-avatars {
+  display: flex;
+  flex: 0 0 auto;
+}
+.landing-avatars span {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid rgb(246 243 233 / 0.86);
+  background: var(--forest-900);
+}
+.landing-avatars span + span {
+  margin-left: -11px;
+}
+/* Explicit, because Next 16.5 leaves a `fill` image at the CSS initial value,
+   `fill`, which stretches whatever it is given. These files are square today,
+   so nothing looks wrong — and the first non-square portrait the office sends
+   would arrive as an egg. */
+.landing-avatars img {
+  object-fit: cover;
+}
+.landing-proof p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgb(246 243 233 / 0.84);
+}
+@media (max-width: 999px) {
+  .landing-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .landing-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-video {
+    display: none;
+  }
+  /* The poster is what a reduced-motion reader gets, so it has to be painted —
+     the <video> alone would leave the band a flat rectangle of gradient. */
+  .landing-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--landing-still) center / cover no-repeat var(--forest-950);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Stat cards
+
+   Four separate cards rather than one ruled strip: the reference gives each
+   number its own surface, and a count that has a card around it reads as a
+   claim instead of as decoration on a divider. The grid itself is Tailwind on
+   the AnimatedList that wraps them, because a custom `display: grid` class and
+   that component's own display utility would be one cascade order apart.
+------------------------------------------------------------------ */
+.stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(14px, 1.6vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+.stat-card b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.18rem, 1.7vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.stat-card span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+/* The tone dot. Its own class rather than a `toneSoft()` chip: that helper
+   returns the 45%-lightness hue, which is a scuff on white paper, and the
+   card already carries `--tint`, so `color-mix` costs nothing. The selector is
+   doubled because `.stat-card span` above outranks a single class on an element
+   that is also a span, and would flatten this dot's margin to 2px. */
+.stat-card .stat-card-mark {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 18%, transparent);
+}
+
+/* ------------------------------------------------------------------
+   The chip over a photograph
+
+   BentoCard’s eyebrow and any other label that has to sit on somebody else’s
+   lighting is this cream pill. It is opaque rather than blurred because a
+   translucent chip on a bright sky is unreadable, and the alternative — a
+   scrim behind it — is what the card’s own gradient is for.
+------------------------------------------------------------------ */
+.photo-chip {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(248 245 236 / 0.94);
+  color: var(--forest-900);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------
+   Video band
+
+   One full-bleed loop with a single sentence on it. The scrim is diagonal and
+   heaviest on the left because the copy is left-aligned; a flat 50% wash would
+   have cost the picture its whole point and still left the last line of text
+   sitting on open water.
+------------------------------------------------------------------ */
+.video-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(52px, 10svh, 112px);
+  background: var(--forest-950);
+  color: #f6f3e9;
+}
+.video-band video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.video-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    101deg,
+    rgb(6 26 20 / 0.94) 0 30%,
+    rgb(6 26 20 / 0.7) 56%,
+    rgb(6 26 20 / 0.42) 78%,
+    rgb(6 26 20 / 0.3) 100%
+  );
+}
+.video-band .display-2 {
+  color: #fbf9f2;
+}
+.video-band p {
+  color: rgb(246 243 233 / 0.88);
+}
+@media (prefers-reduced-motion: reduce) {
+  .video-band video {
+    display: none;
+  }
+  .video-band {
+    background: var(--band-still) center / cover no-repeat var(--forest-950);
+  }
+}
+
+/* The credit line that sits under any section whose pictures are stock. It is
+   deliberately quiet but never hidden: the page is recruiting people to work on
+   a real place, and these are not photographs of it. */
+.media-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 14px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+.media-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ------------------------------------------------------------------
@@ -1030,6 +1400,40 @@
 .tint-card .tint-solid {
   background: #fbf9f2;
   color: var(--forest-900);
+}
+/* Magic UI's bento card, carrying the module's own tone. The registry ships a
+   white card, a `text-neutral-700` heading and a black/3% hover wash — three
+   hard-coded colours, and a card that stays white in dark mode is failure mode
+   4. The hue is mixed *into* the surface the way .stack-card does it, so the
+   card still hides what is behind it and reads correctly on either theme. */
+.bento-card {
+  --tint: var(--c-leaf);
+  border: 1px solid color-mix(in srgb, var(--tint) 36%, var(--border));
+  background:
+    linear-gradient(
+      148deg,
+      color-mix(in srgb, var(--tint) 17%, var(--surface)) 0%,
+      var(--surface) 58%
+    )
+    var(--surface);
+}
+.bento-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--tint) 0%, transparent);
+  transition: background 300ms ease-out;
+}
+.bento-card:hover::after,
+.bento-card:has(a:focus-visible)::after {
+  background: color-mix(in srgb, var(--tint) 9%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bento-card::after {
+    transition: none;
+  }
 }
 .tint-soft {
   background: var(--chroma-soft);

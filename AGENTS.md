@@ -396,20 +396,178 @@ Specialist briefs live in `.qoder/agents/`:
       address to write to. The redirect was always deliberate — an applicant pressed Apply in
       production (no cohort exists there) and the page looked unchanged, which reads as a broken
       link, not an answer.
-- [x] **The landing page is built around photography, colour and motion** (8 Dec 2026, on the
-      owner's review recording). It had become a wall of cream cards with one hand-drawn SVG, and he
-      said so: *"the homepage is just looking static… it should be colorful… I don't think you
-      should crowd the homepage with a whole lot of stuff."* Now: a full-bleed forest-scrim photo
-      hero with a slow Ken-Burns drift, the four-hue brand ribbon under it, a tilted postcard
-      gallery, the savanna field-class photo in About, a `water` promise card, chroma-numbered
-      steps, and one closing band instead of two. Sections went 9 → 7 and every heading got heavier
-      (`display-hero` 800, `display-2` 700, `.stat-strip b` 700). All motion is CSS keyframes or the
-      fail-open `Reveal`, so nothing is `opacity: 0` in the SSR HTML. Proved in a real browser at
-      390, 834 and 1440 — the first time this page has been seen rendered rather than curl'd.
-      Two things it settled on the way: the curriculum no longer prints invented month names beside
-      "the curriculum is being finalised" (one honest empty state), and the invented student
-      testimonial is gone — there are no graduates yet, so the third gallery cell states promises
-      the platform already keeps. `src/components/public/tile-carousel.tsx` was orphaned and deleted.
+- [x] **The landing page moves, and every pixel of it is real** (8 Dec 2026, second pass on the
+      owner's review). He rejected the first rebuild — *"the landing page is still not good enough
+      and i dont want those ai generated images"* — and named four things: snap scroll, a hero
+      background video, entrance animation, and a stacked second section with the image and text
+      alternating. All four are in, and `public/images/{hero,field,butterfly,leaf}.jpg` (the
+      ImageGen forest set) is **deleted from the tree** — nothing AI-generated is referenced
+      anywhere, including the dev news covers. What replaced them is PIGD's own footage, pulled
+      from their YouTube channel with `yt-dlp` and cut in `ffmpeg`:
+      `public/media/waterway-loop.mp4` (19.8 s, 1280×720, 1.0 MB, silent, a seam-free boomerang of
+      a mangrove-islet pan from the Azubie-Okujagu film) behind the hero, plus four stills. The
+      stills from the 480p uploads are soft at large sizes and that is the source, not the pipeline
+      — a sharper brochure needs stills the office shoots, or the master files, not a re-encode.
+      How each piece holds up:
+      * **Snap** is `scroll-snap-type: y proximity` on `html`, never `mandatory` — the sections are
+        uneven heights and mandatory would make the middle of a long one unreachable. It sits
+        inside `prefers-reduced-motion: no-preference` *and* `@supports`, because snapping is
+        motion. `--snap-top: 76px` is the sticky header plus its border; a snap point that does not
+        clear it puts the section eyebrow under the bar.
+      * **Stack** is `position: sticky`, not `animation-timeline: view()`: scroll-driven animation
+        is Chromium-only and the Safari/Firefox answer to it is "the cards simply appear". Each card
+        pins 16px lower than the last (`--i`), cards are opaque, and below 900px they go
+        `position: static` — a card taller than the viewport cannot be sticky-read. The alternation
+        is `.stack-card:nth-child(even) .stack-media { order: 2 }`, which cannot desync from markup —
+        and it needs a matching `grid-template-columns: .88fr 1.12fr` on the even card, because
+        `order` moves an item into the *other* track while the tracks stay where they were, so
+        without the mirror every alternating panel put the picture in the narrow column (measured:
+        448px against 570px). `.stack-body` carries `min-width: 0` for the same class of bug: a
+        grid track's automatic minimum is its min-content width, so a long heading could eat picture
+        width differently per card.
+      * **The frames are shown at their own ratio.** The stills are cut from 480p field films, so
+        they are letterbox wide (~2.4:1). A square media box does not just crop them, it crops *half*
+        each composition and turns a wide establishing shot into a soft zoom — the aerial of the
+        flooded waterfront came out as an unreadable smear. `.stack-media` is now `16/10` with the
+        picture column the wider half. (Next's optimizer refuses to enlarge past the 1400px source,
+        so a `w=1920` request costs 68 KB to deliver the same 1400×574 pixels — the softness in a
+        DPR-2 screenshot is the capture, not the file.)
+      * **Entrance** is the fail-open `Reveal`. Nothing puts `opacity: 0` into the SSR HTML — proved
+        by grepping the served document for it and getting zero matches.
+      * The hero `<video>` is `muted loop playsInline preload="metadata"` with a poster exported
+        from its own first frame, and the dev server answers its Range request `206` — which is
+        what Safari needs to play it at all. `display: none` under reduced motion, so that browser
+        gets the still.
+      * **There is no video about this programme to link to.** The owner asked for footage of the
+        platform itself to be found online; searched, and it does not exist — the School of
+        Biodiversity has never been filmed, because it has never run. What exists is PIGD's field
+        work, on two channels (`@primeinitiativeforgreendev1162`, `@pigdgreen`: World Water Day,
+        VOTE4CLIMATE, LCOY Nigeria, the Ogbogoro fishermen film). That is what the page now uses, and
+        the credit line under the stack says so in those words. Any "programme showreel" would have
+        to be shot.
+      Proved in a real headless browser at 390, 834 and 1440: the video decoded and ran
+      (`currentTime` 18.13 → 18.81 in 0.9 s, `readyState` 4, `paused: false`), three cards measured
+      pinned at 96/112/128 with identical 570×356 frames and the middle picture on the right, and the
+      mobile cards went static with the image leading.
+      Three things found on the way and fixed, none of them cosmetic:
+      * `src/app/(auth)/layout.tsx` was quoting a student who does not exist — *"Amina Yusuf,
+        Cohort C2027"* — on the screen an applicant stares at before being accepted. It now states
+        what is true: PIGD's work since 2014 turned into a syllabus.
+      * The contact address had **two sources**. `/programme` and the landing FAQ printed the
+        build-time `DEFAULT_CONTACT_EMAIL` while the footer, `/privacy`, `/terms` and `/verify`
+        printed `settings.contactEmail` — so an admin editing it at `/admin/settings` moved half
+        the site. Both pages now read the setting, and the fallback string is the address the
+        deployment actually uses rather than an older guess.
+      * `BrandLockup` passed `width`/`height` with no `sizes`, so Next defaulted the hint to `100vw`
+        and every public page fetched an 86px logo at `w=3840` — 38.9 KB instead of 7.3 KB, twice.
+        A fixed-size element needs a fixed-size hint; proved by reloading cold and reading the
+        network log.
+- [x] **The stack is a deck of screens, not a column of cards** (8 Dec 2026, third pass). The
+      owner pointed at the "Fieldwork, not slides" section and said *"each of the card should take
+      95% of the screen and it should use stack card animation"* — from a screenshot of the page as
+      it was **before** the second pass, which is worth noting because the live HTML he was quoting
+      had no such cards any more. Measured now: each panel is 1368px on a 1440 viewport — exactly
+      95vw — and 755px tall, which is 95% of the space under the sticky header, so the deck covers
+      95% of the screen and still leaves its own bottom edge visible. Three things that had to
+      change to get there:
+      * the track **breaks out of `.wrap`**, because a 95vw card cannot live inside a 1200px centred
+        column; it carries `padding-inline: max(2.5vw, 16px)` instead, which is why mobile lands on
+        91.8vw rather than 95 — the 16px floor keeps the edge off the screen on a phone.
+      * the split went **vertical**. Two columns inside a 755px card means the picture box is ~500px
+        tall, and these stills are 2.4:1 letterbox frames, so half of every composition was cropped
+        away and zoomed. Stacked top-and-bottom, the frame gets 1291×459 — a *downscale* from the
+        1400px source, which is the only way this footage looks sharp.
+      * `min-height`, never `height`: at 200% font scaling the words win and the card grows, and the
+        picture is the part that gives way. Failure mode 2 applies to a hero card as much as to a
+        table.
+      Alternation is now `flex-direction: column-reverse` on every second card, scoped to
+      `min-width: 900px` — on a phone each card is its own scrolling slide and the image always
+      leads. Below that breakpoint the cards are `position: static`, because a sticky card taller
+      than the viewport never shows its bottom.
+- [x] **The hero is the office's 4K drone shot, compressed to something a phone can load**
+      (8 Dec 2026). `13360655_3840_2160_60fps.mp4` — 15.3 s, 3840×2160@60, 145 MB, silent — is now
+      `public/media/forest-loop.mp4`: 1280×720@30, 16.0 s, **2.2 MB**, H.264 high@3.1, CRF 34,
+      `+faststart`, no audio track. The pipeline is downscale-then-reverse, never
+      reverse-then-downscale: `ffmpeg -vf reverse` buffers the whole clip, and reversing 4K would have
+      asked for ~2.8 GB. It is boomeranged (8 s forward, 8 s back) so the loop seam is invisible. The
+      first pass at 1080p came out at 11.4 MB, which is not a hero background, it is a download — the
+      720p pass is what made it ship-shaped. Proved in a real browser: `readyState` 4, `currentTime`
+      advancing 0.913 s per 0.9 s of wall clock, `muted` and `playsInline` true, and
+      `forest-poster.jpg` exported from the *final* file rather than the source so the two cannot
+      disagree. Two things the owner needs to know, neither fixable in code: this is **stock
+      rainforest, not the Niger Delta** — the transmission tower top-right is not a PIGD site and the
+      filename is a stock-library id, which is why "Frames from PIGD's own field films" stays under
+      the stack section and is not printed under the hero — and **the licence is unverifiable from
+      here**, so confirm the rights before this is deployed.
+- [x] **Two Magic UI components are vendored, and both had to be made fail-open to earn their place**
+      (8 Dec 2026). `src/components/ui/animated-list.tsx` and `src/components/ui/bento-grid.tsx` are
+      copied from the registry, per §2: UI accents are patterns we own, not runtime dependencies.
+      * **AnimatedList** drops items in one at a time on the library's own spring (stiffness 350,
+        damping 40). The registry renders `initial={{scale:0, opacity:0}}` and keeps only `index + 1`
+        children in the tree, so the HTML it serves carries one item and the rest appear only once
+        JavaScript runs — the blank-band bug, plus two of three promises invisible to a crawler. Here
+        every child is always rendered and the hidden state is applied imperatively, client-side, at
+        the moment the sequence starts, so nothing is hidden unless it is about to move. The registry
+        also reverses its slice as the index advances, which is right for a notification feed and
+        wrong for a sentence split across three rows, so reading order is kept. Proved by sampling
+        opacity every 60 ms after a scroll: `1 1 1 → 0 1 1 → 0.39 1 1 → 0.87 1 1 → 0.93 0 1 → … →
+        1 1 1` — staggered, and everything ends visible.
+      * **BentoGrid** ships `bg-white`, `text-neutral-700` and a `group-hover:bg-black/[.03]` wash —
+        three hard-coded colours, and a card that stays white in dark mode is failure mode 4 — and its
+        CTA link is `opacity-0` until hover. Hover does not exist on a phone, and that link carries
+        the facilitator's name, which is information an applicant chooses on, not a decoration that
+        may be withheld. The surface and the wash are built from `--tint` in `globals.css`; the CTA is
+        always rendered and the hover moves the arrow and lifts the card instead. `auto-rows-[22rem]`
+        is a minimum now, because a fixed height on a text container is failure mode 2.
+      **Why the curriculum cards were all green:** `src/lib/module-art.ts` mapped `compass`,
+      `line-chart` and `clipboard-check`, while `scripts/seed.ts` writes `trees`, `binoculars`,
+      `users` and `cloud-sun`. Four of the nine modules fell through to a fallback that handed out
+      `tone: "leaf"`, so the landing page printed three green cards in a row. Every seeded icon is
+      named now, and the fallback hashes the key through `toneFor()` so an unmapped icon gets a stable
+      colour of its own instead of joining a green run. Measured at 1440: bento widths 757 / 371 /
+      1144 (the 2-1-3 spans), deck tints `#2f7d52`, `#2c6e9b`, `#c2593b`. No horizontal overflow at
+      390 (`scrollWidth` 390 = `clientWidth` 390) and no text overflow in the 249px-wide card at 834.
+      * **Where the motion went:** four lists use AnimatedList — the three promises, the four
+        application steps, the eligibility checklist, the FAQ — and the news and bento cards stagger
+        through `Reveal`. That is the whole page; no parallax, no looping decoration, because the
+        brief was colourful and school-like, not busy. Two things the wrap broke on the way: a grid
+        cannot take AnimatedList (the component is `flex flex-col` by design, so the FAQ wrap is a
+        `div` and the news grid stays a `Reveal` per card), and wrapping a card in a plain `div`
+        silently removes the stretch a grid item used to give it — the third news card came back
+        20px short until `NewsCard` grew a `className` and the caller passed `h-full`. Proved on a
+        fresh mount, not a replay: at the top of the page all four FAQ items read `1` (they are
+        never hidden before the script runs), then cascade `0.39 → 0.6 → 0 → 0.11 → … → 1`, and
+        after the sequence no element anywhere on the page is left at `opacity: 0`.
+- [x] **`/programme` opens on a photograph, and the deck below it is the vendored BentoGrid**
+      (8 Dec 2026). `.page-hero` in `globals.css` is the pattern every public subpage should use:
+      the image is the band, the scrim is a `::after` pseudo-element on the section (never a wrapper
+      around the copy), and the fact tiles are `.hero-glass` — a translucent forest panel with a
+      cream hairline — because four cream cards over a photograph read as a form laid on top of it.
+      The scrim flips from horizontal to **vertical below 767px**: on a phone the words and the
+      picture share one column, so a left-to-right gradient protects nothing and the band goes muddy.
+      Three findings worth keeping:
+      * **The full-bleed bug behind the owner's "this are not looking proper."** BentoCard's media
+        box carried `w-full` *and* `-mx-6`. A block box with `width: 100%` is 100% of the
+        **content** box, so the negative margins moved it 24px left and never widened it — every
+        stacked bento photo was flush left with a 48px gap down its right edge. `width: auto` is
+        what lets the negative margins add their 48px back. `w-full` now belongs to the inset
+        (`imageSide`) branch only.
+      * **Failure mode 7 was live in the CTA.** The bento link is `inline-flex`, so it sized to its
+        label and ran straight out of the narrow card, sliced in half by `overflow-hidden` at 834.
+        `max-w-full` on the link and `min-w-0` on the label are both required — a flex item's
+        automatic minimum is its min-content width, so `truncate` alone cannot shrink. The shared
+        label is now "Where this fits", which fits everywhere without an ellipsis.
+      * **Provenance is stated per frame, not per page.** The stills split two ways: PIGD's own
+        field films (`regrowth`, `climate-march`, `waterway-*`, cut from the 480p YouTube uploads)
+        and licensed Pexels stock (`field-creek` 39027002, `livelihood-net` 2131904,
+        `landscape-chief` 34735506, the portraits, `science-lab`, and both hero loops). A blanket
+        "all stock" over a Niger Delta creek is as false as "our fieldwork" over a stock canoe, so
+        `/programme` now names which of its three phase pictures is which.
+- [x] **`pnpm db:seed` is re-runnable.** It matched the fixture student on `userId`, but the seed
+      email moved from `pigd.org` to `pigds.org` after the first run, so the lookup missed the row
+      that was already there and the insert died on `uniq_reg` — which also meant everything after
+      the students block (publications, settings) never got written, so a failed seed silently left
+      stale data behind. It now matches on `regId`, the index that actually refuses the duplicate.
 - [x] **The public site is light-only.** No theme control in `site-header.tsx`, and `ThemeProvider`
       no longer adopts `prefers-color-scheme` on first visit — a dark-mode OS used to repaint the
       brochure dark a beat after load, which is not what a school in the sun should look like. Dark

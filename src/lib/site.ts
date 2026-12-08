@@ -29,10 +29,13 @@ export const LEGAL_LINKS = [
  * Used when the settings document is unavailable — the public site must not 500 over a
  * contact address. `pigds.org` is the organisation's real domain; `pigd.org`, without the
  * "s", is a parked domain owned by somebody else, so a mailto pointing there bounces and a
- * student who writes to it never reaches the office. Which mailbox actually receives it is a
- * deploy value, not a string repeated across components.
+ * student who writes to it never reaches the office. The fallback below is the address the
+ * deployment itself is configured with, so a missing env value prints a real mailbox rather
+ * than an older guess. Which mailbox actually receives it stays a deploy value, not a string
+ * repeated across components.
  */
-export const DEFAULT_CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "sob@pigds.org";
+export const DEFAULT_CONTACT_EMAIL =
+  process.env.CONTACT_EMAIL ?? "sob@schoolofbiodiversity.pigds.org";
 
 /**
  * The last-resort origin when `NEXT_PUBLIC_APP_URL` is missing. An email whose buttons

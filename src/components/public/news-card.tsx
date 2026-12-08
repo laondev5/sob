@@ -15,15 +15,17 @@ const CATEGORY_TONE: Record<NewsCategory, string> = {
 export function NewsCard({
   publication,
   compact = false,
+  className,
 }: {
   publication: PublicationDoc;
   compact?: boolean;
+  className?: string;
 }) {
   const category = NEWS_CATEGORY_LABEL[publication.category] ?? publication.category;
   const label = `${formatWat(publication.publishedAt, { day: "numeric", month: "short", year: "numeric" })} · ${readMinutes(publication)} min read`;
 
   return (
-    <Link href={`/news/${publication.slug}`} className="news-card card-hover-lift">
+    <Link href={`/news/${publication.slug}`} className={cn("news-card card-hover-lift", className)}>
       <div className="news-media relative">
         {publication.coverImage ? (
           <Image

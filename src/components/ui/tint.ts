@@ -9,9 +9,14 @@ export type Tone = "leaf" | "gold" | "clay" | "water" | "moss" | "berry";
 
 export const TONES: readonly Tone[] = ["leaf", "gold", "clay", "water", "moss", "berry"];
 
-/** Sets `--tint`, which `.tint-card` reads to build its gradient. */
+/** Sets `--tint`, the hue as an accent, for a component to build its own
+ *  surface and border colours from. Bento cards are the reader: the card,
+ *  the chip and the CTA all derive from this one variable, so a tone is a
+ *  single prop rather than a hand-written colour pair. */
 export function toneStyle(tone: Tone): CSSProperties {
-  return { ["--tint" as string]: `var(--c-${tone})` } as CSSProperties;
+  return {
+    ["--tint" as string]: `var(--c-${tone})`,
+  } as CSSProperties;
 }
 
 const SOFT: Record<Tone, string> = {

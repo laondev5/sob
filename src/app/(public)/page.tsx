@@ -2,79 +2,157 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
   CalendarDays,
   Check,
-  Compass,
   Mail,
-  Video,
 } from "lucide-react";
 import { ProgrammeAssistant } from "@/components/ai/programme-assistant";
 import { Art } from "@/components/illustration";
 import { ApplicationCountdown } from "@/components/public/application-countdown";
 import { NewsCard } from "@/components/public/news-card";
+import { AnimatedList } from "@/components/ui/animated-list";
+import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
 import { CountUp, Reveal } from "@/components/ui/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { toneSoft, toneStyle, toneText, type Tone } from "@/components/ui/tint";
 import { moduleArt } from "@/lib/module-art";
-import { APPLY_HREF, APPLY_LABEL, DEFAULT_CONTACT_EMAIL } from "@/lib/site";
+import { APPLY_HREF, APPLY_LABEL } from "@/lib/site";
 import { latestNews } from "@/lib/services/publications";
-import { currentCohort, listModules, trackCells } from "@/lib/services/programme";
-import { formatWat } from "@/lib/utils";
+import { currentCohort, listModules, programmeSetting, trackCells } from "@/lib/services/programme";
+import { cn, formatWat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-/** The three promises a prospective applicant actually filters on. */
-const HERO_FACTS = [
-  { icon: CalendarDays, label: "Nine months, part-time", tone: "leaf" as Tone },
-  { icon: Video, label: "One live class each month", tone: "water" as Tone },
-  { icon: Check, label: "A certificate anyone can verify", tone: "gold" as Tone },
-];
-
 /**
- * Two photographs and one promise card. The gallery exists because a biodiversity
- * school is about the living world and a page of cream cards cannot say that. The
- * third cell is deliberately not a testimonial: there are no graduates yet, and a
- * quote from a student who does not exist is the kind of thing an accreditation
- * panel finds.
+ * The three promises, as the cards that float over the hero picture: a thumb,
+ * a line to hold us to, and one sentence under it. Every word here is already
+ * on this page — the labels are the programme's own facts and the sentences are
+ * the eligibility line and two of the mission cards — because the brief was to
+ * change the layout, not to invent claims.
  */
-const GALLERY = [
+const HERO_FACTS = [
   {
-    src: "/images/butterfly.jpg",
-    alt: "A student researcher examining a colourful butterfly through a hand lens in the forest",
-    kicker: "Species",
-    title: "You learn to identify what you actually find",
-    body: "Taxonomy, survey methods and hand-lens work — on real specimens, in habitats you can reach.",
-    tone: "clay" as Tone,
-    tilt: "-1.4deg",
+    photo: "/media/portrait-notebook.jpg",
+    alt: "An open field notebook and pen beside a jarred specimen on a wooden table",
+    title: "Nine months, part-time",
+    body: "One class, one module, every month.",
   },
   {
-    src: "/images/leaf.jpg",
-    alt: "Rain drops clinging to the underside of a fern frond",
-    kicker: "Habitats",
-    title: "Canopy to soil, read as one living system",
-    body: "Ecology, hydrology and monitoring, taught as the connected thing it is in the field.",
-    tone: "leaf" as Tone,
-    tilt: "1.1deg",
-  },
-];
-
-const PROMISES = [
-  {
-    icon: Video,
-    title: "A live class every month",
+    photo: "/media/portrait-classroom.jpg",
+    alt: "Students working on laptops in a library, one leaning over to help another",
+    title: "One live class each month",
     body: "Taught by researchers who work the field, and recorded for revision.",
   },
   {
-    icon: Compass,
-    title: "Field work close to home",
-    body: "Practicum assignments are built around habitats you can reach, not expeditions you have to fund.",
+    photo: "/media/science-lab.jpg",
+    alt: "A researcher in gloves and protective clothing at a microscope",
+    title: "A certificate anyone can verify",
+    body: "Every one carries a serial an employer can check on our public page.",
+  },
+];
+
+/**
+ * The four faces beside the hero's closing line. They are crops of one stock
+ * photograph of five women in aso-oke, which is why they are four different
+ * people rather than four crops of the same person — and why the line under
+ * them claims nine years of field work, not a student body that does not exist
+ * yet. The credit line in the fieldwork section covers them too.
+ */
+const AVATARS = [
+  "/media/avatar-1.jpg",
+  "/media/avatar-2.jpg",
+  "/media/avatar-3.jpg",
+  "/media/avatar-4.jpg",
+];
+
+/**
+ * The mission cards. These are the three things an applicant can hold us to,
+ * so they get the photographs and the largest type on the page after the hero.
+ *
+ * Every picture here is stock, licensed for free use, and every `alt` says what
+ * is actually in the frame rather than what the sentence next to it is arguing.
+ * That matters more than usual on this page: the School of Biodiversity has
+ * never run, so there is no photograph of it to take, and a picture of a
+ * mangrove creek is an illustration of a place we work, not evidence of a
+ * classroom we have. The credit line under the section says so.
+ *
+ * The `portrait-*` files are crops of the stock frames, not the stock frames,
+ * and they are cut at 4:5 because that is the ratio the card’s photo band uses.
+ * The two numbers agreeing is the whole point: the browser crops nothing, and
+ * `object-cover` means it stretches nothing either. Letting a 1.5 landscape
+ * frame be pulled into a 0.8 box is what threw away half of every composition
+ * and what the owner read — correctly — as distortion.
+ */
+const PROMISES = [
+  {
+    photo: "/media/portrait-classroom.jpg",
+    alt: "Students working on laptops in a library, one leaning over to help another",
+    title: "A live class every month",
+    body: "Taught by researchers who work the field, and recorded for revision.",
+    tone: "water" as Tone,
   },
   {
-    icon: BadgeCheck,
+    photo: "/media/portrait-kingfisher.jpg",
+    alt: "A kingfisher perched on a reed above still water",
+    title: "Field work close to home",
+    body: "Practicum assignments are built around habitats you can reach, not expeditions you have to fund.",
+    tone: "leaf" as Tone,
+  },
+  {
+    photo: "/media/portrait-notebook.jpg",
+    alt: "An open field notebook and pen beside a jarred specimen on a wooden table",
     title: "A certificate that verifies",
     body: "Every one carries a serial an employer can check on our public page.",
+    tone: "gold" as Tone,
+  },
+];
+
+/**
+ * What the work is, in three frames. The photographs were chosen for the
+ * habitat and the people rather than for the colour: a creek bank, a man
+ * earning his living on the water, a community with its own authority on it.
+ * The chief is a crop too — the stock file is a portrait and the card is not.
+ */
+const STACK = [
+  {
+    photo: "/media/field-creek.jpg",
+    alt: "Mangrove roots arching over a calm creek bank",
+    kicker: "The field",
+    title: "This is the classroom",
+    body: "Creeks, mangrove banks and secondary growth — the habitats PIGD has worked in Rivers State since 2014. Your survey sites are chosen near where you already live.",
+    /* The shape belongs with the picture, not the component, because what a
+       frame can survive depends on what is in it. A square is also the only
+       box that makes the narrow card as tall as the wide one next to it: the
+       row is 617px, and at 4:3 this card would have ended 126px short, with
+       the gap falling between the sentence and the button. */
+    ratio: "1 / 1",
+    tone: "leaf" as Tone,
+  },
+  {
+    photo: "/media/livelihood-net.jpg",
+    alt: "A fisherman casting a net from a canoe at low sun",
+    kicker: "Livelihoods",
+    title: "Conservation that includes the people on the water",
+    body: "Biodiversity here is not wilderness with nobody in it. Fisheries, farming and flood are the same story, and the programme teaches both halves of it.",
+    /* Across two thirds of the page a 4:3 band would be taller than the
+       viewport, so this one is a wide letterbox — which costs 16% of the
+       height and nothing that matters, because the frame is an establishing
+       shot with open water above and below the boat. */
+    ratio: "16 / 9",
+    tone: "water" as Tone,
+  },
+  {
+    photo: "/media/landscape-chief.jpg",
+    alt: "A community leader in ceremonial dress walking with people beside him",
+    kicker: "Where we work",
+    title: "Community first, from Port Harcourt outward",
+    body: "Every module ends in something a community can use — a baseline, a map, a plan. That is how the school stays useful and not merely academic.",
+    /* Full width, so the picture sits beside the copy rather than above it, and
+       takes 46% of the card: the paragraph is capped at a readable measure, and
+       at the default 40% the text column was twice as wide as its own lines. */
+    ratio: "4 / 3",
+    tone: "clay" as Tone,
   },
 ];
 
@@ -118,10 +196,21 @@ const FAQ = [
   },
 ];
 
+/** Two cards across, the third spanning both. The hint follows the deck rather
+ *  than the viewport because the deck lives in the right-hand column of the
+ *  section from 1024px up, where a card is barely a fifth of the screen; without
+ *  it Next guesses `100vw` and ships a file several times the size of the box. */
+const PILLAR_SIZES = "(max-width: 767px) 92vw, (max-width: 1023px) 46vw, (max-width: 1279px) 28vw, 22vw";
+
 export default async function LandingPage() {
-  const [cohort, modules, news] = await Promise.all([currentCohort(), listModules(), latestNews(3)]);
-  const applicationsClosed =
-    !cohort || cohort.status === "completed" || (cohort.regCloseAt && cohort.regCloseAt < new Date());
+  const [cohort, modules, news, settings] = await Promise.all([
+    currentCohort(),
+    listModules(),
+    latestNews(3),
+    programmeSetting(),
+  ]);
+  const applicationsOpen =
+    !!cohort && cohort.status !== "completed" && (!cohort.regCloseAt || cohort.regCloseAt >= new Date());
 
   const featured = modules
     .filter((module) => !module.isAssessment)
@@ -131,35 +220,39 @@ export default async function LandingPage() {
   return (
     <>
       {/* ------------------------------------------------------------------ hero
-          A photograph with a forest scrim, not a centred block of text: the
-          headline column sits over the darkest part of the gradient so the
-          contrast holds whatever the picture is doing underneath. */}
-      <section className="hero-photo">
-        <Image
-          src="/images/hero.jpg"
-          alt="A young field researcher pausing on a rainforest trail, notebook in hand, looking up at the canopy"
-          fill
-          priority
-          sizes="100vw"
-          className="hero-img kenburns"
-        />
-        <div className="wrap">
-          <div className="max-w-[44rem]">
-            <span className="rise eyebrow" style={{ color: "var(--gold-400)" }}>
+          The loop runs edge to edge and the words sit on a gradient laid over
+          its left side, so the copy has contrast without the picture being
+          boxed into a card. The scrim is a pseudo-element rather than a wrapper
+          div, and `--landing-still` is what a reduced-motion reader gets in
+          place of the video. This is stock rainforest, not PIGD's own footage. */}
+      <section
+        className="landing-hero snap"
+        style={{ ["--landing-still" as string]: "url(/media/forest-poster.jpg)" }}
+      >
+        <video
+          className="landing-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/media/forest-poster.jpg"
+          aria-hidden="true"
+        >
+          <source src="/media/forest-loop.mp4" type="video/mp4" />
+        </video>
+        <div className="landing-grid">
+          <div className="landing-copy">
+            <span className="rise inline-flex items-center gap-2 rounded-full border border-[color:rgb(246_243_233/0.22)] bg-[color:rgb(6_26_20/0.42)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--cream)] backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--c-leaf)]" aria-hidden="true" />
               PIGD · School of Biodiversity
             </span>
-            <h1
-              className="rise display-hero mt-4 text-[#f8f5ec]"
-              style={{ animationDelay: "0.07s" }}
-            >
+            <h1 className="rise display-hero mt-5" style={{ animationDelay: "0.07s" }}>
               Learn to protect the living world.
             </h1>
-            <p
-              className="rise mt-5 max-w-[46ch] text-[1.06rem] leading-[1.7] text-[#e6ece4]"
-              style={{ animationDelay: "0.14s" }}
-            >
-              A nine-month, live-online school in biodiversity science and conservation
-              practice — taught by the people who work the field.
+            <p className="lead rise mt-4 max-w-[46ch]" style={{ animationDelay: "0.14s" }}>
+              A nine-month, live-online school in biodiversity science and conservation practice —
+              taught by the people who work the field.
             </p>
 
             <div
@@ -170,85 +263,168 @@ export default async function LandingPage() {
                 {APPLY_LABEL}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link
-                href="/programme"
-                className="press inline-flex h-12 items-center gap-2 rounded-xl border border-[#f8f5ec]/35 px-5 text-[14px] font-semibold text-[#f8f5ec] backdrop-blur transition-colors hover:border-[#f8f5ec]/70 hover:bg-[#f8f5ec]/10"
-              >
+              <Link href="/programme" className={buttonVariants({ variant: "outline", size: "lg" })}>
                 Explore the programme
               </Link>
             </div>
 
-            <ul
-              className="rise mt-8 flex flex-wrap items-center gap-x-6 gap-y-3"
-              style={{ animationDelay: "0.28s" }}
-            >
-              {HERO_FACTS.map(({ icon: Icon, label, tone }) => (
-                <li key={label} className="flex items-center gap-2.5 text-[13.5px] text-[#e6ece4]">
-                  <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#f8f5ec]/12 ring-1 ring-inset ring-[#f8f5ec]/20"
-                    style={toneStyle(tone)}
-                    aria-hidden="true"
-                  >
-                    <Icon className="h-4 w-4 text-[color:var(--tint)]" strokeWidth={2.1} />
+            <div className="landing-proof rise" style={{ animationDelay: "0.28s" }}>
+              <div className="landing-avatars">
+                {AVATARS.map((src) => (
+                  <span key={src}>
+                    <Image src={src} alt="" fill sizes="34px" />
                   </span>
-                  {label}
-                </li>
-              ))}
-            </ul>
+                ))}
+              </div>
+              <p>Built on PIGD&rsquo;s field work in Rivers State since 2014.</p>
+            </div>
 
-            {cohort?.regCloseAt && !applicationsClosed ? (
+            {cohort?.regCloseAt && applicationsOpen ? (
               <div
-                className="rise mt-8 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[#f8f5ec]/25 bg-black/30 px-4 py-3 backdrop-blur"
+                className="rise mt-7 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[color:rgb(246_243_233/0.22)] bg-[color:rgb(6_26_20/0.42)] px-4 py-3 backdrop-blur-md"
                 style={{ animationDelay: "0.35s" }}
               >
-                <span className="text-[12.5px] font-semibold text-[#f8f5ec]">
+                <span className="text-[12.5px] font-bold text-[color:var(--cream)]">
                   {cohort.name} closes in
                 </span>
-                <ApplicationCountdown closesAt={cohort.regCloseAt} className="text-[#f8f5ec]" />
+                <ApplicationCountdown closesAt={cohort.regCloseAt} />
               </div>
             ) : (
-              <p className="rise mt-8 text-[13px] text-[#cdd9d0]" style={{ animationDelay: "0.35s" }}>
+              <p
+                className="rise mt-7 max-w-[48ch] text-[13px] text-[color:rgb(246_243_233/0.78)]"
+                style={{ animationDelay: "0.28s" }}
+              >
                 {cohort
                   ? `Registration for ${cohort.name} is not open yet — the next window is announced here and by email.`
                   : "Cohort C2027 dates are being confirmed. Write to us and we will tell you the moment applications open."}
               </p>
             )}
           </div>
+
+          <ul className="landing-facts" style={{ ["--facts-n" as string]: HERO_FACTS.length }}>
+            {HERO_FACTS.map((fact, index) => (
+              <li
+                key={fact.title}
+                className="landing-fact rise"
+                style={{
+                  ["--facts-i" as string]: index,
+                  animationDelay: `${0.34 + index * 0.07}s`,
+                }}
+              >
+                <div className="landing-fact-thumb">
+                  <Image src={fact.photo} alt={fact.alt} fill sizes="54px" className="object-cover" />
+                </div>
+                <div className="landing-fact-copy">
+                  <b>{fact.title}</b>
+                  <span>{fact.body}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
       <div className="brand-ribbon" aria-hidden="true" />
 
-      {/* ---------------------------------------------------------- stat strip */}
-      <section className="wrap">
-        <div className="stat-strip">
+      {/* ---------------------------------------------------------- stat cards */}
+      <section className="wrap snap py-10 lg:py-12">
+        <AnimatedList
+          as="ul"
+          from="left"
+          delay={150}
+          className="grid grid-cols-2 gap-3.5 md:grid-cols-4 md:gap-4"
+        >
           {[
             { value: 9, suffix: " months", label: "Part-time, live online", tone: "leaf" as Tone },
             { value: modules.length || 9, suffix: " modules", label: "One per month", tone: "gold" as Tone },
             { value: 1, suffix: " class / month", label: "Led by field experts", tone: "water" as Tone },
             { value: 3, suffix: " assessments", label: "Months 3, 6 and 9", tone: "clay" as Tone },
-          ].map((item, index) => (
-            <Reveal key={item.label} delay={index * 0.06} className="h-full">
-              <div className="flex items-start gap-3">
-                <span
-                  className={`mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${toneSoft(item.tone)}`}
-                  aria-hidden="true"
-                >
-                  <span className="h-2 w-2 rounded-full bg-current" />
-                </span>
-                <div className="min-w-0">
-                  <b className={toneText(item.tone)}>
-                    <CountUp value={item.value} suffix={item.suffix} />
-                  </b>
-                  <span>{item.label}</span>
-                </div>
+          ].map((item) => (
+            <li key={item.label} className="stat-card min-w-0" style={toneStyle(item.tone)}>
+              <span className="stat-card-mark" aria-hidden="true" />
+              <div className="min-w-0">
+                <b className={toneText(item.tone)}>
+                  <CountUp value={item.value} suffix={item.suffix} />
+                </b>
+                <span>{item.label}</span>
               </div>
-            </Reveal>
+            </li>
           ))}
+        </AnimatedList>
+      </section>
+
+      {/* ------------------------------------------------------------- mission
+          The text on the left, the three promises as a bento deck on the right:
+          two cards side by side and the third spanning both. The spanning card
+          puts its photograph beside the words instead of above them, because a
+          band that is 4:5 across a full-width card is taller than a phone. */}
+      <section className="section section-tint snap" id="about">
+        <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)] lg:items-start">
+          <Reveal>
+            <span className="eyebrow eyebrow-line">About the school</span>
+            <h2 className="display-2 mt-3.5">
+              A school for the people who will keep Africa&rsquo;s ecosystems alive.
+            </h2>
+            <p className="lead mt-4">
+              Rigorous science, real field craft, and the policy and community literacy that makes
+              either of them stick. You learn from active researchers and leave able to lead work
+              wherever you serve.
+            </p>
+            <AnimatedList
+              as="ul"
+              delay={170}
+              className="mt-6 grid gap-3 sm:grid-cols-2"
+            >
+              {PILLARS.map(({ title, body, tone }) => (
+                <li
+                  key={title}
+                  className="lift min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-panel"
+                >
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full bg-current ${toneText(tone)}`}
+                    aria-hidden="true"
+                  />
+                  <div className="mt-2.5 text-[14px] font-bold text-heading">{title}</div>
+                  <p className="fine mt-1">{body}</p>
+                </li>
+              ))}
+            </AnimatedList>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href={APPLY_HREF} className={buttonVariants({ variant: "primary" })}>
+                {APPLY_LABEL}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link href="/programme" className={buttonVariants({ variant: "ghost" })}>
+                See the curriculum
+              </Link>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <BentoGrid className="md:grid-cols-2">
+              {PROMISES.map(({ photo, alt, title, body, tone }, index) => (
+                <BentoCard
+                  key={title}
+                  tone={tone}
+                  image={photo}
+                  imageAlt={alt}
+                  imageSizes={PILLAR_SIZES}
+                  imageRatio="4 / 5"
+                  imageSide={index === PROMISES.length - 1}
+                  className={index === PROMISES.length - 1 ? "md:col-span-2" : undefined}
+                  name={title}
+                  description={body}
+                />
+              ))}
+            </BentoGrid>
+          </Reveal>
         </div>
       </section>
 
-      {/* -------------------------------------------------------------- gallery */}
-      <section className="section pt-2">
+      {/* --------------------------------------------------------- where we work
+          Three frames of the habitat and the people, in the same card shape the
+          curriculum uses below, so the page has a visual grammar rather than a
+          different idea of a card every screen. */}
+      <section className="section snap" id="field">
         <div className="wrap">
           <Reveal>
             <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
@@ -263,116 +439,98 @@ export default async function LandingPage() {
             </div>
           </Reveal>
 
-          <div className="postcards">
-            {GALLERY.map((shot, index) => (
-              <Reveal key={shot.src} delay={index * 0.08} className="h-full">
-                <Link
+          <BentoGrid className="md:grid-cols-3">
+            {STACK.map((panel, index) => (
+              <Reveal
+                key={panel.kicker}
+                delay={index * 0.09}
+                className={cn(
+                  "h-full min-w-0",
+                  index === 1 ? "md:col-span-2" : index === 2 ? "md:col-span-3" : null,
+                )}
+              >
+                <BentoCard
+                  tone={panel.tone}
+                  image={panel.photo}
+                  imageAlt={panel.alt}
+                  eyebrow={panel.kicker}
+                  name={panel.title}
+                  description={panel.body}
                   href="/programme"
-                  className="postcard h-full"
-                  style={{ ["--tilt" as string]: shot.tilt }}
-                >
-                  <span className="postcard-media relative block">
-                    <Image src={shot.src} alt={shot.alt} fill sizes="(min-width: 640px) 33vw, 100vw" />
-                  </span>
-                  <span className="postcard-body block">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] ${toneSoft(shot.tone)}`}
-                    >
-                      {shot.kicker}
-                    </span>
-                    <span className="mt-2.5 block font-display text-[1.02rem] font-bold leading-snug text-heading">
-                      {shot.title}
-                    </span>
-                    <span className="fine mt-1.5 block">{shot.body}</span>
-                  </span>
-                </Link>
+                  cta="Where this fits"
+                  imageRatio={panel.ratio}
+                  imageSide={index === 2}
+                  imageSideWidth="md:w-[46%]"
+                  className="h-full"
+                />
               </Reveal>
             ))}
+          </BentoGrid>
 
-            <Reveal delay={0.16} className="h-full">
-              <div className="tint-card flex h-full flex-col p-6" style={toneStyle("water")}>
-                <h3 className="font-display text-[1.12rem] font-bold">Three things we promise</h3>
-                <ul className="mt-4 space-y-3.5">
-                  {PROMISES.map((promise) => (
-                    <li key={promise.title} className="flex items-start gap-3">
-                      <span className="tint-chip mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" aria-hidden="true">
-                        <promise.icon className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13.5px] font-bold">{promise.title}</span>
-                        <span className="tint-muted block text-[12.5px] leading-snug">
-                          {promise.body}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/programme"
-                  className="tint-solid press mt-auto inline-flex h-10 items-center justify-center gap-2 self-start rounded-xl px-4 text-[13px] font-bold no-underline"
-                >
-                  What the nine months cover
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </Reveal>
+          <p className="media-credit">
+            <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Photographs and aerial footage are licensed stock (Pexels), not documentation. The
+              School of Biodiversity has never run, so there is no photograph of it yet to show —
+              these are the habitats, the work and the classrooms the programme is built around.
+            </span>
+          </p>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------- video band
+          The one place on the page that asks for a decision, laid over the
+          creek. The deadline and the address are the only two facts here,
+          because a countdown someone can act on is the point of the band. */}
+      <section
+        className="video-band snap"
+        style={{ ["--band-still" as string]: "url(/media/creek-poster.jpg)" }}
+      >
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/media/creek-poster.jpg"
+          aria-hidden="true"
+        >
+          <source src="/media/creek-loop.mp4" type="video/mp4" />
+        </video>
+        <div className="wrap grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="max-w-[46ch]">
+            <span className="eyebrow text-[color:var(--gold-100)]">The next cohort</span>
+            <h2 className="display-2 mt-3">
+              {cohort
+                ? `${cohort.name} — applications ${applicationsOpen ? "close" : "open"} ${
+                    cohort.regCloseAt
+                      ? formatWat(cohort.regCloseAt, { day: "numeric", month: "long", year: "numeric" })
+                      : "soon"
+                  }`
+                : "Applications open as soon as the dates are confirmed"}
+            </h2>
+            <p className="mt-3 max-w-[52ch] text-[14.5px] leading-[1.7]">
+              Five short steps, about fifteen minutes, and your answers are saved as you type. A
+              real panel reads every application and emails the decision with your reference.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            {cohort?.regCloseAt && applicationsOpen ? (
+              <ApplicationCountdown
+                closesAt={cohort.regCloseAt}
+                className="text-[color:var(--cream)]"
+              />
+            ) : null}
+            <Link href={APPLY_HREF} className={buttonVariants({ variant: "gold", size: "lg" })}>
+              {APPLY_LABEL}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- about */}
-      <section className="section section-tint" id="about">
-        <div className="wrap grid gap-10 lg:grid-cols-[1.02fr_.98fr] lg:items-center">
-          <Reveal>
-            <span className="eyebrow eyebrow-line">About the school</span>
-            <h2 className="display-2 mt-3.5">
-              A school for the people who will keep Africa&rsquo;s ecosystems alive.
-            </h2>
-            <p className="lead mt-4">
-              Rigorous science, real field craft, and the policy and community literacy that makes
-              either of them stick. You learn from active researchers and leave able to lead work
-              wherever you serve.
-            </p>
-            <div className="mt-6 grid gap-3.5 sm:grid-cols-2">
-              {PILLARS.map(({ title, body, tone }) => (
-                <div key={title} className="lift rounded-2xl border border-border bg-surface p-5 shadow-panel">
-                  <span
-                    className={`inline-block h-3 w-3 rounded-full bg-current ${toneText(tone)}`}
-                    aria-hidden="true"
-                  />
-                  <div className="mt-3 text-[14.5px] font-bold text-heading">{title}</div>
-                  <p className="fine mt-1">{body}</p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.1}>
-            <div className="relative">
-              <div className="photo-frame aspect-[4/3.4] w-full">
-                <Image
-                  src="/images/field.jpg"
-                  alt="A facilitator briefing a small group of students on a savanna field class"
-                  fill
-                  sizes="(min-width: 1024px) 46vw, 100vw"
-                />
-              </div>
-              <div className="absolute -bottom-6 -left-2 max-w-[19rem] rounded-2xl border border-border bg-surface p-4 shadow-panel sm:-left-6">
-                <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-accent-strong">
-                  Field practicum
-                </div>
-                <p className="mt-1.5 text-[13.5px] leading-snug text-heading">
-                  Every monthly class is paired with guided field work you can complete close to
-                  home.
-                </p>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       {/* ------------------------------------------------------------ curriculum */}
-      <section className="section" id="curriculum">
+      <section className="section snap" id="curriculum">
         <div className="wrap">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-[56ch]">
@@ -398,36 +556,30 @@ export default async function LandingPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-6 grid gap-4 md:grid-cols-3">
+              <BentoGrid className="mt-6">
                 {featured.map(({ module, art, tone }, i) => (
-                  <Link
+                  <Reveal
                     key={module.title}
-                    href="/programme"
-                    style={{ ...toneStyle(tone), ["--art-accent" as string]: `var(--c-${tone})` }}
-                    className="lift rounded-[20px] border border-border bg-surface p-5 no-underline shadow-panel"
+                    delay={0.07 * i}
+                    className={i === 0 ? "md:col-span-2" : i === 2 ? "md:col-span-3" : undefined}
                   >
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="text-[13.5px] font-bold leading-snug text-heading">
-                        <span className="block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                          Month {String(module.position).padStart(2, "0")}
+                    <BentoCard
+                      tone={tone}
+                      eyebrow={`Month ${String(module.position).padStart(2, "0")}`}
+                      name={module.title}
+                      description={module.summary}
+                      href="/programme"
+                      cta={module.facilitator}
+                      background={
+                        <span className="block h-[168px] w-[168px] text-[color:var(--tint)]">
+                          <Art art={art} />
                         </span>
-                        {module.title}
-                      </span>
-                      <span
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${toneSoft(tone)}`}
-                        aria-hidden="true"
-                      >
-                        <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
-                      </span>
-                    </span>
-                    <p className="fine clamp-2 mt-2">{module.summary}</p>
-                    <span className="mt-3 block h-[88px] w-full text-[color:var(--tint)]" aria-hidden="true">
-                      <Art art={art} />
-                    </span>
-                    <span className="fine mt-2 block truncate">{module.facilitator}</span>
-                  </Link>
+                      }
+                      className="h-full"
+                    />
+                  </Reveal>
                 ))}
-              </div>
+              </BentoGrid>
             </>
           ) : (
             /* The month strip used to render invented module names while the cards
@@ -461,12 +613,12 @@ export default async function LandingPage() {
       </section>
 
       {/* ------------------------------------------------------------- admissions */}
-      <section className="section section-tint">
+      <section className="section section-tint snap">
         <div className="wrap grid gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-start">
           <Reveal>
             <span className="eyebrow eyebrow-line">How it works</span>
             <h2 className="display-2 mt-3.5">From application to graduation.</h2>
-            <ol className="mt-6 space-y-3">
+            <AnimatedList as="ol" delay={220} className="mt-6 gap-3">
               {STEPS.map((step, index) => (
                 <li
                   key={step.title}
@@ -486,7 +638,7 @@ export default async function LandingPage() {
                   </div>
                 </li>
               ))}
-            </ol>
+            </AnimatedList>
           </Reveal>
 
           <Reveal delay={0.08}>
@@ -495,7 +647,7 @@ export default async function LandingPage() {
               <p className="lead mt-2 text-[15px]">
                 Curiosity, commitment and a connection to the living world — not just a certificate.
               </p>
-              <ul className="mt-5 space-y-3">
+              <AnimatedList as="ul" delay={180} className="mt-5 gap-3">
                 {ELIGIBILITY.map((item) => (
                   <li key={item} className="check-item">
                     <span className="check-tick">
@@ -512,7 +664,7 @@ export default async function LandingPage() {
                     <span>{item}</span>
                   </li>
                 ))}
-              </ul>
+              </AnimatedList>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link href={APPLY_HREF} className={buttonVariants({ variant: "primary" })}>
                   {APPLY_LABEL}
@@ -527,7 +679,7 @@ export default async function LandingPage() {
 
       {/* ----------------------------------------------------------------- news */}
       {news.length > 0 && (
-        <section className="section">
+        <section className="section snap">
           <div className="wrap">
             <div className="mb-7 flex flex-wrap items-end justify-between gap-6">
               <div>
@@ -540,8 +692,10 @@ export default async function LandingPage() {
               </Link>
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {news.map((item) => (
-                <NewsCard key={item.slug} publication={item} />
+              {news.map((item, index) => (
+                <Reveal key={item.slug} delay={index * 0.07} className="h-full">
+                  <NewsCard publication={item} className="h-full" />
+                </Reveal>
               ))}
             </div>
           </div>
@@ -549,7 +703,7 @@ export default async function LandingPage() {
       )}
 
       {/* ------------------------------------------------------------------ faq */}
-      <section className="section section-tint" id="faq">
+      <section className="section section-tint snap" id="faq">
         <div className="wrap grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:items-start">
           <div>
             <span className="eyebrow eyebrow-line">Questions</span>
@@ -559,7 +713,7 @@ export default async function LandingPage() {
               what this page does.
             </p>
             <a
-              href={`mailto:${DEFAULT_CONTACT_EMAIL}`}
+              href={`mailto:${settings.contactEmail}`}
               className="press mt-5 flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 no-underline shadow-panel transition-colors hover:border-accent"
             >
               <span
@@ -571,11 +725,11 @@ export default async function LandingPage() {
               <span className="min-w-0">
                 <span className="block text-[13.5px] font-bold text-heading">Admissions office</span>
                 <span className="fine block truncate text-[color:var(--success-text)]">
-                  {DEFAULT_CONTACT_EMAIL}
+                  {settings.contactEmail}
                 </span>
               </span>
             </a>
-            {cohort?.regCloseAt && !applicationsClosed && (
+            {cohort?.regCloseAt && applicationsOpen && (
               <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3 text-[12.5px] text-muted-foreground">
                 <CalendarDays
                   className="h-4 w-4 shrink-0 text-chroma-water"
@@ -594,14 +748,14 @@ export default async function LandingPage() {
               <ProgrammeAssistant />
             </div>
           </div>
-          <div className="space-y-2.5">
+          <AnimatedList as="div" delay={110} className="gap-2.5">
             {FAQ.map((item) => (
               <details key={item.q} className="faq">
                 <summary>{item.q}</summary>
                 <p>{item.a}</p>
               </details>
             ))}
-          </div>
+          </AnimatedList>
         </div>
       </section>
     </>

@@ -88,8 +88,12 @@ if (!cohort) {
 }
 const cohortId = cohort._id!;
 
+// Matched on `regId`, not `userId`: `uniq_reg` is the index that refuses the
+// second row, and the seed's fixture email has changed domain since the first
+// run — matching on the old user id would look up a row that no longer exists
+// and crash on the duplicate registration number instead of updating it.
 await db.collection("students").updateOne(
-  { userId: student.id },
+  { regId: `SOB/C${year}/001` },
   {
     $set: {
       userId: student.id,
@@ -338,8 +342,8 @@ const PUBLICATIONS = [
     excerpt:
       "The School of Biodiversity is accepting applications for its next nine-month cohort. Here is what to prepare and the dates that matter.",
     category: "announcement",
-    coverImage: "/images/leaf.jpg",
-    coverAlt: "Dew on a fern frond",
+    coverImage: "/media/climate-march.jpg",
+    coverAlt: "A community climate march, a frame from PIGD field footage",
     author: "Admissions Office",
     tags: ["admissions", "cohort"],
     publishedAt: new Date(`${year - 1}-11-20T09:00:00.000Z`),
@@ -350,7 +354,7 @@ const PUBLICATIONS = [
       { type: "p", text: "Every application receives a reference number immediately, and a decision by email within ten working days." },
       { type: "quote", text: "We look for curiosity, commitment and a connection to the living world — not just a certificate." },
       { type: "h2", text: "Dates" },
-      { type: "p", text: `Applications close shortly before the cohort begins. Check the programme page for the current deadline, and write to sob@pigds.org if you need clarification.` },
+      { type: "p", text: `Applications close shortly before the cohort begins. Check the programme page for the current deadline, and write to sob@schoolofbiodiversity.pigds.org if you need clarification.` },
     ],
   },
   {
@@ -359,8 +363,8 @@ const PUBLICATIONS = [
     excerpt:
       "A field practicum weekend turned into a baseline dataset for one of the most important primate corridors in West Africa.",
     category: "field_notes",
-    coverImage: "/images/field.jpg",
-    coverAlt: "Field class in the savanna",
+    coverImage: "/media/regrowth.jpg",
+    coverAlt: "New growth along the muddy bank of a Niger Delta creek",
     author: "Field Practicum Team",
     tags: ["field", "monitoring"],
     publishedAt: new Date(`${year - 1}-11-12T09:00:00.000Z`),
@@ -378,8 +382,8 @@ const PUBLICATIONS = [
     excerpt:
       "Taxonomy and systematics with the scientist who has spent a decade putting names on species nobody had described.",
     category: "facilitators",
-    coverImage: "/images/butterfly.jpg",
-    coverAlt: "Researcher examining a butterfly",
+    coverImage: "/media/waterway-poster.jpg",
+    coverAlt: "A mangrove islet in the Rivers State waterways",
     author: "Communications",
     tags: ["facilitators", "taxonomy"],
     publishedAt: new Date(`${year - 1}-11-04T09:00:00.000Z`),
@@ -414,7 +418,7 @@ await db.collection("settings").updateOne(
         timezone: "Africa/Lagos",
         checkInOpenMinutes: 10,
         checkInCloseMinutes: 15,
-        contactEmail: "sob@pigds.org",
+        contactEmail: process.env.CONTACT_EMAIL ?? "sob@schoolofbiodiversity.pigds.org",
       },
       updatedAt: now,
     },

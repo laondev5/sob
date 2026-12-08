@@ -34,6 +34,7 @@ export function BrandMark({
       aria-hidden="true"
       width={size}
       height={size}
+      sizes={`${size}px`}
       priority={priority}
       className={cn("shrink-0 object-contain", className)}
       style={{ width: size, height: size }}
@@ -54,6 +55,7 @@ export function BrandPlate({ size = 40, className }: { size?: number; className?
       aria-hidden="true"
       width={size}
       height={size}
+      sizes={`${size}px`}
       className={cn("shrink-0 object-contain", className)}
       style={{ width: size, height: size }}
     />
@@ -84,6 +86,7 @@ export function BrandLockup({
         aria-hidden="true"
         width={LOCKUP_W}
         height={LOCKUP_H}
+        sizes={`${width}px`}
         priority={priority}
         className="logo-light h-full w-full object-contain"
       />
@@ -93,6 +96,7 @@ export function BrandLockup({
         aria-hidden="true"
         width={LOCKUP_W}
         height={LOCKUP_H}
+        sizes={`${width}px`}
         priority={priority}
         className="logo-dark h-full w-full object-contain"
       />
@@ -109,6 +113,7 @@ export function BrandLockupOnDark({ height = 34, className }: { height?: number;
       alt={LOCKUP_ALT}
       width={width}
       height={height}
+      sizes={`${width}px`}
       className={cn("w-auto shrink-0 object-contain", className)}
       style={{ width, height }}
     />

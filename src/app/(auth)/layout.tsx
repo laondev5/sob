@@ -7,7 +7,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="relative isolate order-2 flex min-h-[300px] flex-col justify-between overflow-hidden bg-forest-panel p-7 text-forest-panel-foreground lg:order-1 lg:w-[46%] lg:p-10">
         <Image
-          src="/images/hero.jpg"
+          src="/media/waterway-poster.jpg"
           alt=""
           fill
           priority
@@ -25,20 +25,17 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <BrandLockupOnDark height={34} />
         </Link>
 
-        <figure className="max-w-[46ch]">
-          <blockquote className="font-display text-[1.45rem] leading-snug lg:text-[1.7rem]">
-            “The live classes and field assignments changed how I see my own community.”
-          </blockquote>
-          <figcaption className="mt-4 flex items-center gap-3 text-[12.5px]">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-accent-contrast">
-              AY
-            </span>
-            <span>
-              <span className="block font-semibold">Amina Yusuf</span>
-              <span className="block text-forest-panel-muted">Cohort C2027 · Student</span>
-            </span>
-          </figcaption>
-        </figure>
+        {/* No testimonial here, on purpose. The first cohort has not graduated, so
+            any quoted student would be invented — and this is the screen an
+            applicant stares at before they have been accepted. What is true is the
+            organisation behind the school, so that is what the panel says. */}
+        <p className="max-w-[46ch] font-display text-[1.35rem] leading-snug lg:text-[1.55rem]">
+          The School of Biodiversity is PIGD&rsquo;s work since 2014, turned into a syllabus.
+        </p>
+        <p className="mt-3 max-w-[46ch] text-[12.5px] leading-relaxed text-forest-panel-muted">
+          Prime Initiative for Green Development — environmental justice with communities across
+          Nigeria, from Port Harcourt outward.
+        </p>
 
         <dl className="flex flex-wrap gap-7">
           {[
