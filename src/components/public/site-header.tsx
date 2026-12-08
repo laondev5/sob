@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BrandLockup } from "@/components/brand";
-import { ThemeToggle } from "@/components/theme-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { APPLY_HREF, APPLY_LABEL, PUBLIC_NAV, SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -45,7 +44,8 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <ThemeToggle />
+          {/* No theme control here on purpose: the public site is the brochure and
+              it is light. Dark remains an opt-in inside the portal and admin. */}
           <Link
             href={APPLY_HREF}
             className={cn(buttonVariants({ variant: "gold", size: "sm" }), "hidden sm:inline-flex")}

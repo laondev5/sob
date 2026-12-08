@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { THEME_COOKIE, writeThemeCookie, type Theme } from "@/lib/theme";
+import { writeThemeCookie, type Theme } from "@/lib/theme";
 
 type Ctx = { theme: Theme; toggle: () => void };
 
@@ -17,17 +17,11 @@ export function ThemeProvider({
 }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
 
-  // A first visit has no cookie, so the server rendered light. Honour the system
-  // preference once, remember it in the cookie, and never flash again.
-  useEffect(() => {
-    if (document.cookie.includes(`${THEME_COOKIE}=`)) return;
-    const preferred: Theme = window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-    document.documentElement.classList.toggle("dark", preferred === "dark");
-    writeThemeCookie(preferred);
-    setTheme(preferred);
-  }, []);
+  // The system preference is deliberately not followed. A first visit renders
+  // exactly what the server sent — light — because the public site is a
+  // brochure for a school in the sun, and because an OS-level switch that
+  // repainted the page a beat after load read as a bug. Dark stays available as
+  // an explicit, remembered choice to anyone who opens the toggle in the portal.
 
   const toggle = useCallback(() => {
     const next: Theme = theme === "dark" ? "light" : "dark";

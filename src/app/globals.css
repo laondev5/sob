@@ -420,13 +420,15 @@
   border-bottom: 1px solid var(--border-soft);
 }
 .display-hero {
-  /* Sized down from the serif's scale: Montserrat runs wide enough that the
-     old clamp pushed the headline onto three lines and orphaned the last word. */
-  font-size: clamp(1.95rem, 4.3vw, 3.45rem);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  /* Montserrat is a wide grotesque: at the old 600 weight a three-line headline
+     read as large body text. 800 gives the page a voice without a serif. */
+  font-weight: 800;
+  font-size: clamp(2rem, 4.6vw, 3.7rem);
+  line-height: 1.04;
+  letter-spacing: -0.038em;
 }
 .display-2 {
+  font-weight: 700;
   font-size: clamp(1.7rem, 3.2vw, 2.7rem);
   letter-spacing: -0.025em;
 }
@@ -538,9 +540,9 @@
 .stat-strip b {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 500;
-  color: var(--fg-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .stat-strip span {
   display: block;
@@ -752,6 +754,173 @@
   background: var(--danger-soft);
   border-color: color-mix(in srgb, var(--danger-text) 26%, transparent);
   color: var(--danger-text);
+}
+
+/* ------------------------------------------------------------------
+   Landing photography + motion
+
+   The hero and the gallery are photographs, not illustration panels: a
+   biodiversity school sells the living world, and a flat SVG does not. The
+   motion here is CSS-only on purpose — a keyframe animation never puts a
+   hidden state into the SSR HTML, so a page whose JavaScript died still shows
+   the photograph and the headline, which is the failure mode the old
+   `initial={{opacity:0}}` reveal got wrong.
+------------------------------------------------------------------ */
+.hero-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* The panel colour doubles as the loading background, so a slow image never
+     flashes white behind white text. */
+  background: var(--forest-950);
+  padding-block: clamp(84px, 15svh, 176px);
+}
+.hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Two scrims: a left-to-right one so the headline column keeps contrast over
+   any photograph, and a bottom-up one so the ribbon and the stat row never sit
+   on a bright patch of sky. */
+.hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(97deg, rgb(7 35 25 / 0.93) 0%, rgb(7 35 25 / 0.78) 38%, rgb(7 35 25 / 0.34) 72%, rgb(7 35 25 / 0.16) 100%),
+    linear-gradient(to top, rgb(7 35 25 / 0.72), rgb(7 35 25 / 0) 44%);
+}
+.hero-photo > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.kenburns {
+  animation: kenburns 30s ease-in-out infinite alternate;
+  transform-origin: 62% 42%;
+}
+@keyframes kenburns {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.15) translate3d(-1.6%, -1.4%, 0);
+  }
+}
+/* Staggered entrance for the hero column. `both` means the delay holds the first
+   frame instead of popping, and the end state is the natural one. */
+.rise {
+  animation: rise 0.85s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The four leaves of the mark, as a rule. Used once, under the hero. */
+.brand-ribbon {
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--c-leaf) 0 27%,
+    var(--c-gold) 27% 51%,
+    var(--c-clay) 51% 75%,
+    var(--c-water) 75% 100%
+  );
+}
+
+/* Postcards: three photographs pinned at a slight angle that straighten and
+   lift on hover. The tilt is per-card so the row reads as placed, not tiled. */
+.postcards {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .postcards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+  /* Two photographs side by side, the voice across the full width beneath.
+     Three columns at tablet width would give a quote card no room to breathe. */
+  .postcards > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  .postcards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .postcards > :last-child {
+    grid-column: auto;
+  }
+}
+.postcard {
+  --tilt: 0deg;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  text-decoration: none;
+  transform: rotate(var(--tilt));
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
+}
+.postcard:hover,
+.postcard:focus-visible {
+  transform: rotate(0deg) translateY(-5px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--accent-soft);
+}
+.postcard-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.postcard-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.postcard:hover .postcard-media img,
+.postcard:focus-visible .postcard-media img {
+  transform: scale(1.06);
+}
+.postcard-body {
+  padding: 15px 17px 17px;
+}
+
+/* A photograph framed as the object of the section it sits in. */
+.photo-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid var(--border);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-float);
+}
+.photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ------------------------------------------------------------------

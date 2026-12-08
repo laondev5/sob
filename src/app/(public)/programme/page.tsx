@@ -20,6 +20,7 @@ import {
   Video,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 import { assessmentLabel, currentCohort, listModules, sessionDatesByModule } from "@/lib/services/programme";
 import { formatWat } from "@/lib/utils";
 
@@ -50,7 +51,15 @@ const ASSESSMENTS = [
   { name: "Assignments & attendance", month: "1–9", weight: "15%", format: "Continuous" },
 ];
 
-export default async function ProgrammePage() {
+export default async function ProgrammePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ note?: string }>;
+}) {
+  // /apply redirects here when there is nothing to apply to. Before this read the
+  // query, the applicant pressed the button and the page looked unchanged — the
+  // bounce felt like a broken link rather than an answer.
+  const { note } = await searchParams;
   const cohort = await currentCohort();
   const [modules, dates] = await Promise.all([
     listModules(),
@@ -62,6 +71,20 @@ export default async function ProgrammePage() {
     <>
       <section className="hero pb-7">
         <div className="wrap">
+          {note === "no-cohort" && (
+            <div className="notice notice-warn mb-6" role="status">
+              <Info aria-hidden="true" />
+              <span>
+                <b className="block text-[14px]">Applications are not open right now.</b>
+                No cohort is accepting admissions today, so there is no form to fill yet. Read the
+                curriculum below, and write to{" "}
+                <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="underline underline-offset-2">
+                  {DEFAULT_CONTACT_EMAIL}
+                </a>{" "}
+                — we will tell you the moment the next window opens.
+              </span>
+            </div>
+          )}
           <span className="eyebrow eyebrow-line">Programme &amp; curriculum</span>
           <div className="mt-3.5 flex flex-wrap items-end justify-between gap-7">
             <div className="max-w-[700px]">

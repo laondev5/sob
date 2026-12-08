@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 function parts(ms: number) {
   const clamped = Math.max(0, ms);
@@ -15,8 +16,18 @@ function parts(ms: number) {
  * Stays on the static label until it mounts: server and client clocks differ,
  * and a countdown that hydrates to the wrong number is worse than one that
  * appears a beat late.
+ *
+ * The colour is inherited, not set. This sits on a photograph in the hero and
+ * would otherwise render near-black `text-heading` digits on a near-black scrim,
+ * so whoever places it decides what it is written in.
  */
-export function ApplicationCountdown({ closesAt }: { closesAt: Date }) {
+export function ApplicationCountdown({
+  closesAt,
+  className,
+}: {
+  closesAt: Date;
+  className?: string;
+}) {
   const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
@@ -27,27 +38,31 @@ export function ApplicationCountdown({ closesAt }: { closesAt: Date }) {
   }, [closesAt]);
 
   if (remaining === null) {
-    return <div className="mt-2 text-[13px] text-muted-foreground">Counting down…</div>;
+    return <span className={cn("text-[13px] opacity-75", className)}>Counting down…</span>;
   }
   if (remaining <= 0) {
-    return <div className="mt-2 text-[13px] text-muted-foreground">Applications have closed.</div>;
+    return (
+      <span className={cn("text-[13px] opacity-75", className)}>Applications have closed.</span>
+    );
   }
 
   const { days, hours, minutes } = parts(remaining);
   return (
-    <div className="mt-2 flex items-baseline gap-3 text-heading">
+    <span className={cn("flex items-baseline gap-3.5", className)}>
       <Unit value={days} label="days" />
       <Unit value={hours} label="hrs" />
       <Unit value={minutes} label="min" />
-    </div>
+    </span>
   );
 }
 
 function Unit({ value, label }: { value: number; label: string }) {
   return (
     <span className="inline-flex items-baseline gap-1">
-      <b className="font-display text-[1.35rem] font-medium tabular-nums">{value}</b>
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <b className="font-display text-[1.5rem] font-bold tabular-nums">{value}</b>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70">
+        {label}
+      </span>
     </span>
   );
 }

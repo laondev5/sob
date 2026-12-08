@@ -2,8 +2,11 @@
 
 ## 1. Setup
 
-- Resend account with verified domain (e.g. `sob.pigd.org`). SPF, DKIM, DMARC (`p=none` → tighten
-  to `quarantine` after warm-up). `MAIL_FROM="PIGD School of Biodiversity <sob@pigd.org>"`.
+- Resend account with the verified domain `schoolofbiodiversity.pigds.org`. SPF, DKIM and both SPF
+  CNAMEs are published in the Namecheap **BasicDNS** zone for `pigds.org`.
+  `MAIL_FROM="PIGD School of Biodiversity <noreply@schoolofbiodiversity.pigds.org>"`.
+  Never send from or point a mailto at `pigd.org` (no "s") — that domain is parked and owned by
+  somebody else. The address applicants write to is `CONTACT_EMAIL`, not `MAIL_FROM`.
 - Templates are React Email components in `src/emails/`, rendered server-side.
 - Templates are **editable by admins**: store subject + body blocks (or MDX with limited components)
   in `email_templates`; code templates remain the fallback and design source.
