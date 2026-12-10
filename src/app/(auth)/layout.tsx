@@ -6,14 +6,28 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="relative isolate order-2 flex min-h-[300px] flex-col justify-between overflow-hidden bg-forest-panel p-7 text-forest-panel-foreground lg:order-1 lg:w-[46%] lg:p-10">
+        {/* The poster stays underneath so a reduced-motion reader gets the
+            still rather than a flat panel; the loop paints over it. */}
         <Image
-          src="/media/waterway-poster.jpg"
+          src="/media/forest-poster.jpg"
           alt=""
           fill
           priority
           sizes="(min-width: 1024px) 46vw, 100vw"
           className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45"
         />
+        <video
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-45 motion-reduce:hidden"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/media/forest-poster.jpg"
+          aria-hidden="true"
+        >
+          <source src="/media/forest-loop.mp4" type="video/mp4" />
+        </video>
         <div
           className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(7,35,25,0.45)] to-[rgba(7,35,25,0.94)]"
           aria-hidden="true"
@@ -40,7 +54,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <dl className="flex flex-wrap gap-7">
           {[
             ["9", "months"],
-            ["9", "live classes"],
+            ["9", "online classes"],
             ["1", "cohort community"],
           ].map(([value, label]) => (
             <div key={label}>

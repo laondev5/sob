@@ -74,7 +74,7 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
             </h3>
             <ul className="mt-3 space-y-1.5 text-[13.5px]">
               <li>9 months · 9 modules</li>
-              <li>1 live class per month</li>
+              <li>1 online class per month</li>
               <li>Verifiable certificate</li>
             </ul>
           </div>

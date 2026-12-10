@@ -41,7 +41,7 @@ const HERO_FACTS = [
   {
     photo: "/media/portrait-classroom.jpg",
     alt: "Students working on laptops in a library, one leaning over to help another",
-    title: "One live class each month",
+    title: "One online class each month",
     body: "Taught by researchers who work the field, and recorded for revision.",
   },
   {
@@ -88,7 +88,7 @@ const PROMISES = [
   {
     photo: "/media/portrait-classroom.jpg",
     alt: "Students working on laptops in a library, one leaning over to help another",
-    title: "A live class every month",
+    title: "An online class every month",
     body: "Taught by researchers who work the field, and recorded for revision.",
     tone: "water" as Tone,
   },
@@ -167,12 +167,12 @@ const STEPS = [
   { title: "Apply online", body: "Five short steps, about fifteen minutes. Your answers are saved as you type.", tone: "leaf" as Tone },
   { title: "Get reviewed", body: "A real panel reads every application and emails the decision with your reference.", tone: "gold" as Tone },
   { title: "Open your portal", body: "Set a password, meet your cohort and pick up your class links.", tone: "water" as Tone },
-  { title: "Learn and graduate", body: "Monthly live classes, assignments, assessments, then a verifiable certificate.", tone: "clay" as Tone },
+  { title: "Learn and graduate", body: "Monthly online classes, assignments, assessments, then a verifiable certificate.", tone: "clay" as Tone },
 ];
 
 const ELIGIBILITY = [
   "A secondary school certificate (O’Level) or equivalent.",
-  "A stable enough connection for one live class a month.",
+  "A stable enough connection for one online class a month.",
   "A passport photograph and a valid email address.",
   "Nine months of commitment — one class, one module, every month.",
 ];
@@ -183,12 +183,12 @@ const FAQ = [
     a: "No. A secondary school certificate is the minimum. The programme is built for motivated graduates and professionals from any discipline who want to work in biodiversity.",
   },
   {
-    q: "How do the live classes work?",
+    q: "How do the online classes work?",
     a: "One class each month over Google Meet with a subject expert, recorded for revision. The join link lives in your student portal.",
   },
   {
     q: "How much time will it take each week?",
-    a: "Plan on 4–6 hours: the monthly live session, readings, assignments and preparation for assessments.",
+    a: "Plan on 4–6 hours: the monthly online session, readings, assignments and preparation for assessments.",
   },
   {
     q: "Is there a certificate at the end?",
@@ -276,7 +276,7 @@ export default async function LandingPage() {
                   </span>
                 ))}
               </div>
-              <p>Built on PIGD&rsquo;s field work in Rivers State since 2014.</p>
+              <p>Built on PIGD&rsquo;s field work in Nigeria and Africa.</p>
             </div>
 
             {cohort?.regCloseAt && applicationsOpen ? (
@@ -600,7 +600,7 @@ export default async function LandingPage() {
                 </h3>
               </div>
               <p className="lead mt-3">
-                Nine modules, one live class each month and assessments in months 3, 6 and 9 — the
+                Nine modules, one online class each month and assessments in months 3, 6 and 9 — the
                 schemes of work appear here and on the programme page as soon as they are confirmed.
               </p>
               <Link href="/programme" className={`${buttonVariants({ variant: "outline" })} mt-5`}>
