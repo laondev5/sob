@@ -53,7 +53,7 @@ const GOOGLE_NOTICE: Record<string, { tone: "success" | "warn" | "danger"; body:
     tone: "warn",
     body: "This server has no Google credentials yet, so a class link cannot be created.",
   },
-  not_staff: { tone: "danger", body: "Only the programme team can connect a Google account for live classes." },
+  not_staff: { tone: "danger", body: "Only the programme team can connect a Google account for online classes." },
   bad_state: {
     tone: "danger",
     body: "That sign-in attempt had expired or was started elsewhere. Press Connect Google to start again.",

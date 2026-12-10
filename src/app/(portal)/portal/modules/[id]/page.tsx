@@ -93,7 +93,7 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardHeader className="mb-3">
-              <CardTitle>Live classes</CardTitle>
+              <CardTitle>Online classes</CardTitle>
               <Badge tone="neutral">{detail.classes.length} on the timetable</Badge>
             </CardHeader>
 

@@ -60,7 +60,7 @@ export function GoogleConnectCard({ connection }: { connection: GoogleConnection
   if (!connection.ready) {
     return (
       <Note tone="warn">
-        <strong className="font-semibold text-heading">Google sign-in is not configured.</strong> Live classes need
+        <strong className="font-semibold text-heading">Google sign-in is not configured.</strong> Online classes need
         each facilitator to connect their own Gmail so the Meet room belongs to them. Set{" "}
         <code className="rounded bg-surface-2 px-1 py-0.5 text-[11.5px]">GOOGLE_CLIENT_ID</code>,{" "}
         <code className="rounded bg-surface-2 px-1 py-0.5 text-[11.5px]">GOOGLE_CLIENT_SECRET</code> and{" "}

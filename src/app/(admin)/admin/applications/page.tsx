@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck, CircleX, Hourglass, Inbox, Search } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleX, Hourglass, Inbox, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/motion";
 import { Stat } from "@/components/ui/stat";
 import { applicationCounts, listApplications, registrationState } from "@/lib/services/applications";
-import { requireStaff } from "@/lib/session";
+import { requireStaff, roleOf } from "@/lib/session";
 import type { ApplicationStatus } from "@/lib/db/types";
 import { formatWat } from "@/lib/utils";
 
@@ -37,7 +37,8 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
-  await requireStaff();
+  const session = await requireStaff();
+  const canWrite = roleOf(session) === "admin" || roleOf(session) === "super_admin";
   const params = await searchParams;
   const status = (params.status ?? "all") as ApplicationStatus | "all";
   const page = Math.max(1, Number(params.page ?? "1") || 1);
@@ -66,7 +67,16 @@ export default async function ApplicationsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Review queue</CardTitle>
-          <form method="GET" className="relative ml-auto w-full max-w-[17rem]">
+          {canWrite ? (
+            <Link
+              href="/admin/applications/new"
+              className="press ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-[12.5px] font-semibold text-accent-contrast no-underline"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              Record an application
+            </Link>
+          ) : null}
+          <form method="GET" className="relative w-full max-w-[17rem] md:ml-auto">
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"

@@ -7,23 +7,29 @@ import {
   CircleCheck,
   CircleExclamationPoint,
   ClipboardList,
+  ExternalLink,
   FileText,
   Hourglass,
   IdCard,
   Mail,
+  Pencil,
   ScrollText,
   TicketCheck,
+  TriangleAlert,
 } from "lucide-react";
 import { Art, Sparkle } from "@/components/illustration";
 import { AttendanceEditor } from "@/components/admin/attendance-editor";
+import { PersonDelete } from "@/components/admin/people-delete";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { Meter } from "@/components/ui/empty";
 import { toneSoft, toneStyle } from "@/components/ui/tint";
-import { requireStaff } from "@/lib/session";
+import { requireStaff, roleOf } from "@/lib/session";
 import { PASS_PERCENT, WEIGHTS, gradeFor } from "@/lib/services/results";
 import { studentRecord } from "@/lib/services/roster";
+import { signedDownloadUrl } from "@/lib/storage";
+import { humanSize } from "@/lib/storage/files";
 import { formatWat, initials, relativeTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +69,10 @@ export default async function StudentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireStaff();
+  const session = await requireStaff();
+  const role = roleOf(session);
+  const canEdit = role === "admin" || role === "super_admin";
+  const canDelete = role === "super_admin";
   const { id } = await params;
 
   /* The URL carries a Better Auth userId — an opaque string, never treated as an
@@ -85,6 +94,19 @@ export default async function StudentDetailPage({
     status: row.status === "unrecorded" ? ("unrecorded" as const) : row.status,
     note: row.note,
   }));
+
+  // Inline dispositions so the office reads the certificate in the tab, and a
+  // failed signature degrades to "Unavailable" instead of taking the page down.
+  const [photoUrl, olevelUrl] = application
+    ? await Promise.all([
+        application.photo.key
+          ? signedDownloadUrl(application.photo.key, application.photo.filename, 600, "inline").catch(() => null)
+          : null,
+        application.olevel.key
+          ? signedDownloadUrl(application.olevel.key, application.olevel.filename, 600, "inline").catch(() => null)
+          : null,
+      ])
+    : [null, null];
 
   const overallTone =
     result == null ? "water" : result.passed ? (result.overall >= 70 ? "leaf" : "gold") : "clay";
@@ -118,17 +140,39 @@ export default async function StudentDetailPage({
       <div className="min-w-0 space-y-5">
         <section className="lift relative overflow-hidden rounded-[24px] border border-border bg-surface p-5 shadow-panel sm:p-6">
           <Sparkle className="right-[34%] top-5 h-3.5 w-3.5" />
-          <Link
-            href="/admin/students"
-            className="press inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-heading"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            Back to the roster
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link
+              href="/admin/students"
+              className="press inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-heading"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              Back to the roster
+            </Link>
+            {canEdit ? (
+              <Link
+                href={`/admin/students/${encodeURIComponent(id)}/edit`}
+                className="press inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[12.5px] font-semibold text-heading"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                Edit student
+              </Link>
+            ) : null}
+          </div>
           <div className="mt-3 flex flex-wrap items-start gap-3">
-            <span style={toneStyle("leaf")} className="tint-card inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-bold">
-              {initials(student.fullName) || "?"}
-            </span>
+            {photoUrl ? (
+              <span className="inline-flex h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-white/70">
+                {/* eslint-disable-next-line @next/next/no-img-element -- ten-minute signed link; an optimizer cache would outlive it */}
+                <img
+                  src={photoUrl}
+                  alt={`Passport photograph for ${student.fullName}`}
+                  className="h-full w-full object-cover"
+                />
+              </span>
+            ) : (
+              <span style={toneStyle("leaf")} className="tint-card inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-bold">
+                {initials(student.fullName) || "?"}
+              </span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="eyebrow">{cohort?.name ?? "No cohort assigned"}</p>
               <h1 className="mt-1 break-words text-[1.5rem] leading-tight">{student.fullName}</h1>
@@ -218,6 +262,33 @@ export default async function StudentDetailPage({
             </p>
           ) : null}
         </Card>
+
+        {application ? (
+          <Card className="p-5">
+            <CardHeader className="mb-4">
+              <CardTitle>Passport &amp; O&rsquo;Level certificate</CardTitle>
+              <Badge tone="neutral">Private · links expire in 10 minutes</Badge>
+            </CardHeader>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <AdmissionDocument
+                title="Passport photograph"
+                file={application.photo}
+                url={photoUrl}
+                image
+              />
+              <AdmissionDocument
+                title="O'Level certificate"
+                file={application.olevel}
+                url={olevelUrl}
+              />
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-relaxed text-muted-foreground">
+              <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              These are the files the admission was decided on, copied from application{" "}
+              {application.ref}. Compare them before issuing a replacement or correcting a name.
+            </p>
+          </Card>
+        ) : null}
 
         <Card className="p-5">
           <CardHeader className="mb-4">
@@ -480,7 +551,7 @@ export default async function StudentDetailPage({
           <ul className="space-y-2">
             {[
               { href: "/portal", label: "Overview", note: "Their dashboard, exactly as rendered" },
-              { href: "/portal/calendar", label: "Calendar & live classes", note: "The timetable behind every attendance mark" },
+              { href: "/portal/calendar", label: "Calendar & online classes", note: "The timetable behind every attendance mark" },
               { href: "/portal/assignments", label: "Assignment desk", note: "Deadlines and returned marks" },
               { href: "/portal/attendance", label: "Attendance", note: "Same figures shown above, student-side" },
               { href: "/portal/results", label: "Results & certificate", note: "Only after the release date passes" },
@@ -526,7 +597,80 @@ export default async function StudentDetailPage({
             </Flag>
           </ul>
         </Card>
+
+        {canDelete ? (
+          <Card className="p-5">
+            <CardHeader className="mb-3">
+              <CardTitle>Remove this student</CardTitle>
+            </CardHeader>
+            <p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">
+              Deletes the student record, their attendance, submissions, exam attempts, results, enrolments
+              and sign-in account. The application stays as the admission record. Refused while a
+              certificate exists — revoke it first so public verification cannot vouch for a missing record.
+            </p>
+            <PersonDelete
+              kind="student"
+              entityId={id}
+              confirmWord={student.fullName}
+              title={student.fullName}
+              redirectTo="/admin/students"
+              consequence="This cannot be undone from the screen. If the student simply left, mark them withdrawn instead — the history stays readable."
+            />
+          </Card>
+        ) : null}
       </aside>
+    </div>
+  );
+}
+
+function AdmissionDocument({
+  title,
+  file,
+  url,
+  image = false,
+}: {
+  title: string;
+  file: { filename: string; bytes: number };
+  url: string | null;
+  image?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface-2 p-3.5">
+      <div className="flex items-start gap-2.5">
+        {image && url ? (
+          <span className="h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a signed link, not a cacheable asset */}
+            <img src={url} alt={`${title} on file`} className="h-full w-full object-cover" />
+          </span>
+        ) : (
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-chroma-water">
+            <FileText className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-semibold text-heading">{title}</p>
+          <p className="truncate text-[11.5px] text-muted-foreground" title={file.filename}>
+            {file.filename}
+          </p>
+          <p className="text-[11.5px] text-muted-foreground">{humanSize(file.bytes)}</p>
+        </div>
+      </div>
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="press mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast"
+        >
+          <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          Open securely
+        </a>
+      ) : (
+        <span className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-surface text-[12px] font-semibold text-muted-foreground">
+          <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          Link unavailable
+        </span>
+      )}
     </div>
   );
 }

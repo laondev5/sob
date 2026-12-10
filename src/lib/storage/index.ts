@@ -138,16 +138,27 @@ export async function presignUpload(input: {
   };
 }
 
-/** Short-lived private link. Only ever handed to the owner or to staff. */
-export async function signedDownloadUrl(key: string, filename?: string, expiresSec = 300) {
+/**
+ * Short-lived private link. Only ever handed to the owner or to staff.
+ * `inline` is for previews: an `attachment` disposition makes the browser
+ * download a PDF instead of rendering it inside the modal.
+ */
+export async function signedDownloadUrl(
+  key: string,
+  filename?: string,
+  expiresSec = 300,
+  disposition: "attachment" | "inline" = "attachment",
+) {
   if (!isValidKey(key)) throw new Error("refused: invalid storage key");
+  const name = filename?.replace(/"/g, "") ?? key.split("/").pop() ?? "file";
   if (driver() === "s3") {
     return getSignedUrl(
       s3(),
       new GetObjectCommand({
         Bucket: bucketName(bucketFor(key)),
         Key: key,
-        ResponseContentDisposition: filename ? `attachment; filename="${filename.replace(/"/g, "")}"` : undefined,
+        ResponseContentDisposition:
+          disposition === "inline" ? `inline; filename="${name}"` : `attachment; filename="${name}"`,
       }),
       { expiresIn: expiresSec },
     );
@@ -156,7 +167,8 @@ export async function signedDownloadUrl(key: string, filename?: string, expiresS
   const exp = Math.floor((Date.now() + expiresSec * 1000) / 1000);
   // exp is inside the signature, otherwise a revoked-already link could be
   // replayed with a fresh expiry stapled onto it.
-  return `${base}/api/storage/dev-file?key=${encodeURIComponent(key)}&exp=${exp}&sig=${devSignature(key, "get", exp * 1000)}`;
+  const extra = disposition === "inline" ? "&disposition=inline" : "";
+  return `${base}/api/storage/dev-file?key=${encodeURIComponent(key)}&exp=${exp}&sig=${devSignature(key, "get", exp * 1000)}${extra}`;
 }
 
 export async function putObject(key: string, body: Buffer, mime: string) {

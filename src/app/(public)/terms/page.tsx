@@ -34,7 +34,7 @@ export default async function TermsPage() {
     <LegalPage
       eyebrow="Legal"
       title="Terms of use"
-      intro={`These terms govern your use of the ${settings.name} platform — the public site, the application form, the student portal, the live classes and the admin area. Which parts apply to you depends on whether you are applying, teaching, studying or running the programme.`}
+      intro={`These terms govern your use of the ${settings.name} platform — the public site, the application form, the student portal, the online classes and the admin area. Which parts apply to you depends on whether you are applying, teaching, studying or running the programme.`}
       updated={LAST_REVIEWED}
       related={{ href: "/privacy", label: "Privacy notice" }}
       summary={[
@@ -82,12 +82,12 @@ export default async function TermsPage() {
         {
           h: "The programme and its dates",
           p: [
-            "The programme runs nine months, in nine modules, with one live class a month and an assessment at the end of each quarter. The dates published for your cohort are what you are admitted against. We may move a class, substitute a facilitator or reorder modules when the programme needs it; what we will not change without notice is the qualification, the assessment rules or the certificate. Every date on the platform is shown in West Africa Time.",
+            "The programme runs nine months, in nine modules, with one online class a month and an assessment at the end of each quarter. The dates published for your cohort are what you are admitted against. We may move a class, substitute a facilitator or reorder modules when the programme needs it; what we will not change without notice is the qualification, the assessment rules or the certificate. Every date on the platform is shown in West Africa Time.",
             "A class may be cancelled or rescheduled. The portal is the authoritative notice: we deliberately do not send Google Calendar invitations to students, so “I did not get an invite” is not a defence to a missed class — check the portal.",
           ],
         },
         {
-          h: "Live classes",
+          h: "Online classes",
           p: [
             "Classes run on Google Meet. The room is created on the facilitating lecturer's own Google account, so Google's terms and availability apply to the meeting itself, and we cannot be responsible for Google. Join from the link in the portal a few minutes early; a room may close shortly after its scheduled start so that latecomers do not disrupt a session.",
             "Attendance is recorded by check-in in the portal within the window shown on the class. If the window closes while you are still trying to check in, tell the office and say what happened — we would rather correct a record than let a connection cost you attendance.",

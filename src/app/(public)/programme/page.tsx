@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Programme & curriculum",
   description:
-    "Nine months, nine modules, one live class each month — the full PIGD School of Biodiversity curriculum and assessment structure.",
+    "Nine months, nine modules, one online class each month — the full PIGD School of Biodiversity curriculum and assessment structure.",
 };
 
 const ICONS = {
@@ -176,7 +176,7 @@ export default async function ProgrammePage({
             <div className="rise max-w-[700px]" style={{ animationDelay: "0.07s" }}>
               <h1 className="display-2">Nine months of rigorous, field-grounded study.</h1>
               <p className="lead mt-3.5">
-                One live class each month, {modules.length || 9} modules,{" "}
+                One online class each month, {modules.length || 9} modules,{" "}
                 {assessmentCount === 1 ? "one assessment" : `${assessmentCount} assessments`} and a
                 capstone project. Built for working professionals and graduates across Africa.
               </p>
@@ -212,7 +212,7 @@ export default async function ProgrammePage({
                   : "One cohort per year"
               }
             />
-            <Stat label="Live classes" icon={Video} value={String(modules.length || 9)} foot="One per month · Google Meet" />
+            <Stat label="Online classes" icon={Video} value={String(modules.length || 9)} foot="One per month · Google Meet" />
             <Stat label="Assessments" icon={ClipboardCheck} value={String(assessmentCount)} foot="Months 3, 6 and 9" />
             <Stat label="Study load" icon={Clock} value="4–6 h" foot="Per week, part-time" />
           </AnimatedList>

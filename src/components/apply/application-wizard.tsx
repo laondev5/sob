@@ -12,7 +12,6 @@ import {
   BadgeCheck,
   Check,
   ClipboardList,
-  FileText,
   LoaderCircle,
   MapPin,
   Save,
@@ -26,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
 import { Reveal } from "@/components/ui/motion";
 import { FileField } from "@/components/apply/file-field";
+import { DocumentPreview } from "@/components/apply/document-preview";
 import { submitApplicationAction } from "@/lib/actions/applications";
 import { ERROR_DURATION } from "@/lib/toast";
 import { QUALIFICATIONS, applicationSchema } from "@/lib/validation/application";
@@ -36,6 +36,29 @@ type Values = Omit<z.infer<typeof applicationSchema>, "dob"> & {
   dob: string;
   idempotencyKey?: string;
 };
+
+type StoredAttachment = { key: string; filename: string; mime: string; bytes: number; uploadedAt: string };
+
+const EMPTY_ATTACHMENT: StoredAttachment = { key: "", filename: "", mime: "", bytes: 0, uploadedAt: "" };
+
+/**
+ * A draft is JSON from localStorage, so every field is suspect. Only an object
+ * that looks like a real uploaded file is restored; anything else is treated as
+ * "no file yet" rather than being handed to the form as truth.
+ */
+function restorableAttachment(raw: unknown): StoredAttachment | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Partial<StoredAttachment>;
+  if (typeof row.key !== "string" || row.key.length < 20) return null;
+  if (typeof row.filename !== "string" || !row.filename) return null;
+  return {
+    key: row.key,
+    filename: row.filename,
+    mime: typeof row.mime === "string" ? row.mime : "application/octet-stream",
+    bytes: typeof row.bytes === "number" && row.bytes > 0 ? row.bytes : 0,
+    uploadedAt: typeof row.uploadedAt === "string" ? row.uploadedAt : "",
+  };
+}
 
 const DRAFT_KEY = "sob.apply.draft.v1";
 const STEPS = [
@@ -55,10 +78,11 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
     return Number.isFinite(raw) && raw >= 1 && raw <= STEPS.length ? raw : 1;
   });
   const [hadDraft, setHadDraft] = useState(false);
+  const [draftRead, setDraftRead] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<{ ref: string } | null>(null);
-  const [olvel, setOlevel] = useState<{ key: string; filename: string; mime: string; bytes: number; uploadedAt: string } | null>(null);
-  const [photo, setPhoto] = useState<typeof olvel>(null);
+  const [olvel, setOlevel] = useState<StoredAttachment | null>(null);
+  const [photo, setPhoto] = useState<StoredAttachment | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
@@ -84,31 +108,46 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (!raw) return;
       const draft = JSON.parse(raw) as Partial<Values>;
-      const hasContent = Boolean(draft.fullName || draft.email || draft.reason);
-      if (!hasContent) return;
       const { olevel: o, photo: p, ...rest } = draft;
-      setValue("olevel", (o ?? { key: "", filename: "", mime: "", bytes: 0, uploadedAt: "" }) as never);
-      setValue("photo", (p ?? { key: "", filename: "", mime: "", bytes: 0, uploadedAt: "" }) as never);
+      // An upload is content: someone who attached their certificate and was
+      // interrupted typed nothing, and discarding that draft threw the documents away.
+      const hasContent = Boolean(draft.fullName || draft.email || draft.reason || o?.key || p?.key);
+      if (!hasContent) return;
+      // The attachments live in their own state — that is what the review step and
+      // the step gate read — so restoring the form values alone left a reloaded
+      // wizard claiming both documents were missing while the draft held their keys.
+      const restoredOlevel = restorableAttachment(o);
+      const restoredPhoto = restorableAttachment(p);
+      setOlevel(restoredOlevel);
+      setPhoto(restoredPhoto);
+      setValue("olevel", (restoredOlevel ?? EMPTY_ATTACHMENT) as never);
+      setValue("photo", (restoredPhoto ?? EMPTY_ATTACHMENT) as never);
       for (const [key, value] of Object.entries(rest)) {
         if (value !== undefined) setValue(key as keyof Values, value as never, { shouldDirty: false });
       }
       setHadDraft(true);
     } catch {
       /* A corrupt draft is not worth an error banner — start clean. */
+    } finally {
+      // Until the draft has been read, the autosave would write the empty initial
+      // form over it on the first debounce — which is how a reload erased uploads.
+      setDraftRead(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Both effects run on null too: removing a file has to clear the form value as
+  // well as the state, or the form keeps submitting a key the applicant deleted.
   useEffect(() => {
-    if (olvel) setValue("olevel", olvel as never, { shouldValidate: true });
+    setValue("olevel", (olvel ?? EMPTY_ATTACHMENT) as never, { shouldValidate: true });
   }, [olvel, setValue]);
   useEffect(() => {
-    if (photo) setValue("photo", photo as never, { shouldValidate: true });
+    setValue("photo", (photo ?? EMPTY_ATTACHMENT) as never, { shouldValidate: true });
   }, [photo, setValue]);
 
   // Autosave, debounced: typing a 400-word answer should not write on every key.
   useEffect(() => {
-    if (!applicantToken) return;
+    if (!applicantToken || !draftRead) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       try {
@@ -123,7 +162,7 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [values, olvel, photo, applicantToken, getValues]);
+  }, [values, olvel, photo, applicantToken, getValues, draftRead]);
 
   useEffect(() => {
     const url = step === 1 ? "?" : `?step=${step}`;
@@ -324,7 +363,11 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
                 {step === 5 ? (
                   <Review
                     values={values}
-                    documents={[olvel, photo]}
+                    documents={[
+                      { label: "O'Level certificate", doc: olvel },
+                      { label: "Passport photograph", doc: photo },
+                    ]}
+                    applicantToken={applicantToken}
                     consentError={errors.consent?.message}
                     register={register}
                   />
@@ -414,11 +457,13 @@ function Text({
 function Review({
   values,
   documents,
+  applicantToken,
   consentError,
   register,
 }: {
   values: Values;
-  documents: ({ filename: string; bytes: number } | null)[];
+  documents: { label: string; doc: StoredAttachment | null }[];
+  applicantToken: string;
   consentError?: string;
   register: ReturnType<typeof useForm<Values>>["register"];
 }) {
@@ -445,18 +490,22 @@ function Review({
         </div>
         <div className="min-w-0 sm:col-span-2">
           <dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Documents</dt>
-          <dd className="mt-1 flex flex-wrap gap-2">
-            {documents.map((doc, i) =>
+          <dd className="mt-1.5 space-y-1.5">
+            {documents.map(({ label, doc }) =>
               doc ? (
-                <span key={i} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1 text-[12px] text-heading">
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />
-                  <span className="truncate">{doc.filename}</span>
-                </span>
+                <div key={label} className="flex flex-wrap items-center gap-2 text-[12px]">
+                  <span className="min-w-[8.5rem] text-muted-foreground">{label}</span>
+                  <DocumentPreview attachment={doc} applicantToken={applicantToken} variant="chip" />
+                  <span className="text-[11.5px] text-muted-foreground">— check it opens</span>
+                </div>
               ) : (
-                <span key={i} className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-2.5 py-1 text-[12px] text-danger">
-                  <CircleExclamationPoint className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  Missing
-                </span>
+                <div key={label} className="flex flex-wrap items-center gap-2 text-[12px]">
+                  <span className="min-w-[8.5rem] text-muted-foreground">{label}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-danger-soft px-2.5 py-1 text-[12px] text-danger">
+                    <CircleExclamationPoint className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                    Missing
+                  </span>
+                </div>
               ),
             )}
           </dd>

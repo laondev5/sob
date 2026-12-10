@@ -71,6 +71,8 @@ export function buildCsp(nonce: string, dev: boolean) {
     "font-src 'self' data:",
     `connect-src ${connect}`,
     "worker-src 'self' blob:",
+    // A PDF preview is an iframe pointing at a blob: URL minted from the fetched bytes.
+    "frame-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     // A form that could post to an attacker's origin makes every other rule moot.

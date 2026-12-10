@@ -272,7 +272,7 @@ export default async function AdminSettingsPage() {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="text-[1.05rem] font-medium text-heading">Live classes &amp; Google Meet</h2>
+        <h2 className="text-[1.05rem] font-medium text-heading">Online classes &amp; Google Meet</h2>
         <GoogleConnectCard
           connection={{
             ready: googleReady(),

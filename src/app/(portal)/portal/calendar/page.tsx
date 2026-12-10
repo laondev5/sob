@@ -11,7 +11,7 @@ import {
 import { formatWat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Calendar & live classes" };
+export const metadata = { title: "Calendar & online classes" };
 
 const MONTH_KEY = { month: "long", year: "numeric" } as const;
 
@@ -46,7 +46,7 @@ export default async function PortalCalendarPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[1.7rem] leading-tight">Calendar &amp; live classes</h1>
+          <h1 className="text-[1.7rem] leading-tight">Calendar &amp; online classes</h1>
           <p className="mt-1 max-w-[68ch] text-[13px] text-muted-foreground">
             {cohort
               ? `Every published session for ${cohort.name}. Links open in Google Meet ten minutes before the class starts.`

@@ -1,6 +1,32 @@
 import { ObjectId } from "mongodb";
 import { collections } from "@/lib/db/collections";
+import { nextSequence, renderId } from "@/lib/refs";
 import type { ClassSessionDoc, CohortDoc, StudentDoc } from "@/lib/db/types";
+
+/**
+ * A registration number nobody is using. The counter alone is not enough: it
+ * starts at 1 and any row that was written without going through it (a seed, a
+ * restored backup) makes the rendered id collide with a unique index — which
+ * surfaces as a 500 at activation, after the person has already chosen a
+ * password. So the rendered value is checked against the students and the open
+ * invitations, and the counter advances until it is free.
+ */
+export async function mintStudentRegId(cohort: CohortDoc): Promise<string> {
+  const { students, invitations } = await collections();
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const seq = await nextSequence(`student:${cohort._id!.toHexString()}`);
+    const regId = renderId(cohort.idFormat || "SOB/{cohort}/{seq:3}", seq, {
+      cohort: cohort.name,
+      year: String(cohort.year),
+    });
+    const [student, invitation] = await Promise.all([
+      students.findOne({ regId }, { projection: { _id: 1 } }),
+      invitations.findOne({ regId, acceptedAt: null }, { projection: { _id: 1 } }),
+    ]);
+    if (!student && !invitation) return regId;
+  }
+  throw new Error("Could not mint an unused registration number");
+}
 
 export async function findStudentByUserId(userId: string): Promise<StudentDoc | null> {
   const { students } = await collections();

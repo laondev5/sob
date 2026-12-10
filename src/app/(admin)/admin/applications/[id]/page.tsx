@@ -7,6 +7,7 @@ import {
   IdCard,
   Mail,
   MapPin,
+  Pencil,
   Phone,
   Quote,
   ShieldExclamationPoint,
@@ -15,9 +16,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Art } from "@/components/illustration";
 import { DecisionPanel } from "@/components/admin/decision-panel";
+import { PersonDelete } from "@/components/admin/people-delete";
 import { findApplication } from "@/lib/services/applications";
-import { requireStaff } from "@/lib/session";
-import { signedDownloadUrl } from "@/lib/storage";
+import { requireStaff, roleOf } from "@/lib/session";import { signedDownloadUrl } from "@/lib/storage";
 import { humanSize } from "@/lib/storage/files";
 import { formatWat } from "@/lib/utils";
 
@@ -29,8 +30,16 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   const application = await findApplication(id);
   if (!application) notFound();
 
-  const olevelUrl = await signedDownloadUrl(application.olevel.key, application.olevel.filename, 600);
-  const photoUrl = await signedDownloadUrl(application.photo.key, application.photo.filename, 600);
+  const role = roleOf(session);
+  const canEdit = role === "admin" || role === "super_admin";
+  const canDelete = role === "super_admin";
+
+  const olevelUrl = application.olevel.key
+    ? await signedDownloadUrl(application.olevel.key, application.olevel.filename, 600)
+    : null;
+  const photoUrl = application.photo.key
+    ? await signedDownloadUrl(application.photo.key, application.photo.filename, 600)
+    : null;
   const age = Math.floor((Date.now() - application.dob.getTime()) / (365.25 * 24 * 3600 * 1000));
 
   const facts = [
@@ -46,13 +55,24 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
         <div className="relative overflow-hidden rounded-[24px] border border-border bg-surface p-5 shadow-panel sm:p-6">
-          <Link
-            href="/admin/applications"
-            className="press inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-heading"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            Back to the queue
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link
+              href="/admin/applications"
+              className="press inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-heading"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              Back to the queue
+            </Link>
+            {canEdit ? (
+              <Link
+                href={`/admin/applications/${application._id!.toHexString()}/edit`}
+                className="press inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[12.5px] font-semibold text-heading"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                Edit application
+              </Link>
+            ) : null}
+          </div>
           <div className="mt-3 flex flex-wrap items-start gap-3">
             <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft font-display text-[15px] font-bold text-accent-strong">
               {initialsFor(application.fullName)}
@@ -148,6 +168,26 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           note={application.decisionNote ?? ""}
           regId={application.regId ?? null}
         />
+
+        {canDelete ? (
+          <Card className="p-5">
+            <CardHeader className="mb-3">
+              <CardTitle>Remove this application</CardTitle>
+            </CardHeader>
+            <p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">
+              For a record entered by mistake. It is refused once the applicant has become a student — the
+              application is then the record they were admitted on.
+            </p>
+            <PersonDelete
+              kind="application"
+              entityId={application._id!.toHexString()}
+              confirmWord={application.ref}
+              title={application.fullName}
+              redirectTo="/admin/applications"
+              consequence="This deletes the application and its uploaded documents. It cannot be undone."
+            />
+          </Card>
+        ) : null}
       </aside>
     </div>
   );
@@ -162,7 +202,7 @@ function Document({
   title: string;
   filename: string;
   bytes: number;
-  url: string;
+  url: string | null;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-surface-2 p-3.5">
@@ -172,18 +212,24 @@ function Document({
         </span>
         <div className="min-w-0">
           <p className="text-[12.5px] font-semibold text-heading">{title}</p>
-          <p className="truncate text-[11.5px] text-muted-foreground">{filename}</p>
-          <p className="text-[11.5px] text-muted-foreground">{humanSize(bytes)}</p>
+          <p className="truncate text-[11.5px] text-muted-foreground">{filename || "Not attached"}</p>
+          {bytes > 0 ? <p className="text-[11.5px] text-muted-foreground">{humanSize(bytes)}</p> : null}
         </div>
       </div>
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="press mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast"
-      >
-        Open securely
-      </a>
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="press mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast"
+        >
+          Open securely
+        </a>
+      ) : (
+        <span className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-surface text-[12px] font-semibold text-muted-foreground">
+          Not attached
+        </span>
+      )}
     </div>
   );
 }

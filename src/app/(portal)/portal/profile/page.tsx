@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Art } from "@/components/illustration";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
-import { ProfileDocuments } from "@/components/portal/profile-documents";
+import { ProfileDocuments, ProfileIdentity } from "@/components/portal/profile-documents";
 import { SignOutButton } from "@/components/portal/sign-out-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,9 +83,20 @@ export default async function ProfilePage() {
           style={toneStyle("leaf")}
         >
           <div className="relative z-10 flex flex-wrap items-center gap-4">
-            <span className="tint-chip inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl font-display text-[20px] font-semibold">
-              {initials(profile.student?.fullName ?? profile.user?.name ?? session.user.name ?? "S")}
-            </span>
+            {profile.identity?.passport.url ? (
+              <span className="inline-flex h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white ring-2 ring-white/60">
+                {/* eslint-disable-next-line @next/next/no-img-element -- five-minute signed link; an optimizer cache would outlive it */}
+                <img
+                  src={profile.identity.passport.url}
+                  alt={`Passport photograph on file for ${profile.student?.fullName ?? profile.user?.name ?? "this student"}`}
+                  className="h-full w-full object-cover"
+                />
+              </span>
+            ) : (
+              <span className="tint-chip inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl font-display text-[20px] font-semibold">
+                {initials(profile.student?.fullName ?? profile.user?.name ?? session.user.name ?? "S")}
+              </span>
+            )}
             <div className="min-w-0">
               <h1 className="truncate font-display text-[1.45rem] leading-tight">
                 {profile.student?.fullName ?? profile.user?.name ?? session.user.name}
@@ -107,6 +118,21 @@ export default async function ProfilePage() {
             <Art art="sprout" />
           </span>
         </section>
+
+        {profile.identity ? (
+          <Card className="p-5">
+            <CardHeader className="mb-3">
+              <CardTitle>The photograph and certificate on your file</CardTitle>
+              <Badge tone="success">From your application</Badge>
+            </CardHeader>
+            <ProfileIdentity passport={profile.identity.passport} olevel={profile.identity.olevel} />
+            <p className="mt-4 text-[11.5px] leading-relaxed text-muted-foreground">
+              These are the files the panel admitted you on. If either one is the wrong document, or
+              the photograph is not you, the office replaces it against the original — say so using the
+              address on this page.
+            </p>
+          </Card>
+        ) : null}
 
         <Card className="p-5">
           <CardHeader className="mb-3">
@@ -210,8 +236,8 @@ export default async function ProfilePage() {
           )}
           {app && profile.applicationGuessed && (
             <p className="mt-3 text-[11.5px] text-muted-foreground">
-              Matched by cohort rather than by account, so tell the office if the reference above is not
-              yours.
+              Matched by the email on this account rather than a direct link, so tell the office if the
+              reference above is not yours.
             </p>
           )}
           <Link

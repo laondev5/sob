@@ -19,7 +19,7 @@ export const ART_LABELS: Record<ArtKey, string> = {
   data: "Data chart",
   certificate: "Certificate",
   books: "Books",
-  live: "Live class",
+  live: "Online class",
   policy: "Policy scales",
 };
 

@@ -95,7 +95,7 @@ export default async function PortalOverviewPage() {
             <p className="mt-1.5 text-[13px] text-muted-foreground">
               {next ? (
                 <>
-                  Your next live class is{" "}
+                  Your next online class is{" "}
                   <b className="text-heading">{formatWat(next.startsAt, { weekday: "short", day: "numeric", month: "short" })}</b>{" "}
                   at <b className="text-heading">{timeOf(next.startsAt)} WAT</b> · {lead(next.startsAt.getTime(), now)}
                 </>
@@ -118,7 +118,7 @@ export default async function PortalOverviewPage() {
                   style={toneStyle("leaf")}
                 >
                   <Video className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  Join live class
+                  Join online class
                 </a>
               )}
               <Link
@@ -165,7 +165,7 @@ export default async function PortalOverviewPage() {
         {/* -------------------------------------------------------------- stats */}
         <div className="grid gap-3 sm:grid-cols-2">
           <Stat
-            label="Next live class"
+            label="Next online class"
             value={next ? timeOf(next.startsAt) : "—"}
             foot={next ? `${lead(next.startsAt.getTime(), now)} · ${next.timezone}` : "Nothing scheduled"}
             tone="gold"

@@ -2,6 +2,7 @@ import "server-only";
 import { ObjectId } from "mongodb";
 import { collections } from "@/lib/db/collections";
 import { randomToken, renderId, nextSequence } from "@/lib/refs";
+import { mintStudentRegId } from "@/lib/services/students";
 import type { ApplicationDoc, ApplicationStatus, CohortDoc, UploadDoc } from "@/lib/db/types";
 import type { FileKind } from "@/lib/storage/files";
 import { sendEmail } from "@/lib/email/send";
@@ -120,6 +121,31 @@ export async function claimUploads(keys: string[], owner: UploadOwner, ownerId: 
     { $set: { status: "confirmed", ownerId } },
   );
   return result.modifiedCount;
+}
+
+export type UploadPreview =
+  | { ok: true; url: string; filename: string; mime: string; expiresAt: number }
+  | { ok: false; message: string };
+
+/**
+ * A short inline link to one of the caller's own uploads, for the preview before
+ * submission. Ownership is read from the uploads row, not from the form: a key
+ * typed into the request cannot reach somebody else's certificate.
+ */
+export async function previewUpload(key: string, owner: UploadOwner): Promise<UploadPreview> {
+  const { uploads } = await collections();
+  const row = await uploads.findOne({
+    key,
+    uploadedBy: ownerKey(owner),
+    status: { $in: ["pending", "confirmed"] },
+  });
+  if (!row) return { ok: false, message: "That file is not attached to this application." };
+  if (row.status === "pending" && row.expiresAt.getTime() < Date.now()) {
+    return { ok: false, message: "That upload expired before it was submitted. Attach it again." };
+  }
+  const { signedDownloadUrl } = await import("@/lib/storage");
+  const url = await signedDownloadUrl(row.key, row.filename, 120, "inline");
+  return { ok: true, url, filename: row.filename, mime: row.mime, expiresAt: Date.now() + 120_000 };
 }
 
 /* ── Submit ─────────────────────────────────────────────────────────────── */
@@ -404,11 +430,7 @@ export async function decideApplication(
     const cohort = await cohorts.findOne({ _id: application.cohortId });
     if (!cohort) return { ok: false, code: "cohort", message: "The cohort for this application is missing." };
 
-    const seq = await nextSequence(`student:${cohort._id!.toHexString()}`);
-    regId = renderId(cohort.idFormat || "SOB/{cohort}/{seq:3}", seq, {
-      cohort: cohort.name,
-      year: String(cohort.year),
-    });
+    regId = await mintStudentRegId(cohort);
     patch.regId = regId;
 
     // Invalidate any earlier, unused invitation for the same address.

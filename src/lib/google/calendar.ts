@@ -73,7 +73,7 @@ export function buildEventBody(input: {
     summary: input.title.slice(0, 300),
     description:
       input.description ??
-      `School of Biodiversity live class with ${input.facilitator}. Join from the class calendar in the portal.`,
+      `School of Biodiversity online class with ${input.facilitator}. Join from the class calendar in the portal.`,
     start: { dateTime: stamp(input.startsAt), timeZone: TIMEZONE },
     end: { dateTime: stamp(input.endsAt), timeZone: TIMEZONE },
     ...(input.attendees?.length ? { attendees: input.attendees.slice(0, 50).map((email) => ({ email })) } : {}),

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { CircleExclamationPoint, Check, FileText, LoaderCircle, Paperclip, RotateCw, Trash } from "lucide-react";
 import { Label } from "@/components/ui/input";
+import { DocumentPreview } from "@/components/apply/document-preview";
 import { FILE_RULES, humanSize } from "@/lib/storage/rules";
 import { uploadFile, type Attachment } from "@/lib/storage/upload-client";
 
@@ -60,6 +61,12 @@ export function FileField({
               Uploaded · {humanSize(value.bytes)}
             </span>
           </span>
+          <DocumentPreview
+            attachment={value}
+            applicantToken={applicantToken}
+            variant="icon"
+            label="Preview"
+          />
           <button
             type="button"
             onClick={() => {

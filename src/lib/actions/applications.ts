@@ -10,6 +10,7 @@ import { limit } from "@/lib/rate-limit";
 import { checkFile, FILE_RULES } from "@/lib/storage/files";
 import {
   decideApplication,
+  previewUpload,
   registrationState,
   reserveUpload,
   submitApplication,
@@ -63,6 +64,29 @@ export const requestUploadAction = actionClient
     } catch (error) {
       console.error("[upload] reserve failed", error);
       return fail("storage", "We could not open an upload slot right now. Please try again.");
+    }
+  });
+
+export const previewUploadAction = actionClient
+  .inputSchema(z.object({ key: z.string().min(20).max(200), applicantToken: anonToken }))
+  .action(async ({ parsedInput }) => {
+    const session = await getSession();
+    const owner: UploadOwner = session
+      ? { type: "user", id: session.user.id }
+      : { type: "anon", token: parsedInput.applicantToken };
+
+    const rate = await limit(session ? `preview:${session.user.id}` : `preview:ip:${await ipSeed()}`, 60, "10 m");
+    if (!rate.ok) {
+      return fail("rate_limited", "Too many previews at once. Wait a minute, then try again.");
+    }
+
+    try {
+      const result = await previewUpload(parsedInput.key, owner);
+      if (!result.ok) return fail("not_found", result.message);
+      return succeeded(result);
+    } catch (error) {
+      console.error("[upload] preview failed", error);
+      return fail("storage", "We could not open that document. Try again in a moment.");
     }
   });
 

@@ -7,17 +7,19 @@ import {
   IdCard,
   MailExclamationPoint,
   Search,
+  UserPlus,
   UserRound,
   Users,
 } from "lucide-react";
 import { Art } from "@/components/illustration";
+import { InvitationCancel } from "@/components/admin/people-delete";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
 import type { StudentDoc } from "@/lib/db/types";
-import { requireStaff } from "@/lib/session";
+import { requireStaff, roleOf } from "@/lib/session";
 import { listRoster, rosterCohorts, type RosterStatus } from "@/lib/services/roster";
 import { formatWat, relativeTime } from "@/lib/utils";
 
@@ -47,7 +49,8 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<{ cohort?: string; q?: string; status?: string; page?: string }>;
 }) {
-  await requireStaff();
+  const session = await requireStaff();
+  const canWrite = roleOf(session) === "admin" || roleOf(session) === "super_admin";
   const params = await searchParams;
 
   const statusParam = (params.status ?? "all") as RosterStatus;
@@ -135,6 +138,15 @@ export default async function StudentsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Cohort roster</CardTitle>
+          {canWrite ? (
+            <Link
+              href="/admin/students/invite"
+              className="press ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-[12.5px] font-semibold text-accent-contrast no-underline"
+            >
+              <UserPlus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              Invite a student
+            </Link>
+          ) : null}
           <form method="GET" action="/admin/students" className="relative w-full max-w-[17rem] md:ml-auto">
             {cohortParam ? <input type="hidden" name="cohort" value={cohortParam} /> : null}
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
@@ -407,12 +419,13 @@ function InvitedPanel({ invited }: { invited: Awaited<ReturnType<typeof listRost
             Invited {relativeTime(row.invitedAt)} · link expires{" "}
             {formatWat(row.expiresAt, { day: "numeric", month: "short" })}
           </p>
+          <InvitationCancel id={row.id} name={row.name} />
         </li>
       ))}
       <li className="flex items-start gap-2.5 rounded-2xl bg-surface-2 px-4 py-3 text-[12px] leading-relaxed text-muted-foreground">
         <Art art="policy" className="h-8 w-8 shrink-0" />
-        These people have no portal account yet, so they carry no attendance, marks or results.
-        Resend or cancel the invitation from the application record.
+        These people have no portal account yet, so they carry no attendance, marks or results. Cancelling
+        one closes its emailed link; to try again, invite the same address afresh.
       </li>
     </ul>
   );

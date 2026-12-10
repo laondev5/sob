@@ -69,6 +69,23 @@ export const applicationSchema = z.object({
 
 export type ApplicationInput = z.infer<typeof applicationSchema>;
 
+/**
+ * The office records applications that arrive on paper or by phone, so this is
+ * the same set of answers with two differences: the cohort is chosen rather than
+ * read from the open window, and the documents are optional at the desk — an
+ * applicant standing at the counter may not have the certificate with them.
+ */
+export const adminApplicationSchema = applicationSchema
+  .omit({ consent: true, olevel: true, photo: true })
+  .extend({
+    cohortId: z.string().trim().min(8).max(40),
+    note: z.string().trim().max(600).optional(),
+    olevel: attachment.nullable().optional(),
+    photo: attachment.nullable().optional(),
+  });
+
+export type AdminApplicationInput = z.infer<typeof adminApplicationSchema>;
+
 /** Sent with the final submit so a retry cannot create a second application. */
 export const submitApplicationSchema = applicationSchema.extend({
   idempotencyKey: z.string().min(8).max(120),

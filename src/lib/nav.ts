@@ -42,7 +42,7 @@ export const STUDENT_NAV: readonly NavGroup[] = [
     items: [
       {
         href: "/portal/calendar",
-        label: "Calendar & live classes",
+        label: "Calendar & online classes",
         icon: CalendarDays,
       },
       { href: "/portal/attendance", label: "Attendance", icon: UserCheck },

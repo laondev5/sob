@@ -261,6 +261,14 @@ export type StudentCertificateRow = {
   award: string | null;
 };
 
+export type StudentDocumentRow = {
+  key: string;
+  filename: string;
+  mime: string;
+  bytes: number;
+  uploadedAt: Date;
+};
+
 export type StudentRecord = {
   student: StudentDoc;
   userId: string;
@@ -270,7 +278,16 @@ export type StudentRecord = {
   attempts: StudentAttemptRow[];
   result: StudentResultView | null;
   certificate: StudentCertificateRow | null;
-  application: { id: string; ref: string; status: string; submittedAt: Date; decidedAt: Date | null } | null;
+  application: {
+    id: string;
+    ref: string;
+    status: string;
+    submittedAt: Date;
+    decidedAt: Date | null;
+    /** The passport and O'Level certificate the admission was decided on. */
+    olevel: StudentDocumentRow;
+    photo: StudentDocumentRow;
+  } | null;
   /** An outstanding activation link, when the account exists but was never finished. */
   invitation: { id: string; email: string; regId: string; expiresAt: Date; acceptedAt: Date | null } | null;
 };
@@ -304,7 +321,7 @@ export async function studentRecord(userId: string): Promise<StudentRecord | nul
     findCohortById(student.cohortId ?? null),
     applications.findOne(
       { studentUserId: trimmed },
-      { projection: { ref: 1, status: 1, submittedAt: 1, decidedAt: 1 } },
+      { projection: { ref: 1, status: 1, submittedAt: 1, decidedAt: 1, olevel: 1, photo: 1 } },
     ),
     submissions.find({ userId: trimmed }).sort({ submittedAt: -1 }).limit(30).toArray(),
     attempts.find({ userId: trimmed }).sort({ startedAt: -1 }).limit(20).toArray(),
@@ -380,6 +397,8 @@ export async function studentRecord(userId: string): Promise<StudentRecord | nul
           status: app.status,
           submittedAt: app.submittedAt,
           decidedAt: app.decidedAt ?? null,
+          olevel: app.olevel,
+          photo: app.photo,
         }
       : null,
     invitation: invitation

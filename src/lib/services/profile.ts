@@ -40,18 +40,22 @@ export type ProfileApplication = {
  * `applications.studentUserId` is stamped at activation (see
  * `completeActivation`), which is the only reliable pointer from a student back
  * to the file they were admitted from — the registration number lives on three
- * different documents and matches none of them exactly. The cohort is the
- * fallback for an account admitted before that link existed.
+ * different documents and matches none of them exactly. The fallback for an
+ * account admitted before that link existed matches the application by the
+ * address on this account, never by cohort alone: a cohort-wide match would
+ * hand one student the phone number, date of birth and certificate of another.
  */
 async function admittedApplication(
   userId: string,
   cohortId: ObjectId,
-): Promise<{ doc: ApplicationDoc | null; via: "user" | "cohort" | "none" }> {
+  email: string | null,
+): Promise<{ doc: ApplicationDoc | null; via: "user" | "email" | "none" }> {
   const { applications } = await collections();
   const direct = await applications.findOne({ studentUserId: userId });
   if (direct) return { doc: direct, via: "user" };
-  const byCohort = await applications.findOne({ cohortId, email: { $exists: true } });
-  return { doc: byCohort, via: byCohort ? "cohort" : "none" };
+  if (!email) return { doc: null, via: "none" };
+  const byEmail = await applications.findOne({ cohortId, email: email.trim().toLowerCase() });
+  return { doc: byEmail, via: byEmail ? "email" : "none" };
 }
 
 function toProfileApplication(doc: ApplicationDoc): ProfileApplication {
@@ -161,6 +165,51 @@ export async function refreshProfileFiles(userId: string): Promise<ProfileFile[]
   return ownedFiles(userId);
 }
 
+/* ── The passport and certificate the application was admitted on ───────── */
+
+/**
+ * These two are copied onto the application at submit time, so they are read
+ * from there rather than from `uploads` — the upload rows belong to the
+ * applicant token that attached them, not to the account that was created later.
+ * Inline disposition because the profile shows the photograph and opens the
+ * certificate, it does not download it.
+ */
+async function identityFile(
+  doc: ApplicationDoc["photo"],
+  label: string,
+): Promise<ProfileFile> {
+  const base = {
+    key: doc.key,
+    filename: doc.filename,
+    mime: doc.mime,
+    bytes: doc.bytes,
+    uploadedAt: doc.uploadedAt,
+    label,
+  };
+  // An office-recorded application may have arrived without its documents.
+  if (!doc.key) return { ...base, url: null, expiresAt: null, reason: "missing" };
+  try {
+    const url = await signedDownloadUrl(doc.key, doc.filename, DOWNLOAD_TTL_SEC, "inline");
+    return { ...base, url, expiresAt: Date.now() + DOWNLOAD_TTL_SEC * 1000, reason: "ok" };
+  } catch (error) {
+    console.error("[profile] identity link failed", error);
+    return { ...base, url: null, expiresAt: null, reason: "missing" };
+  }
+}
+
+export type ProfileIdentity = {
+  passport: ProfileFile;
+  olevel: ProfileFile;
+};
+
+async function identityFiles(doc: ApplicationDoc): Promise<ProfileIdentity> {
+  const [passport, olevel] = await Promise.all([
+    identityFile(doc.photo, "Passport photograph"),
+    identityFile(doc.olevel, "O'Level certificate"),
+  ]);
+  return { passport, olevel };
+}
+
 /* ── The assembled profile ──────────────────────────────────────────────── */
 
 export type ProfileData = {
@@ -169,8 +218,10 @@ export type ProfileData = {
   cohortName: string | null;
   cohortStatus: string | null;
   application: ProfileApplication | null;
-  /** True when the application row was matched by cohort rather than by the account. */
+  /** True when the application row was matched by the account's email rather than by a direct link. */
   applicationGuessed: boolean;
+  /** The passport and O'Level certificate the application was admitted on. */
+  identity: ProfileIdentity | null;
   files: ProfileFile[];
   certificate: ReturnType<typeof certificateCard> | null;
   certificateRevoked: boolean;
@@ -187,16 +238,21 @@ export async function loadProfile(userId: string): Promise<ProfileData> {
 
   let application: ProfileApplication | null = null;
   let applicationGuessed = false;
+  let identity: ProfileIdentity | null = null;
   if (scope) {
-    const found = await admittedApplication(userId, scope.cohortId);
+    const found = await admittedApplication(userId, scope.cohortId, user?.email ?? null);
     if (found.doc) {
       application = toProfileApplication(found.doc);
-      applicationGuessed = found.via === "cohort";
+      applicationGuessed = found.via === "email";
+      identity = await identityFiles(found.doc);
     }
   } else {
     // No cohort assigned yet — the account link still tells us what they applied for.
     const byUser = await applications.findOne({ studentUserId: userId });
-    if (byUser) application = toProfileApplication(byUser);
+    if (byUser) {
+      application = toProfileApplication(byUser);
+      identity = await identityFiles(byUser);
+    }
   }
 
   const files = await ownedFiles(userId);
@@ -208,6 +264,7 @@ export async function loadProfile(userId: string): Promise<ProfileData> {
     cohortStatus: scope?.cohort?.status ?? null,
     application,
     applicationGuessed,
+    identity,
     files,
     certificate: cert ? certificateCard(cert) : null,
     certificateRevoked: cert?.status === "revoked",

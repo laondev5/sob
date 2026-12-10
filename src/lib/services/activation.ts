@@ -60,15 +60,30 @@ export async function completeActivation(input: {
   if (!user) return { ok: false, code: "no_account", message: "We could not find the account you just created." };
 
   const now = new Date();
-  await students.insertOne({
-    userId: input.userId,
-    cohortId: invitation.cohortId,
-    regId: invitation.regId,
-    fullName: user.name || invitation.name,
-    email: user.email,
-    status: "active",
-    admittedAt: now,
-  });
+  try {
+    await students.insertOne({
+      userId: input.userId,
+      cohortId: invitation.cohortId,
+      regId: invitation.regId,
+      fullName: user.name || invitation.name,
+      email: user.email,
+      status: "active",
+      admittedAt: now,
+    });
+  } catch (error) {
+    // The registration number collided with a row the counter never saw (a seed,
+    // a restored backup). The account exists but the roster row cannot be written;
+    // saying so is the only honest outcome, and admissions can reissue the number.
+    if ((error as { code?: number }).code === 11000) {
+      return {
+        ok: false,
+        code: "reg_conflict",
+        message:
+          "Your password is set, but this registration number is already taken on the roster. Write to the admissions desk and they will attach your record.",
+      };
+    }
+    throw error;
+  }
 
   // Reminders, rosters and attendance all read `enrollments`, not `students`, so
   // an activation that skipped this row would leave the student invisible to

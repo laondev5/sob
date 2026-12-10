@@ -89,6 +89,10 @@ describe("buildCsp", () => {
     expect(header).toContain("form-action 'self'");
     expect(header).toContain("frame-ancestors 'none'");
   });
+
+  it("lets a fetched document be framed from its blob, and nothing else", () => {
+    expect(directive(buildCsp("n", false), "frame-src")).toBe("frame-src 'self' blob:");
+  });
 });
 
 describe("CSP_HEADER_NAME", () => {

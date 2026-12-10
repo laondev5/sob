@@ -56,7 +56,14 @@ const DAY = 86_400_000;
  * someone else. So the field only accepts a real Meet or Calendar URL, and leaving it
  * empty means "make me a room on the connected Gmail".
  */
-const sessionInput = sessionSchema.extend({
+/*
+ * Rebuilt from the base shape, not `extend`ed: Zod 4.6 refuses both `.extend` and
+ * `.omit` on a schema carrying a refinement (module-evaluation throw, so every
+ * action bundled with this file dies), and the refinement compares Dates while
+ * these fields are strings. The order check runs on the instants below instead.
+ */
+const sessionInput = z.object({
+  ...sessionSchema.shape,
   startsAt: z.string().min(10, "Pick the day this class runs."),
   endsAt: z.string().min(10, "Pick when the class ends."),
   meetUrl: z

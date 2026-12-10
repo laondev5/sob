@@ -28,8 +28,8 @@ const ELIGIBILITY = [
   },
   {
     icon: Wifi,
-    title: "Stable enough for one live class a month",
-    body: "Classes are recorded, and the materials work offline, but the monthly session is live.",
+    title: "Stable enough for one online class a month",
+    body: "Classes are recorded, and the materials work offline, but the monthly session is online.",
     tone: "text-chroma-water",
     chip: "bg-chroma-water-soft",
   },
