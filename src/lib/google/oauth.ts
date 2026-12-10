@@ -64,7 +64,11 @@ export function authorizeUrl(input: { state: string; nonce: string }): string | 
  * caller must keep the one it already has rather than overwrite it with nothing.
  */
 export async function exchangeCode(code: string): Promise<GoogleTokens | TokenFailure> {
-  return postToken({ grant_type: "authorization_code", code });
+  const config = googleConfig();
+  if (!config) return { error: "not_configured", code: "not_configured", message: "Google sign-in is not configured." };
+  // Google validates redirect_uri at this step too; omitting it is `invalid_request`,
+  // which reads like a credential problem and sends you looking in the wrong place.
+  return postToken({ grant_type: "authorization_code", code, redirect_uri: config.redirectUri });
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<GoogleTokens | TokenFailure> {

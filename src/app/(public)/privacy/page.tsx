@@ -157,6 +157,14 @@ export default async function PrivacyPage() {
           ],
         },
         {
+          h: "Google user data and Limited Use",
+          p: [
+            "A facilitator who connects Google grants one scope: calendar.events. We use it for one purpose — to create, move and cancel the calendar event that carries their class and its Google Meet room. We do not read anything else on that calendar, and we do not use the access for advertising, profiling or any purpose unrelated to running the class.",
+            "School of Biodiversity's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We do not transfer Google user data to third parties, do not use it to train or improve machine-learning models, and do not allow humans to read it except where you have given specific consent, where it is needed for security or to comply with the law, or where it has been aggregated and used for internal operations.",
+            "Access is revoked in either of two ways, and both take effect at Google: press Disconnect in the timetable, or open your Google Account, go to Security, then Your connections to third-party apps, select School of Biodiversity and remove access. Either way we delete the stored tokens. Classes already created on your calendar stay there, and you can delete them like any other event.",
+          ],
+        },
+        {
           h: "Cookies and browser storage",
           p: [
             "Everything we store in your browser is functional: it keeps you signed in, keeps the theme you chose, or keeps your work if a connection drops. Nothing here is used for advertising or for tracking you across websites, which is why there is no consent wall — you can clear it all at any time from your browser settings and the only cost is signing in again.",
