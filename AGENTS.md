@@ -234,6 +234,22 @@ Specialist briefs live in `.qoder/agents/`:
 - [x] **Phase 2 built** — `/apply` wizard (drafts, private R2 uploads, idempotent submit),
       `/track`, and the admin review/admission queue. The site-wide Apply CTA now points at
       `/apply`; `APPLY_HREF` in `src/lib/site.ts` stays the single definition.
+- [x] **Submit no longer ends in "We could not load this page"** (11 Dec 2026). The wizard's
+      `subheading()` called `useMemo` from a plain helper, so the render that swapped in the
+      success panel called one hook fewer than the previous one; React threw and the route
+      boundary replaced a *successfully* created application — in the database, received email
+      and all — with the crash screen. Reproduced in a real browser against the seeded DB: the
+      row was created, then the panel vanished. Applying now shows the reference; the wizard
+      keeps zero hooks in helpers.
+- [x] **The admission email is the office's copy** (11 Dec 2026): "Dear {name}," a details block
+      (Programme / Cohort / registration number / Classes begin), the activation step with the
+      single-use 14-day wording, the "Before classes begin" checklist, and an Admissions Team
+      signature and footer that both carry `CONTACT_EMAIL`. Two bugs fell out on the way: the
+      shell still said "Sanctuary of Grace · Kaduna", and `cohort.startsAt.toDateString()`
+      formatted in the server's zone, so the Lagos midnight start mailed itself as "Sunday,
+      31 January" instead of Monday, 1 February — both admission paths now use `formatWat`.
+      The landing provenance caption and the "Port Harcourt outward" / "serial an employer"
+      copy are gone per the owner's review (11 Dec 2026).
 - [x] **Phase 3 built** — every student page is live: modules & materials, assignments
       (submit + return), attendance check-in, assessments and the exam runner, results,
       profile with documents, notifications. No "coming soon" copy remains in the portal.

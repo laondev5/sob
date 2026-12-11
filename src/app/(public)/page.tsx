@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  BadgeCheck,
   CalendarDays,
   Check,
   Mail,
@@ -48,7 +47,7 @@ const HERO_FACTS = [
     photo: "/media/science-lab.jpg",
     alt: "A researcher in gloves and protective clothing at a microscope",
     title: "A certificate anyone can verify",
-    body: "Every one carries a serial an employer can check on our public page.",
+    body: "Every one carries a serial number an employer can check on our public page.",
   },
 ];
 
@@ -103,7 +102,7 @@ const PROMISES = [
     photo: "/media/portrait-notebook.jpg",
     alt: "An open field notebook and pen beside a jarred specimen on a wooden table",
     title: "A certificate that verifies",
-    body: "Every one carries a serial an employer can check on our public page.",
+    body: "Every one carries a serial number an employer can check on our public page.",
     tone: "gold" as Tone,
   },
 ];
@@ -146,7 +145,7 @@ const STACK = [
     photo: "/media/landscape-chief.jpg",
     alt: "A community leader in ceremonial dress walking with people beside him",
     kicker: "Where we work",
-    title: "Community first, from Port Harcourt outward",
+    title: "Community first, from Nigeria outward",
     body: "Every module ends in something a community can use — a baseline, a map, a plan. That is how the school stays useful and not merely academic.",
     /* Full width, so the picture sits beside the copy rather than above it, and
        takes 46% of the card: the paragraph is capped at a readable measure, and
@@ -362,7 +361,7 @@ export default async function LandingPage() {
           <Reveal>
             <span className="eyebrow eyebrow-line">About the school</span>
             <h2 className="display-2 mt-3.5">
-              A school for the people who will keep Africa&rsquo;s ecosystems alive.
+              A school for people who will keep Africa&rsquo;s ecosystems alive.
             </h2>
             <p className="lead mt-4">
               Rigorous science, real field craft, and the policy and community literacy that makes
@@ -466,15 +465,6 @@ export default async function LandingPage() {
               </Reveal>
             ))}
           </BentoGrid>
-
-          <p className="media-credit">
-            <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Photographs and aerial footage are licensed stock (Pexels), not documentation. The
-              School of Biodiversity has never run, so there is no photograph of it yet to show —
-              these are the habitats, the work and the classrooms the programme is built around.
-            </span>
-          </p>
         </div>
       </section>
 

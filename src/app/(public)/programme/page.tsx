@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import {
   ArrowRight,
   Award,
-  BadgeCheck,
   Binoculars,
   BookOpen,
   Bug,
@@ -246,22 +245,6 @@ export default async function ProgrammePage({
               </Reveal>
             ))}
           </BentoGrid>
-
-          {/* Provenance stated per frame, not as a blanket label. Two of these
-              three are cut from PIGD&rsquo;s own field films and one is licensed
-              stock, and a credit that says &ldquo;all stock&rdquo; over a Niger
-              Delta creek is as false as one that says &ldquo;our fieldwork&rdquo;
-              over a stock canoe. The honest ceiling is the habitats: the school
-              has never run, so nothing here can document a class. */}
-          <p className="media-credit">
-            <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              The creek bank and the march are frames from PIGD&rsquo;s own field films; the
-              fisherman is licensed stock (Pexels). The School of Biodiversity has never run, so
-              there is no photograph of a class to show — these are the habitats the programme is
-              built around.
-            </span>
-          </p>
         </div>
       </section>
 

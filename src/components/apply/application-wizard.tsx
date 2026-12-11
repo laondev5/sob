@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -589,16 +589,14 @@ function heading(step: number) {
   );
 }
 
+const SUBHEADINGS = [
+  "We write back to this address, so check it twice.",
+  "Classes are live and online, and we plan the calendar around where our students are.",
+  "There is no wrong answer here — the panel reads these before it reads your certificate.",
+  "Both are required. A clear photograph of the original is acceptable.",
+  "Nothing is sent until you press the button, and everything is saved on this page until then.",
+];
+
 function subheading(step: number) {
-  return useMemo(
-    () =>
-      [
-        "We write back to this address, so check it twice.",
-        "Classes are live and online, and we plan the calendar around where our students are.",
-        "There is no wrong answer here — the panel reads these before it reads your certificate.",
-        "Both are required. A clear photograph of the original is acceptable.",
-        "Nothing is sent until you press the button, and everything is saved on this page until then.",
-      ][step - 1],
-    [step],
-  );
+  return SUBHEADINGS[step - 1];
 }

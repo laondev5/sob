@@ -17,6 +17,7 @@ import { guardRole, roleOf } from "@/lib/session";
 import { deleteObject } from "@/lib/storage";
 import { objectId } from "@/lib/validation/academic";
 import { adminApplicationSchema } from "@/lib/validation/application";
+import { formatWat } from "@/lib/utils";
 
 /**
  * Admin create/update/delete for the two people records: applications and
@@ -405,8 +406,12 @@ export const inviteStudentAction = actionClient
         regId,
         activateUrl: `${appUrl()}/activate?token=${token}`,
         cohortName: cohort.name,
-        startsOn: cohort.startsAt.toDateString(),
-        whatsappUrl: null,
+        startsOn: formatWat(cohort.startsAt, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
       }),
     });
 

@@ -48,7 +48,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </p>
         <p className="mt-3 max-w-[46ch] text-[12.5px] leading-relaxed text-forest-panel-muted">
           Prime Initiative for Green Development — environmental justice with communities across
-          Nigeria, from Port Harcourt outward.
+          Nigeria.
         </p>
 
         <dl className="flex flex-wrap gap-7">

@@ -10,6 +10,7 @@ import { AdmissionEmail, ApplicationReceivedEmail, DecisionEmail } from "@/email
 import { audit } from "@/lib/audit";
 import type { Actor } from "@/lib/audit";
 import { programmeSetting } from "@/lib/services/programme";
+import { formatWat } from "@/lib/utils";
 import type { ApplicationInput } from "@/lib/validation/application";
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -497,8 +498,17 @@ async function sendDecisionEmail(
         regId,
         activateUrl: `${appUrl()}/activate?token=${invite?.token ?? ""}`,
         cohortName: cohort?.name ?? "the 2027 cohort",
-        startsOn: cohort ? cohort.startsAt.toDateString() : "the date in your offer",
-        whatsappUrl: null,
+        // The programme dates are set and read in Africa/Lagos; `toDateString()`
+        // renders in the server's zone (UTC in production), which turned a
+        // Lagos midnight start into "Sunday, 31 January" instead of Monday, 1 February.
+        startsOn: cohort
+          ? formatWat(cohort.startsAt, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+          : "the date in your offer",
       }),
     });
     return;

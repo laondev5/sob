@@ -1,6 +1,7 @@
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Heading,
@@ -8,6 +9,7 @@ import {
   Html,
   Img,
   Preview,
+  Row,
   Section,
   Text,
 } from "@react-email/components";
@@ -17,15 +19,19 @@ import { DEFAULT_CONTACT_EMAIL } from "@/lib/site";
 type Shell = {
   preview: string;
   greeting: string;
-  title: string;
+  title: React.ReactNode;
   children: React.ReactNode;
+  /** The closing note above the footer. `null` omits it entirely. */
+  fine?: React.ReactNode | null;
+  signature?: React.ReactNode;
+  footer?: React.ReactNode;
 };
 
 /**
  * Applicant mail has no portal account to point at yet, so it goes out through
  * `sendEmail` directly instead of the user-keyed notification outbox.
  */
-function Shell({ preview, greeting, title, children }: Shell) {
+function Shell({ preview, greeting, title, children, fine, signature, footer }: Shell) {
   return (
     <Html>
       <Head />
@@ -34,20 +40,31 @@ function Shell({ preview, greeting, title, children }: Shell) {
         <Container style={styles.container}>
           <Section style={styles.header}>
             <Img src={LOGO_ON_DARK} width={168} alt={LOGO_ALT} style={styles.logo} />
-            <Text style={styles.sub}>Sanctuary of Grace · Kaduna</Text>
+            <Text style={styles.sub}>A PIGD programme · Nigeria</Text>
           </Section>
           <Section style={styles.content}>
             <Text style={styles.to}>{greeting}</Text>
             <Heading style={styles.title}>{title}</Heading>
             {children}
-            <Hr style={styles.hr} />
-            <Text style={styles.fine}>
-              Questions? Reply to this email or write to {DEFAULT_CONTACT_EMAIL}. Please keep your
-              reference number — it is how we find your file.
-            </Text>
+            {signature}
+            {fine === null ? null : (
+              <>
+                <Hr style={styles.hr} />
+                <Text style={styles.fine}>
+                  {fine ?? (
+                    <>
+                      Questions? Reply to this email or write to {DEFAULT_CONTACT_EMAIL}. Please keep
+                      your reference number — it is how we find your file.
+                    </>
+                  )}
+                </Text>
+              </>
+            )}
           </Section>
           <Section style={styles.footer}>
-            <Text style={styles.fine}>PIGD School of Biodiversity · Sanctuary of Grace, Kaduna</Text>
+            <Text style={styles.fine}>
+              {footer ?? "PIGD · School of Biodiversity · pigds.org"}
+            </Text>
           </Section>
         </Container>
       </Body>
@@ -94,49 +111,112 @@ export function ApplicationReceivedEmail({
   );
 }
 
+function Contact({ email = DEFAULT_CONTACT_EMAIL }: { email?: string }) {
+  return (
+    <a href={`mailto:${email}`} style={styles.link}>
+      {email}
+    </a>
+  );
+}
+
 export function AdmissionEmail({
   recipientName,
   regId,
   activateUrl,
   cohortName,
   startsOn,
-  whatsappUrl,
 }: {
   recipientName: string;
   regId: string;
   activateUrl: string;
   cohortName: string;
   startsOn: string;
-  whatsappUrl?: string | null;
 }) {
+  // The details block is labelled "Cohort", so it carries the code (C2027), not the
+  // full name the sentence above already says in words.
+  const cohortCode = /^Cohort\s+(.+)$/i.exec(cohortName)?.[1] ?? cohortName;
+  const details: [string, React.ReactNode][] = [
+    ["Programme", "School of Biodiversity, a PIGD programme"],
+    ["Cohort", cohortCode],
+    ["Student registration number", <strong key="reg">{regId}</strong>],
+    ["Classes begin", startsOn],
+  ];
   return (
     <Shell
       preview={`Congratulations — you have been admitted to ${cohortName}`}
-      greeting={`Hello ${recipientName},`}
-      title="Congratulations — you are admitted"
+      greeting={`Dear ${recipientName},`}
+      title="Congratulations! You have been admitted to the School of Biodiversity."
+      fine={null}
+      footer={
+        <>
+          You are receiving this email because you applied to the School of Biodiversity. If you
+          did not apply, please ignore this message or let us know at <Contact />.
+        </>
+      }
+      signature={
+        <Section style={styles.signature}>
+          <Text style={styles.text}>
+            Once again, congratulations. We look forward to welcoming you to the School of
+            Biodiversity and learning alongside you.
+          </Text>
+          <Text style={styles.signatureLine}>Warm regards,</Text>
+          <Text style={styles.signatureName}>Admissions Team</Text>
+          <Text style={styles.signatureOrg}>School of Biodiversity</Text>
+          <Text style={styles.signatureOrg}>
+            A programme of the Prime Initiative for Green Development (PIGD)
+          </Text>
+          <Text style={styles.signatureOrg}>
+            <Contact /> | pigds.org
+          </Text>
+        </Section>
+      }
     >
       <Text style={styles.text}>
-        The review panel has read your application and is pleased to offer you a place on the{" "}
-        <strong>{cohortName}</strong> cohort. Your student registration number is{" "}
-        <strong>{regId}</strong> — you will need it on your certificate and in every class roster,
-        so please keep it.
+        We are delighted to tell you that our review panel has accepted your application. We are
+        pleased to offer you a place in <strong>{cohortName}</strong>.
       </Text>
+
+      <Text style={styles.subhead}>Your admission details</Text>
+      <Section style={styles.details}>
+        {details.map(([label, value]) => (
+          <Row key={label}>
+            <Column style={styles.detailLabel}>{label}</Column>
+            <Column style={styles.detailValue}>{value}</Column>
+          </Row>
+        ))}
+      </Section>
       <Text style={styles.text}>
-        Classes begin on <strong>{startsOn}</strong>. To finish setting up your account, choose a
-        password using the link below. It is single-use and expires in fourteen days, and we never
-        send passwords by email.
+        Please keep your registration number safe. You will need it for class registers,
+        assessments and your certificate.
+      </Text>
+
+      <Text style={styles.subhead}>Next step: activate your student account</Text>
+      <Text style={styles.text}>
+        To complete your enrolment, please set a password for your student account using the
+        button below.
       </Text>
       <Button href={activateUrl} style={styles.button}>
         Activate your student account
       </Button>
-      {whatsappUrl ? (
-        <Text style={styles.text}>
-          <a href={whatsappUrl} style={styles.link}>
-            Join the cohort WhatsApp community
-          </a>{" "}
-          — that is where facilitators post last-minute changes to class links.
-        </Text>
-      ) : null}
+      <Text style={styles.note}>
+        This link can be used only once and expires in 14 days. If it expires, contact us and we
+        will send you a new one. For your security, we will never send your password by email.
+      </Text>
+
+      <Text style={styles.subhead}>Before classes begin</Text>
+      <Text style={styles.bullet}>• Activate your student account as soon as possible.</Text>
+      <Text style={styles.bullet}>
+        • Look out for an email with your timetable, class links and onboarding information before
+        the start date.
+      </Text>
+      <Text style={styles.bullet}>
+        • Add <strong>{DEFAULT_CONTACT_EMAIL}</strong> to your contacts so our emails do not go to
+        spam.
+      </Text>
+
+      <Text style={styles.text}>
+        If you have any questions, reply to this email or write to us at <Contact />.
+      </Text>
     </Shell>
   );
 }
@@ -190,6 +270,41 @@ const styles = {
     lineHeight: 1.25,
   },
   text: { color: "#3F4E45", fontSize: "13.5px", lineHeight: 1.65, margin: "0 0 14px" },
+  subhead: {
+    color: "#0C3325",
+    fontSize: "14px",
+    fontWeight: 700,
+    margin: "22px 0 10px",
+    lineHeight: 1.4,
+  },
+  details: {
+    backgroundColor: "#F1EADC",
+    border: "1px solid #DCD4C4",
+    borderRadius: "12px",
+    padding: "6px 16px",
+    margin: "0 0 14px",
+    width: "100%",
+  },
+  detailLabel: {
+    color: "#6B7A70",
+    fontSize: "12px",
+    padding: "7px 12px 7px 0",
+    verticalAlign: "top",
+    width: "42%",
+  },
+  detailValue: {
+    color: "#16231C",
+    fontSize: "12.5px",
+    fontWeight: 600,
+    padding: "7px 0",
+    verticalAlign: "top",
+  },
+  note: { color: "#6B7A70", fontSize: "11.5px", lineHeight: 1.6, margin: "12px 0 0" },
+  bullet: { color: "#3F4E45", fontSize: "13px", lineHeight: 1.6, margin: "0 0 8px", paddingLeft: "4px" },
+  signature: { margin: "20px 0 0" },
+  signatureLine: { color: "#3F4E45", fontSize: "13.5px", margin: "0 0 10px" },
+  signatureName: { color: "#0C3325", fontSize: "13.5px", fontWeight: 700, margin: "0 0 2px" },
+  signatureOrg: { color: "#5E6C63", fontSize: "12px", lineHeight: 1.6, margin: 0 },
   link: { color: "#0C3325", fontWeight: 600 },
   refBox: {
     backgroundColor: "#F1EADC",
