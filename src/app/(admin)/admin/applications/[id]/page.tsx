@@ -17,8 +17,10 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Art } from "@/components/illustration";
 import { DecisionPanel } from "@/components/admin/decision-panel";
 import { PersonDelete } from "@/components/admin/people-delete";
+import { DocumentPreview } from "@/components/apply/document-preview";
 import { findApplication } from "@/lib/services/applications";
-import { requireStaff, roleOf } from "@/lib/session";import { signedDownloadUrl } from "@/lib/storage";
+import { requireStaff, roleOf } from "@/lib/session";
+import { signedDownloadUrl } from "@/lib/storage";
 import { humanSize } from "@/lib/storage/files";
 import { formatWat } from "@/lib/utils";
 
@@ -34,12 +36,25 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   const canEdit = role === "admin" || role === "super_admin";
   const canDelete = role === "super_admin";
 
-  const olevelUrl = application.olevel.key
-    ? await signedDownloadUrl(application.olevel.key, application.olevel.filename, 600)
-    : null;
-  const photoUrl = application.photo.key
-    ? await signedDownloadUrl(application.photo.key, application.photo.filename, 600)
-    : null;
+  /* Two links per document, minted from the stored application record — never from a
+     request parameter. The long one downloads; the two-minute inline one feeds the
+     preview dialog. A signing failure degrades to "no preview" rather than a crash. */
+  const [olevelUrl, photoUrl] = await Promise.all([
+    application.olevel.key
+      ? signedDownloadUrl(application.olevel.key, application.olevel.filename, 600).catch(() => null)
+      : null,
+    application.photo.key
+      ? signedDownloadUrl(application.photo.key, application.photo.filename, 600).catch(() => null)
+      : null,
+  ]);
+  const [olevelPreview, photoPreview] = await Promise.all([
+    application.olevel.key
+      ? signedDownloadUrl(application.olevel.key, application.olevel.filename, 120, "inline").catch(() => null)
+      : null,
+    application.photo.key
+      ? signedDownloadUrl(application.photo.key, application.photo.filename, 120, "inline").catch(() => null)
+      : null,
+  ]);
   const age = Math.floor((Date.now() - application.dob.getTime()) / (365.25 * 24 * 3600 * 1000));
 
   const facts = [
@@ -140,15 +155,21 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           <div className="grid gap-3 sm:grid-cols-2">
             <Document
               title="O'Level certificate"
+              storageKey={application.olevel.key}
+              mime={application.olevel.mime}
               filename={application.olevel.filename}
               bytes={application.olevel.bytes}
               url={olevelUrl}
+              previewSrc={olevelPreview}
             />
             <Document
               title="Passport photograph"
+              storageKey={application.photo.key}
+              mime={application.photo.mime}
               filename={application.photo.filename}
               bytes={application.photo.bytes}
               url={photoUrl}
+              previewSrc={photoPreview}
             />
           </div>
           <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-relaxed text-muted-foreground">
@@ -195,14 +216,22 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
 
 function Document({
   title,
+  storageKey,
+  mime,
   filename,
   bytes,
   url,
+  previewSrc,
 }: {
   title: string;
+  storageKey: string;
+  mime: string;
   filename: string;
   bytes: number;
+  /** 10-minute link the browser downloads with. */
   url: string | null;
+  /** 2-minute inline link the preview dialog loads. */
+  previewSrc: string | null;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-surface-2 p-3.5">
@@ -216,7 +245,25 @@ function Document({
           {bytes > 0 ? <p className="text-[11.5px] text-muted-foreground">{humanSize(bytes)}</p> : null}
         </div>
       </div>
-      {url ? (
+      {previewSrc ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <DocumentPreview
+            attachment={{ key: storageKey, filename, mime: mime || "application/octet-stream" }}
+            src={previewSrc}
+            label="Preview"
+          />
+          {url ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading hover:border-accent"
+            >
+              Download
+            </a>
+          ) : null}
+        </div>
+      ) : url ? (
         <a
           href={url}
           target="_blank"

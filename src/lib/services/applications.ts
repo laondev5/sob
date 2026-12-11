@@ -39,7 +39,7 @@ export type RegistrationState = {
 export async function registrationState(now = new Date()): Promise<RegistrationState> {
   const { cohorts } = await collections();
   const cohort = await cohorts
-    .find({ status: { $in: ["open", "active", "draft"] } })
+    .find({ status: { $in: ["open", "active", "draft"] }, archivedAt: null })
     .sort({ year: -1 })
     .limit(1)
     .next();

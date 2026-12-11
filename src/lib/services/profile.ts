@@ -95,6 +95,7 @@ const OWNER_LABEL: Record<UploadDoc["ownerType"], string> = {
   avatar: "Profile photo",
   material: "Class material",
   publication: "News image",
+  certificate: "Certificate image",
 };
 
 /** Human-readable size without a dependency; a raw byte count is not readable. */

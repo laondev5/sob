@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CircleCheck, MailWarning, ShieldCheck } from "lucide-react";
-import { BrandLockup, BrandMark } from "@/components/brand";
+import { MailWarning, ShieldCheck } from "lucide-react";
+import { BrandMark } from "@/components/brand";
+import { CertificateDocument } from "@/components/certificates/certificate-document";
 import { PrintButton } from "@/components/public/print-button";
 import { programmeSetting } from "@/lib/services/programme";
+import { certificateDesignView } from "@/lib/services/certificate-design";
 import { verifyCertificate } from "@/lib/services/certificates";
 import { formatWat } from "@/lib/utils";
 
@@ -35,7 +37,11 @@ export default async function CertificatePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const [result, settings] = await Promise.all([verifyCertificate({ token }), programmeSetting()]);
+  const [result, settings, design] = await Promise.all([
+    verifyCertificate({ token }),
+    programmeSetting(),
+    certificateDesignView(),
+  ]);
 
   if (!result.valid) {
     return (
@@ -93,74 +99,22 @@ export default async function CertificatePage({
         </div>
       </div>
 
-      {/* Plain text in nested boxes rather than a rendered image: it selects, it
-          prints, and a long name wraps instead of clipping at 200% zoom. */}
-      <article className="cert-doc mx-auto mt-5 max-w-[52rem] rounded-[28px] border border-accent/30 bg-surface p-2.5 shadow-lift sm:p-4">
-        <div className="relative overflow-hidden rounded-[22px] border border-border bg-surface-2 px-5 py-8 text-center sm:px-10 sm:py-12">
-          <span aria-hidden="true" className="cert-rule pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-accent" />
-          <div className="flex justify-center">
-            <BrandLockup height={44} />
-          </div>
-
-          <p className="mt-7 text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-            This certifies that
-          </p>
-          <h1 className="mt-2.5 break-words font-display text-[clamp(1.7rem,5vw,2.6rem)] font-semibold leading-tight text-heading">
-            {result.holderName}
-          </h1>
-          <p className="mx-auto mt-3 max-w-[46ch] text-[14px] leading-relaxed text-fg">
-            has completed the requirements of the{" "}
-            <span className="font-semibold text-heading">{result.programme}</span>
-            {result.cohortName ? (
-              <>
-                {" "}
-                for cohort <span className="font-semibold text-heading">{result.cohortName}</span>
-              </>
-            ) : null}
-          </p>
-          <p className="mt-4 font-display text-[1.25rem] font-semibold text-accent-strong">
-            {result.award ?? "Certificate of Completion"}
-          </p>
-
-          <dl className="mx-auto mt-8 grid max-w-[34rem] gap-4 border-t border-border pt-6 text-left sm:grid-cols-2">
-            <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                Serial
-              </dt>
-              <dd className="mt-1 break-words text-[13px] font-semibold tabular-nums tracking-[0.03em] text-heading">
-                {result.serial}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                Date of issue
-              </dt>
-              <dd className="mt-1 text-[13px] font-semibold text-heading">{issued}</dd>
-            </div>
-            {result.cohortName ? (
-              <div>
-                <dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                  Cohort
-                </dt>
-                <dd className="mt-1 break-words text-[13px] font-semibold text-heading">
-                  {result.cohortName}
-                </dd>
-              </div>
-            ) : null}
-            <div>
-              <dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                Awarded by
-              </dt>
-              <dd className="mt-1 break-words text-[13px] font-semibold text-heading">{settings.name}</dd>
-            </div>
-          </dl>
-
-          <p className="mt-7 flex flex-wrap items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
-            <CircleCheck className="h-4 w-4 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />
-            Confirmed against the school register on {issued}
-          </p>
-        </div>
-      </article>
+      {/* One component draws the certificate here, in the admin's preview and on
+          the per-certificate edit screen — plain text in nested boxes rather
+          than a rendered image, so it selects, prints, and a long name wraps
+          instead of clipping at 200% zoom. */}
+      <div className="mt-5">
+        <CertificateDocument
+          design={design}
+          holderName={result.holderName}
+          programme={result.programme}
+          cohortName={result.cohortName}
+          serial={result.serial}
+          award={result.award}
+          issuedAtLabel={issued}
+          awardedBy={settings.name}
+        />
+      </div>
 
       <div className="mx-auto mt-5 flex max-w-[52rem] flex-wrap items-start gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3.5 text-[12px] leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.9} aria-hidden="true" />

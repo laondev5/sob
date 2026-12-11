@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
  * filled in.
  *
  * There is no session check here on purpose: a published cover is public. The
- * control is `publicImageMime`, which refuses every key outside the `news/`
- * prefix and every key that is not an image, so a leaked or guessed document
+ * control is `publicImageMime`, which refuses every key outside the `news/` and
+ * `brand/` prefixes and every key that is not an image, so a leaked or guessed document
  * key answers 404 rather than streaming an applicant's certificate.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ key: string[] }> }) {

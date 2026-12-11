@@ -93,6 +93,9 @@ export default async function ResultsPage() {
     return Math.round(taken.reduce((sum, row) => sum + (row.attempt!.percent ?? 0), 0) / taken.length);
   };
   const marked = assignments.rows.filter((row) => row.submission?.mark != null);
+  const satPapers = papers
+    .filter((row) => row.attempt && row.attempt.status !== "in_progress")
+    .sort((a, b) => (b.attempt!.submittedAt?.getTime() ?? 0) - (a.attempt!.submittedAt?.getTime() ?? 0));
   const assignmentAverage = marked.length
     ? Math.round(
         (marked.reduce((sum, row) => sum + (row.submission!.mark ?? 0), 0) /
@@ -209,6 +212,124 @@ export default async function ResultsPage() {
             A component you have not sat counts as zero rather than dropping out of the average —
             skipping a paper is never better than attempting it.
           </p>
+        </Card>
+
+        <Card className="p-5">
+          <CardHeader className="mb-4 flex-wrap gap-3">
+            <CardTitle>Your papers, one by one</CardTitle>
+            <span className="text-[11.5px] text-muted-foreground">
+              Newest first · scores appear once a paper&rsquo;s results are released
+            </span>
+          </CardHeader>
+          {satPapers.length === 0 ? (
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              No paper has been handed in yet. When you sit one, every mark — the score, the pass line
+              and the date — appears here beside the question-by-question review.
+            </p>
+          ) : (
+            <ul className="space-y-2.5">
+              {satPapers.map((row) => {
+                const attempt = row.attempt!;
+                const visible = row.resultsVisible && attempt.percent != null;
+                const paperPassed = visible && attempt.percent! >= row.passMark;
+                return (
+                  <li key={row.id}>
+                    <Link
+                      href={`/portal/assessments/${row.id}`}
+                      className="lift flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-border bg-surface-2 px-3.5 py-3 no-underline transition-colors hover:border-accent"
+                    >
+                      <span className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg bg-surface px-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-heading">
+                        {row.kind === "final" ? "Final" : row.kind === "quarter_2" ? "Q2" : "Q1"}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-heading">{row.title}</span>
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          Sat{" "}
+                          {attempt.submittedAt
+                            ? formatWat(attempt.submittedAt, { day: "numeric", month: "short", year: "numeric" })
+                            : "—"}{" "}
+                          · pass mark {row.passMark}% · {attempt.answered} of {row.questionCount} answered
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[14px] font-bold tabular-nums text-heading">
+                          {visible ? `${attempt.percent}%` : "Held"}
+                        </span>
+                        <span className="block text-[11px] tabular-nums text-muted-foreground">
+                          {visible && attempt.marks != null ? `${attempt.marks}/${attempt.maxMarks} marks` : "not released"}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                          !visible
+                            ? "bg-surface text-muted-foreground"
+                            : paperPassed
+                              ? "bg-success-soft text-success"
+                              : "bg-danger-soft text-danger"
+                        }`}
+                      >
+                        {!visible ? "Awaiting release" : paperPassed ? "Passed" : "Below pass"}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <CardHeader className="mb-4 flex-wrap gap-3">
+            <CardTitle>Assignments and feedback</CardTitle>
+            <span className="text-[11.5px] text-muted-foreground">Each marked job, with your facilitator&rsquo;s note</span>
+          </CardHeader>
+          {marked.length === 0 ? (
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Nothing marked yet. Returned assignments appear here with their score and the feedback
+              written on them, and they feed the {WEIGHTS.assignmentAverage}% assignment component of
+              your record.
+            </p>
+          ) : (
+            <ul className="space-y-2.5">
+              {marked.map((row) => {
+                const percent = Math.round(((row.submission!.mark ?? 0) / row.marks) * 100);
+                return (
+                  <li key={row.id} className="rounded-2xl border border-border bg-surface-2 px-3.5 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Link
+                        href={`/portal/assignments/${row.id}`}
+                        className="min-w-0 flex-1 truncate text-[13px] font-semibold text-heading no-underline hover:underline"
+                      >
+                        {row.title}
+                      </Link>
+                      <span className="shrink-0 text-[13px] font-bold tabular-nums text-heading">
+                        {row.submission!.mark}/{row.marks} · {percent}%
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                          percent >= PASS_PERCENT ? "bg-success-soft text-success" : "bg-danger-soft text-danger"
+                        }`}
+                      >
+                        {percent >= PASS_PERCENT ? "At or above pass" : "Below pass"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 break-words text-[12px] leading-relaxed text-muted-foreground">
+                      {row.submission!.feedback
+                        ? row.submission!.feedback.length > 240
+                          ? `${row.submission!.feedback.slice(0, 240)}…`
+                          : row.submission!.feedback
+                        : "Marked without a written note."}
+                    </p>
+                    {row.submission!.gradedAt ? (
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Returned {formatWat(row.submission!.gradedAt, { day: "numeric", month: "short", year: "numeric" })}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

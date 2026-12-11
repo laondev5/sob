@@ -11,6 +11,12 @@ describe("bucketFor", () => {
     expect(bucketFor("news/20261205/6f1c.webp")).toBe("public");
   });
 
+  it("routes certificate brand marks to the public bucket", () => {
+    // The verification page is public; a logo behind a signature URL would render broken there.
+    expect(bucketFor("brand/20261211/logo.png")).toBe("public");
+    expect(bucketFor("brand/20261211/signature-editor.png")).toBe("public");
+  });
+
   it("keeps every applicant, student and staff file private", () => {
     for (const key of [
       "olevel-applicant-1/20261205/6f1c.pdf",
@@ -41,6 +47,11 @@ describe("publicImageMime", () => {
   it("refuses a private document even when the key is known exactly", () => {
     expect(publicImageMime("olevel-applicant-1/20261205/6f1c.pdf")).toBeNull();
     expect(publicImageMime("passport-applicant-1/20261205/6f1c.png")).toBeNull();
+  });
+
+  it("serves brand marks but still refuses a non-image under brand/", () => {
+    expect(publicImageMime("brand/20261211/logo.png")).toBe("image/png");
+    expect(publicImageMime("brand/20261211/seal.svg")).toBeNull();
   });
 
   it("refuses anything that is not an image inside the news prefix", () => {

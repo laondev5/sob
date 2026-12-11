@@ -7,6 +7,7 @@ import type {
   ExamAnswer,
   ExamAttemptDoc,
 } from "@/lib/db/types";
+import type { AssessmentQuestionInput } from "@/lib/validation/academic";
 
 const MINUTE = 60_000;
 
@@ -17,6 +18,8 @@ export type AssessmentListItem = {
   instructions: string;
   openAt: Date;
   closeAt: Date;
+  /** When marks reach the student — the date every "results release" sentence must print. */
+  publishResultsAt: Date;
   durationMinutes: number;
   passMark: number;
   questionCount: number;
@@ -28,6 +31,8 @@ export type AssessmentListItem = {
     startedAt: Date;
     submittedAt: Date | null;
     answered: number;
+    marks: number | null;
+    maxMarks: number | null;
     percent: number | null;
     expiresAt: Date | null;
   } | null;
@@ -95,6 +100,7 @@ export async function listAssessmentsForStudent(
       instructions: paper.instructions,
       openAt: paper.openAt,
       closeAt: paper.closeAt,
+      publishResultsAt: paper.publishResultsAt,
       durationMinutes: paper.durationMinutes,
       passMark: paper.passMark,
       questionCount: tally.questions,
@@ -107,6 +113,8 @@ export async function listAssessmentsForStudent(
             startedAt: attempt.startedAt,
             submittedAt: attempt.submittedAt ?? null,
             answered: attempt.answers.length,
+            marks: attempt.marks ?? null,
+            maxMarks: attempt.maxMarks ?? null,
             percent: attempt.percent ?? null,
             expiresAt,
           }
@@ -119,7 +127,9 @@ export async function listAssessmentsForStudent(
 export type PaperQuestion = {
   id: string;
   position: number;
+  type: "mcq" | "fill";
   prompt: string;
+  /** Empty on fill-the-gap rows. */
   options: string[];
   marks: number;
 };
@@ -257,6 +267,7 @@ async function loadOrdered(
   return [...ordered, ...rest].map((row) => ({
     id: String(row._id),
     position: row.position,
+    type: row.type ?? "mcq",
     prompt: row.prompt,
     options: row.options,
     marks: row.marks,
@@ -316,10 +327,9 @@ export async function saveAttemptAnswers(input: {
   }
 
   const allowed = new Set(attempt.order ?? []);
-  const cleaned = input.answers
-    .filter((answer) => allowed.size === 0 || allowed.has(answer.questionId))
-    .filter((answer) => Number.isInteger(answer.option) && answer.option >= 0 && answer.option < 26)
-    .slice(0, 500);
+  const cleaned = cleanAnswers(input.answers).filter(
+    (answer) => allowed.size === 0 || allowed.has(answer.questionId),
+  );
 
   await attempts.updateOne(
     { _id: attempt._id },
@@ -330,6 +340,54 @@ export async function saveAttemptAnswers(input: {
 
 export function attemptDeadline(attempt: ExamAttemptDoc, assessment: AssessmentDoc) {
   return attempt.startedAt.getTime() + assessment.durationMinutes * MINUTE;
+}
+
+/**
+ * A submission that races the clock — the runner fires at zero as the deadline
+ * lands — must still be graded. Past this grace the payload is ignored and the
+ * last autosave is what counts, so late typing cannot rewrite the paper.
+ */
+const LATE_SUBMIT_GRACE_MS = 2 * MINUTE;
+
+/**
+ * Whatever the client sent, keep only shapes the grader understands: an integer
+ * option in range, or a non-empty gap answer, one row per question. Anything else
+ * is dropped rather than stored, so a forged row cannot smuggle in a field the
+ * grader reads differently.
+ */
+export function cleanAnswers(answers: ExamAnswer[]): ExamAnswer[] {
+  const byQuestion = new Map<string, ExamAnswer>();
+  for (const answer of answers) {
+    if (!answer || typeof answer.questionId !== "string") continue;
+    const option = answer.option;
+    if (Number.isInteger(option) && option !== undefined && option >= 0 && option < 26) {
+      byQuestion.set(answer.questionId, { questionId: answer.questionId, option });
+      continue;
+    }
+    if (typeof answer.text === "string" && answer.text.trim()) {
+      byQuestion.set(answer.questionId, {
+        questionId: answer.questionId,
+        text: answer.text.trim().slice(0, 400),
+      });
+    }
+  }
+  return [...byQuestion.values()].slice(0, 500);
+}
+
+/**
+ * A gap answer is compared after folding Unicode, collapsing whitespace and
+ * (unless the question is marked case-sensitive) lower-casing — so "Niger  Delta"
+ * and "niger delta" both earn the mark without the facilitator listing every
+ * spacing variant. Punctuation is left alone: an answer that is a formula should
+ * not be guessed at.
+ */
+export function fillMatches(given: string, accept: string[], caseSensitive = false) {
+  const fold = (value: string) => {
+    const flat = value.normalize("NFKC").replace(/\s+/g, " ").trim();
+    return caseSensitive ? flat : flat.toLowerCase();
+  };
+  const left = fold(given);
+  return accept.some((answer) => fold(answer) === left);
 }
 
 export type SubmitAttemptResult =
@@ -368,15 +426,31 @@ export async function submitAttempt(input: {
 
   const assessment = await assessments.findOne({ _id: attempt.assessmentId });
   const bank = await questions.find({ assessmentId: attempt.assessmentId }).toArray();
-  const chosen: ExamAnswer[] = input.answers?.length ? input.answers : attempt.answers;
-  const byQuestion = new Map(chosen.map((answer) => [answer.questionId, answer.option]));
+
+  // The server, not the tab, owns the clock: a paper handed in long after its
+  // deadline is graded from the last autosave, not from answers typed since.
+  const late =
+    assessment != null &&
+    now.getTime() > attemptDeadline(attempt, assessment) + LATE_SUBMIT_GRACE_MS;
+  const auto = Boolean(input.auto) || late;
+  const chosen: ExamAnswer[] = !late && input.answers?.length
+    ? cleanAnswers(input.answers)
+    : attempt.answers;
+  const byQuestion = new Map(chosen.map((answer) => [answer.questionId, answer]));
 
   let marks = 0;
   let maxMarks = 0;
   for (const question of bank) {
     maxMarks += question.marks;
-    const picked = byQuestion.get(String(question._id));
-    if (picked === question.answer) marks += question.marks;
+    const given = byQuestion.get(String(question._id));
+    if (!given) continue;
+    if ((question.type ?? "mcq") === "fill") {
+      if (given.text && fillMatches(given.text, question.accept ?? [], question.caseSensitive)) {
+        marks += question.marks;
+      }
+    } else if (given.option != null && given.option === question.answer) {
+      marks += question.marks;
+    }
   }
 
   if (chosen.length === 0) return { kind: "rejected", reason: "blank" };
@@ -402,7 +476,7 @@ export async function submitAttempt(input: {
       userId: attempt.userId,
       type: "assessment_submitted",
       title: `${assessment.title} submitted`,
-      body: input.auto
+      body: auto
         ? "Time ran out and your answers were handed in automatically."
         : `Your paper is in. Marks are released on ${new Date(assessment.publishResultsAt).toDateString()}.`,
       href: "/portal/assessments",
@@ -410,12 +484,95 @@ export async function submitAttempt(input: {
     });
   }
 
-  return { kind: "submitted", marks, maxMarks, percent, auto: Boolean(input.auto) };
+  return { kind: "submitted", marks, maxMarks, percent, auto };
 }
 
 /** True when the clock beat the student, so the UI can warn before it fires. */
 export function isExpired(attempt: ExamAttemptDoc, assessment: AssessmentDoc, now = new Date()) {
   return attempt.status === "in_progress" && now.getTime() > attemptDeadline(attempt, assessment);
+}
+
+export type AnswerReviewRow = {
+  id: string;
+  position: number;
+  type: "mcq" | "fill";
+  prompt: string;
+  /** Empty on fill rows. */
+  options: string[];
+  /** MCQ only: the index that earns the mark. */
+  correctOption: number | null;
+  /** Fill only: every spelling that earns the mark. */
+  accepted: string[];
+  /** What the student chose (an index) or typed; `null` when left blank. */
+  given: number | string | null;
+  earned: number;
+  marks: number;
+  hint: string | null;
+};
+
+export type AttemptReview = {
+  assessment: AssessmentDoc;
+  rows: AnswerReviewRow[];
+  marks: number;
+  maxMarks: number;
+};
+
+/**
+ * The paper as the student may see it once its results are released: their own
+ * answer beside the correct one. Refused while the paper is still sitting or
+ * before the release date, because the same questions may still be in use — the
+ * publication gate on the assessment is the only thing that unlocks this.
+ */
+export async function reviewAttempt(input: {
+  attemptId: string;
+  userId: string;
+  now?: Date;
+}): Promise<AttemptReview | null> {
+  if (!ObjectId.isValid(input.attemptId)) return null;
+  const now = input.now ?? new Date();
+  const { attempts, assessments, questions } = await collections();
+  const attempt = await attempts.findOne({ _id: new ObjectId(input.attemptId), userId: input.userId });
+  if (!attempt || attempt.status === "in_progress") return null;
+  const assessment = await assessments.findOne({ _id: attempt.assessmentId });
+  if (!assessment || now.getTime() < assessment.publishResultsAt.getTime()) return null;
+
+  const bank = await questions.find({ assessmentId: attempt.assessmentId }).toArray();
+  const byId = new Map(bank.map((row) => [String(row._id), row]));
+  const ordered = (attempt.order ?? []).map((id) => byId.get(id)).filter(Boolean) as AssessmentQuestionDoc[];
+  const rest = bank.filter((row) => !attempt.order?.includes(String(row._id)));
+  const given = new Map(attempt.answers.map((answer) => [answer.questionId, answer]));
+
+  let marks = 0;
+  let maxMarks = 0;
+  const rows: AnswerReviewRow[] = [...ordered, ...rest].map((question) => {
+    const answer = given.get(String(question._id));
+    const kind = question.type ?? "mcq";
+    const earned =
+      kind === "fill"
+        ? answer?.text && fillMatches(answer.text, question.accept ?? [], question.caseSensitive)
+          ? question.marks
+          : 0
+        : answer?.option != null && answer.option === question.answer
+          ? question.marks
+          : 0;
+    marks += earned;
+    maxMarks += question.marks;
+    return {
+      id: String(question._id),
+      position: question.position,
+      type: kind,
+      prompt: question.prompt,
+      options: question.options,
+      correctOption: kind === "mcq" ? question.answer : null,
+      accepted: kind === "fill" ? question.accept ?? [] : [],
+      given: kind === "fill" ? answer?.text ?? null : answer?.option ?? null,
+      earned,
+      marks: question.marks,
+      hint: question.hint ?? null,
+    };
+  });
+
+  return { assessment, rows, marks, maxMarks };
 }
 
 /* ── Admin ──────────────────────────────────────────────────────────────── */
@@ -449,6 +606,32 @@ export async function questionBank(assessmentId: string): Promise<AssessmentQues
   if (!ObjectId.isValid(assessmentId)) return [];
   const { questions } = await collections();
   return questions.find({ assessmentId: new ObjectId(assessmentId) }).sort({ position: 1 }).toArray();
+}
+
+/** One stored shape for both question kinds, so readers never branch on a union. */
+export function storedQuestion(
+  row: AssessmentQuestionInput,
+): Omit<AssessmentQuestionDoc, "_id" | "assessmentId" | "position"> {
+  if (row.type === "fill") {
+    return {
+      type: "fill",
+      prompt: row.prompt,
+      options: [],
+      answer: -1,
+      accept: row.accept,
+      caseSensitive: row.caseSensitive,
+      marks: row.marks,
+      hint: row.hint ?? null,
+    };
+  }
+  return {
+    type: "mcq",
+    prompt: row.prompt,
+    options: row.options,
+    answer: row.answer,
+    marks: row.marks,
+    hint: row.hint ?? null,
+  };
 }
 
 export async function replaceQuestionBank(

@@ -157,12 +157,18 @@ export const saveCohortAction = actionClient
     };
 
     /* `uniq_year` is the real guarantee; the pre-read only exists so the message can
-       name the cohort in the way instead of reporting a duplicate key. */
+       name the cohort in the way instead of reporting a duplicate key. An archived row
+       still holds its year, so the message says so and offers the restore. */
     const rival = await cohortForYear(doc.year, parsedInput.id);
     if (rival) {
+      const state = rival.archivedAt ? "archived" : rival.status;
       return fail(
         "year_taken",
-        `There is already a cohort for ${doc.year} — “${rival.name}”, currently ${rival.status}. Edit that one, or pick a different year.`,
+        `There is already a cohort for ${doc.year} — “${rival.name}”, currently ${state}. ${
+          rival.archivedAt
+            ? "Restore that one from the cohort list, or pick a different year."
+            : "Edit that one, or pick a different year."
+        }`,
       );
     }
 
@@ -255,8 +261,50 @@ export const saveCohortAction = actionClient
 const deleteInput = z.object({ id: objectId, confirmName: z.string().trim().min(1).max(120) });
 
 /**
+ * Archiving is the reversible half of "delete" that the owner asked for: the cohort
+ * leaves `/apply`, every picker and the active list, its status is left untouched, and
+ * every record that points at it stays readable. Restoring puts it back exactly as it
+ * was — so this is also the honest answer for a cohort that has history and should not
+ * be offered as a permanent delete at all.
+ */
+export const archiveCohortAction = actionClient
+  .inputSchema(z.object({ id: objectId, archived: z.boolean() }))
+  .action(async ({ parsedInput }) => {
+    const who = await writer();
+    if (!who) return fail("forbidden", "Only an admin can archive or restore a cohort.");
+
+    const rate = await limit(`cohort-archive:${who.id}`, 30, "10 m");
+    if (!rate.ok) return fail("rate_limited", "That is a lot of changes at once. Reload the cohort list.");
+
+    const existing = await cohortDoc(parsedInput.id);
+    if (!existing) return fail("not_found", "That cohort has been deleted. Reload the list.");
+
+    const wasArchived = Boolean(existing.archivedAt);
+    if (wasArchived === parsedInput.archived) {
+      return succeeded({ id: parsedInput.id, name: existing.name, archived: parsedInput.archived, changed: false });
+    }
+
+    const { cohorts } = await collections();
+    const now = new Date();
+    await cohorts.updateOne(
+      { _id: existing._id! },
+      { $set: { archivedAt: parsedInput.archived ? now : null } },
+    );
+    await audit({
+      actor: who.actor,
+      action: parsedInput.archived ? "cohort.archive" : "cohort.unarchive",
+      entity: "cohort",
+      entityId: parsedInput.id,
+      before: { archivedAt: existing.archivedAt ? existing.archivedAt.toISOString() : null },
+      after: { archivedAt: parsedInput.archived ? now.toISOString() : null },
+    });
+    revalidateCohorts(parsedInput.id);
+    return succeeded({ id: parsedInput.id, name: existing.name, archived: parsedInput.archived, changed: true });
+  });
+
+/**
  * Deleting is for a cohort that was created by mistake and has never been used. Anything
- * with history gets `completed` instead, which keeps the record and closes the window.
+ * with history gets archived or `completed`, which keeps the record and closes the window.
  */
 export const deleteCohortAction = actionClient
   .inputSchema(deleteInput)
@@ -288,7 +336,7 @@ export const deleteCohortAction = actionClient
     if (blockers.length > 0) {
       return fail(
         "in_use",
-        `This cohort still has ${blockers.join(", ")}. Deleting it would strand every one of those records. Set it to “completed” to close applications and keep the history.`,
+        `This cohort still has ${blockers.join(", ")}. Deleting it would strand every one of those records. Archive it instead — it leaves the pickers and /apply while every record stays — or set it to “completed”.`,
       );
     }
 

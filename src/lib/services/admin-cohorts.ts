@@ -14,26 +14,34 @@ import { plural } from "@/lib/utils";
  * once per cohort per screen.
  */
 
+/**
+ * Operational cohort list — the pickers on timetable, students, assessments, results
+ * and certificates. Archived cohorts are deliberately absent: archiving exists to take
+ * a finished intake out of these lists while keeping every record readable by its own
+ * link. `{ archivedAt: null }` also matches rows written before the field existed.
+ */
 export async function listCohorts(limit = 20): Promise<CohortDoc[]> {
   const { cohorts } = await collections();
-  return cohorts.find({}).sort({ year: -1 }).limit(limit).toArray();
+  return cohorts.find({ archivedAt: null }).sort({ year: -1 }).limit(limit).toArray();
 }
 
 /**
  * Resolves the `?cohort=` parameter. An unknown or malformed id falls back to
  * the current cohort rather than erroring, because the filter chips are links
- * someone may have bookmarked from a previous cohort.
+ * someone may have bookmarked from a previous cohort. An explicit id is honoured
+ * even when the cohort is archived — that is how an archived intake's records stay
+ * reachable — but the fallback never lands on one.
  */
 export async function resolveCohortId(id?: string | null): Promise<ObjectId | null> {
   if (id && ObjectId.isValid(id)) return new ObjectId(id);
   const { cohorts } = await collections();
   const current = await cohorts
-    .find({ status: { $in: ["open", "active"] } })
+    .find({ status: { $in: ["open", "active"] }, archivedAt: null })
     .sort({ year: -1 })
     .limit(1)
     .next();
   if (current?._id) return current._id;
-  const newest = await cohorts.find({}).sort({ year: -1 }).limit(1).next();
+  const newest = await cohorts.find({ archivedAt: null }).sort({ year: -1 }).limit(1).next();
   return newest?._id ?? null;
 }
 
@@ -63,6 +71,7 @@ const DEPENDENCIES = [
   { key: "students", one: "student" },
   { key: "enrollments", one: "enrolment" },
   { key: "applications", one: "application" },
+  { key: "invitations", one: "invitation" },
   { key: "sessions", one: "class session" },
   { key: "modules", one: "module" },
   { key: "assignments", one: "assignment" },
@@ -77,6 +86,7 @@ function dependents(c: Awaited<ReturnType<typeof collections>>) {
     students: c.students,
     enrollments: c.enrollments,
     applications: c.applications,
+    invitations: c.invitations,
     sessions: c.sessions,
     modules: c.modules,
     assignments: c.assignments,
@@ -101,9 +111,11 @@ export type CohortView = {
   idFormat: string;
   certSerialFormat: string;
   createdAt: string;
+  /** When the cohort was archived, or null while it is live. */
+  archivedAt: string | null;
   counts: CohortCounts;
   /** Where the application window sits, decided the same way `registrationState()` decides it. */
-  window: "never_opens" | "not_started" | "open" | "closed";
+  window: "archived" | "never_opens" | "not_started" | "open" | "closed";
 };
 
 function zeroCounts(): CohortCounts {
@@ -139,6 +151,9 @@ async function countsByCohort(): Promise<Map<string, CohortCounts>> {
 }
 
 function windowOf(cohort: CohortDoc, now: Date): CohortView["window"] {
+  // An archived cohort is out of every public and operational query regardless of
+  // its status, and saying "window closed" would imply the dates still mean something.
+  if (cohort.archivedAt) return "archived";
   // A draft never reaches the public form, a completed cohort is not in
   // `registrationState()`'s query, and for the two live statuses the dates decide.
   if (cohort.status === "draft") return "never_opens";
@@ -161,12 +176,17 @@ function viewOf(cohort: CohortDoc, counts: CohortCounts, now: Date): CohortView 
     idFormat: cohort.idFormat,
     certSerialFormat: cohort.certSerialFormat ?? "",
     createdAt: cohort.createdAt.toISOString(),
+    archivedAt: cohort.archivedAt ? cohort.archivedAt.toISOString() : null,
     counts,
     window: windowOf(cohort, now),
   };
 }
 
-/** Every cohort, newest year first, with the counts the list and the delete guard both need. */
+/**
+ * Every cohort, archived included — this feeds `/admin/cohorts` itself, which is the one
+ * screen where an archived cohort must still be visible so it can be restored. Pickers
+ * use `listCohorts`, which leaves them out.
+ */
 export async function listCohortViews(): Promise<CohortView[]> {
   const { cohorts } = await collections();
   const [docs, counts] = await Promise.all([

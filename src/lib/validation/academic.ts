@@ -21,10 +21,22 @@ export const submitAssignmentSchema = z.object({
 
 export const startExamSchema = z.object({ assessmentId: objectId });
 
-export const examAnswerSchema = z.object({
-  questionId: objectId,
-  option: z.number().int().min(0).max(25),
-});
+/**
+ * One answer to one question. `option` on a multiple-choice row, `text` on a
+ * fill-the-gap row; an empty text is refused here so a cleared field cannot be
+ * mistaken for an answer. The server additionally refuses whichever field does not
+ * match the question's own type.
+ */
+export const examAnswerSchema = z
+  .object({
+    questionId: objectId,
+    option: z.number().int().min(0).max(25).optional(),
+    text: z.string().trim().max(400).optional(),
+  })
+  .refine((value) => value.option != null || Boolean(value.text), {
+    message: "An answer needs a chosen option or a written answer.",
+    path: ["option"],
+  });
 
 export const saveExamSchema = z.object({
   attemptId: objectId,
@@ -52,13 +64,38 @@ export const setAttendanceSchema = z.object({
   note: z.string().trim().min(3, "Give a reason — this is what the audit trail shows.").max(600),
 });
 
-export const assessmentQuestionInput = z.object({
-  prompt: z.string().trim().min(4).max(1200),
-  options: z.array(z.string().trim().min(1).max(400)).min(2).max(8),
-  answer: z.number().int().min(0),
-  marks: z.number().int().min(1).max(50),
-  hint: z.string().trim().max(600).optional(),
-});
+/**
+ * A question is one of two kinds and the stored row keeps both shapes side by
+ * side (`options`/`answer` on MCQ, `accept` on a gap), so nothing downstream has
+ * to branch on a union of documents. The correct option may never sit outside the
+ * option list — an out-of-range index grades every student wrong.
+ */
+export const assessmentQuestionInput = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("mcq"),
+      prompt: z.string().trim().min(4).max(1200),
+      options: z.array(z.string().trim().min(1).max(400)).min(2).max(8),
+      answer: z.number().int().min(0),
+      marks: z.number().int().min(1).max(50),
+      hint: z.string().trim().max(600).optional(),
+    })
+    .refine((value) => value.answer < value.options.length, {
+      message: "The correct option number is outside the list.",
+      path: ["answer"],
+    }),
+  z.object({
+    type: z.literal("fill"),
+    prompt: z.string().trim().min(4).max(1200),
+    /** Every spelling that earns the mark; the first is shown as the model answer. */
+    accept: z.array(z.string().trim().min(1).max(200)).min(1).max(10),
+    caseSensitive: z.boolean().default(false),
+    marks: z.number().int().min(1).max(50),
+    hint: z.string().trim().max(600).optional(),
+  }),
+]);
+
+export type AssessmentQuestionInput = z.infer<typeof assessmentQuestionInput>;
 
 export const assessmentSchema = z.object({
   id: z.string().optional(),
@@ -157,6 +194,42 @@ export const revokeCertificateSchema = z.object({
   reason: z.string().trim().min(5).max(600),
 });
 
+/** The five award classes the results service can hand out, in band order. */
+export const CERTIFICATE_AWARDS = ["Distinction", "Upper Credit", "Credit", "Lower Credit", "Pass"] as const;
+
+/**
+ * The face of a certificate, editable by the office. Only what is *printed* —
+ * the serial and the verification token are minted once and never accepted from
+ * a form, because a serial a clerk can retype is a serial that can collide.
+ */
+export const certificateSignatorySchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  title: z.string().trim().min(2).max(80),
+  signatureKey: z.string().trim().max(200).nullable(),
+});
+
+export const certificateDesignSchema = z.object({
+  title: z.string().trim().min(3).max(80),
+  certifies: z.string().trim().min(3).max(80),
+  logoKey: z.string().trim().max(200).nullable(),
+  signatories: z.array(certificateSignatorySchema).max(3),
+});
+
+/**
+ * Brand marks (the certificate logo, a signature) go to the **public** bucket
+ * under `brand/`: they are printed on every issued certificate and the
+ * verification page is public by design, so a private key would render broken
+ * for every employer holding the link. The checks are still real — the bytes
+ * have to agree with the declared type.
+ */
+export const certificateImageSchema = z.object({
+  kind: z.enum(["logo", "signature"]),
+  filename: z.string().trim().min(1).max(160),
+  mime: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  bytes: z.number().int().positive().max(1_500_000),
+  dataUrl: z.string().min(40).max(2_200_000),
+});
+
 export const publicationSchema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(6).max(160),
@@ -190,6 +263,15 @@ export const COHORT_STATUSES = ["draft", "open", "active", "completed"] as const
 const LAGOS_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** `2027-01-15T23:59` — a Lagos wall-clock time, which a deadline needs and a start date does not. */
 const LAGOS_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/** Correcting the face of an issued certificate. The serial is not in here on purpose. */
+export const certificateEditSchema = z.object({
+  id: objectId,
+  holderName: z.string().trim().min(2).max(120),
+  programme: z.string().trim().min(3).max(160),
+  award: z.enum(CERTIFICATE_AWARDS).or(z.literal("")),
+  issuedAt: z.string().trim().regex(LAGOS_DAY, "Pick the issue date as a calendar day."),
+});
 
 /**
  * The contract for `/admin/cohorts`. Dates are **Lagos calendar strings**, not ISO

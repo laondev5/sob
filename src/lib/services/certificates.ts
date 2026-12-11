@@ -5,7 +5,8 @@ import { notify } from "@/lib/notifications";
 import { nextCertificateSerial, randomToken } from "@/lib/refs";
 import type { CertificateDoc } from "@/lib/db/types";
 
-export const AWARDS = ["Distinction", "Upper Credit", "Credit", "Lower Credit", "Pass"] as const;
+/** One list of award classes, shared with the edit form's schema. */
+export { CERTIFICATE_AWARDS as AWARDS } from "@/lib/validation/academic";
 
 export type VerifyResult =
   | {
@@ -172,8 +173,7 @@ export async function listCertificates(cohortId?: ObjectId | null): Promise<Cert
   }));
 }
 
-export async function revokeCertificate(input: {
-  id: string;
+export async function revokeCertificate(input: {  id: string;
   reason: string;
   actor: Actor;
 }) {
@@ -206,8 +206,81 @@ export async function revokeCertificate(input: {
   return before;
 }
 
-/** Only the holder-facing fields, so the portal never renders a token it does not need. */
-export function certificateCard(cert: CertificateDoc) {
+export async function certificateById(id: string): Promise<CertificateDoc | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const { certificates } = await collections();
+  return certificates.findOne({ _id: new ObjectId(id) });
+}
+
+export type CertificateEditResult =
+  | { ok: true; before: CertificateDoc; after: CertificateDoc }
+  | { ok: false; reason: "unknown" | "revoked" };
+
+/**
+ * Corrects what is printed on the face of an issued certificate — a misspelt
+ * holder, the wrong programme wording, an award restated after a review. The
+ * serial and the verification token are deliberately untouchable: they are what
+ * a printed copy and an employer's bookmark already point at, so changing them
+ * would silently invalidate every copy in the world.
+ *
+ * A withdrawn serial is refused rather than edited. It is a historical record
+ * that resolves to a refusal; rewriting it would launder a withdrawal into a
+ * quiet correction.
+ */
+export async function updateCertificateRecord(input: {
+  id: string;
+  holderName: string;
+  programme: string;
+  award: string | null;
+  issuedAt: Date;
+  actor: Actor;
+}): Promise<CertificateEditResult> {
+  if (!ObjectId.isValid(input.id)) return { ok: false, reason: "unknown" };
+  const { certificates } = await collections();
+  const before = await certificates.findOne({ _id: new ObjectId(input.id) });
+  if (!before) return { ok: false, reason: "unknown" };
+  if (before.status === "revoked") return { ok: false, reason: "revoked" };
+
+  const after: CertificateDoc = {
+    ...before,
+    holderName: input.holderName,
+    programme: input.programme,
+    award: input.award,
+    issuedAt: input.issuedAt,
+  };
+  await certificates.updateOne(
+    { _id: before._id },
+    {
+      $set: {
+        holderName: after.holderName,
+        programme: after.programme,
+        award: after.award,
+        issuedAt: after.issuedAt,
+      },
+    },
+  );
+  await audit({
+    actor: input.actor,
+    action: "certificate.update",
+    entity: "certificate",
+    entityId: String(before._id),
+    before: {
+      holderName: before.holderName,
+      programme: before.programme,
+      award: before.award ?? null,
+      issuedAt: before.issuedAt,
+    },
+    after: {
+      holderName: after.holderName,
+      programme: after.programme,
+      award: after.award ?? null,
+      issuedAt: after.issuedAt,
+    },
+  });
+  return { ok: true, before, after };
+}
+
+/** Only the holder-facing fields, so the portal never renders a token it does not need. */export function certificateCard(cert: CertificateDoc) {
   return {
     serial: cert.serial,
     holderName: cert.holderName,

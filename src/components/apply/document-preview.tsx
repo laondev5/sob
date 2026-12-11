@@ -8,6 +8,18 @@ import { previewUploadAction } from "@/lib/actions/applications";
 type Attachment = { key: string; filename: string; mime: string };
 
 /**
+ * Two ways to get the bytes, never both: the applicant's own token goes through the
+ * action, which checks the upload row belongs to this token/session; staff receive a
+ * short-lived inline link minted on the server from the application document itself,
+ * so no request from the staff page ever names a storage key.
+ */
+type DocumentPreviewProps = {
+  attachment: Attachment;
+  label?: string;
+  variant?: "pill" | "icon" | "chip";
+} & ({ applicantToken: string; src?: undefined } | { src: string; applicantToken?: undefined });
+
+/**
  * Opens one of the applicant's own uploads on the page that lists it, so they can
  * check the certificate before submitting instead of remembering which file they
  * picked. The bytes are fetched through a short-lived signed link (two minutes,
@@ -17,14 +29,10 @@ type Attachment = { key: string; filename: string; mime: string };
 export function DocumentPreview({
   attachment,
   applicantToken,
+  src,
   label = "Preview",
   variant = "pill",
-}: {
-  attachment: Attachment;
-  applicantToken: string;
-  label?: string;
-  variant?: "pill" | "icon" | "chip";
-}) {
+}: DocumentPreviewProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -51,6 +59,7 @@ export function DocumentPreview({
         <PreviewDialog
           attachment={attachment}
           applicantToken={applicantToken}
+          src={src}
           onClose={() => setOpen(false)}
         />
       ) : null}
@@ -61,10 +70,12 @@ export function DocumentPreview({
 function PreviewDialog({
   attachment,
   applicantToken,
+  src: presetSrc,
   onClose,
 }: {
   attachment: Attachment;
-  applicantToken: string;
+  applicantToken?: string;
+  src?: string;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -91,32 +102,39 @@ function PreviewDialog({
     setSrc(null);
     setHref(null);
     try {
-      const result = await previewUploadAction({ key: attachment.key, applicantToken });
-      if (ticket !== request.current) return;
-      const payload = result?.data;
-      if (!payload?.ok) {
-        setPhase("error");
-        setMessage(
-          payload?.message ?? "We could not open that document. Check your connection and try again.",
-        );
-        return;
+      let url: string;
+      if (presetSrc) {
+        url = presetSrc;
+      } else {
+        if (!applicantToken) throw new Error("no preview source");
+        const result = await previewUploadAction({ key: attachment.key, applicantToken });
+        if (ticket !== request.current) return;
+        const payload = result?.data;
+        if (!payload?.ok) {
+          setPhase("error");
+          setMessage(
+            payload?.message ?? "We could not open that document. Check your connection and try again.",
+          );
+          return;
+        }
+        url = payload.data.url;
       }
-      setHref(payload.data.url);
-      const response = await fetch(payload.data.url, { cache: "no-store" });
+      setHref(url);
+      const response = await fetch(url, { cache: "no-store" });
       if (ticket !== request.current) return;
       if (!response.ok) throw new Error(String(response.status));
       const blob = await response.blob();
       if (ticket !== request.current) return;
-      const url = URL.createObjectURL(blob);
-      objectUrl.current = url;
-      setSrc(url);
+      const object = URL.createObjectURL(blob);
+      objectUrl.current = object;
+      setSrc(object);
       setPhase("ready");
     } catch {
       if (ticket !== request.current) return;
       setPhase("error");
       setMessage("The document did not load. The link may have expired — try again.");
     }
-  }, [applicantToken, attachment.key, release]);
+  }, [applicantToken, attachment.key, presetSrc, release]);
 
   useEffect(() => {
     setMounted(true);
@@ -168,7 +186,9 @@ function PreviewDialog({
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13.5px] font-semibold text-heading">{attachment.filename}</p>
             <p className="text-[11.5px] text-muted-foreground">
-              Private preview · the link lasts two minutes and only works for you
+              {presetSrc
+                ? "Staff preview · the link expires in two minutes"
+                : "Private preview · the link lasts two minutes and only works for you"}
             </p>
           </div>
           <button

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Archive, ArrowLeft, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CohortArchive } from "@/components/admin/cohort-archive";
 import { CohortDelete } from "@/components/admin/cohort-delete";
 import { CohortEditor } from "@/components/admin/cohort-editor";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ export const metadata: Metadata = { title: "Cohort" };
 
 const STATUS_TONE = { draft: "neutral", open: "success", active: "info", completed: "gold" } as const;
 const WINDOW_COPY = {
+  archived: { label: "Archived — out of /apply and every picker", tone: "neutral" },
   never_opens: { label: "Not published — /apply refuses", tone: "neutral" },
   not_started: { label: "Published, window not open yet", tone: "info" },
   open: { label: "Accepting applications now", tone: "success" },
@@ -90,6 +92,14 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
         </Link>
       </div>
 
+      {row.archivedAt ? (
+        <Note tone="info" icon={<Archive className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}>
+          This cohort is <strong>archived</strong> — archived {day(row.archivedAt)}. It is hidden from{" "}
+          <code className="font-mono">/apply</code> and every picker, and nothing it holds has been deleted.
+          Students, applications, marks and certificates stay readable; restore it below to use it again.
+        </Note>
+      ) : null}
+
       {canWrite ? (
         <Card className="p-5">
           <CardHeader className="mb-4">
@@ -151,23 +161,38 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
       {canWrite ? (
         <Card className="p-5">
           <CardHeader className="mb-3">
-            <CardTitle>Danger zone</CardTitle>
+            <CardTitle>{row.archivedAt ? "Restore this cohort" : "Archive this cohort"}</CardTitle>
+          </CardHeader>
+          <p className="mb-3 text-[12.5px] leading-relaxed text-muted-foreground">
+            {row.archivedAt
+              ? `It is out of /apply, the active list and every picker, and its status was kept as “${row.status}”. Restoring puts it back exactly as it was — if it is still the newest cohort with status open or active, /apply reads it again.`
+              : "Archiving takes the cohort out of /apply, the active list and every picker without deleting anything. Students, applications, marks and certificates stay readable, and the cohort can be restored at any time."}
+          </p>
+          <CohortArchive id={row.id} name={row.name} archived={Boolean(row.archivedAt)} />
+        </Card>
+      ) : null}
+
+      {canWrite ? (
+        <Card className="p-5">
+          <CardHeader className="mb-3">
+            <CardTitle>Delete permanently</CardTitle>
           </CardHeader>
           {blockers.length > 0 ? (
             <Note
               tone="warn"
               icon={<TriangleAlert className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}
             >
-              This cohort cannot be deleted: it still has {blockers.join(", ")}. Set its status to{" "}
-              <strong>completed</strong> to close applications and keep the records — that is the reversible
-              move, and it is what the list offers for a cohort that has run.
+              This cohort cannot be deleted: it still has {blockers.join(", ")}. Archive it above — every
+              record stays and it can be restored — or set its status to <strong>completed</strong> to close
+              applications and keep the history.
             </Note>
           ) : isSuper ? (
             <CohortDelete id={row.id} name={row.name} />
           ) : (
             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
               Nothing references this cohort, so it is safe to remove — but only a super admin can delete a
-              cohort, because the dates it carries are the dates strangers were told.
+              cohort, because the dates it carries are the dates strangers were told. Archiving is the
+              reversible move and is available to any admin.
             </p>
           )}
         </Card>

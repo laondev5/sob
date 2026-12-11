@@ -9,7 +9,12 @@ import { STAFF_ROLES } from "@/lib/db/types";
 import { collections } from "@/lib/db/collections";
 import { guardRole, roleOf } from "@/lib/session";
 import { limit } from "@/lib/rate-limit";
-import { findAssessment, questionBank, replaceQuestionBank } from "@/lib/services/assessments";
+import {
+  findAssessment,
+  questionBank,
+  replaceQuestionBank,
+  storedQuestion,
+} from "@/lib/services/assessments";
 import { assessmentQuestionInput, assessmentSchema, objectId } from "@/lib/validation/academic";
 import type { AssessmentInput } from "@/lib/validation/admin";
 
@@ -121,7 +126,7 @@ export const saveAssessmentAction = actionClient
       // is never handed an empty, publishable assessment by accident.
       if (Array.isArray(input.questions) && input.questions.length > 0) {
         const rows = z.array(assessmentQuestionInput).max(200).parse(input.questions);
-        await replaceQuestionBank(insertedId, rows);
+        await replaceQuestionBank(insertedId, rows.map(storedQuestion));
       }
 
       await audit({
@@ -168,7 +173,7 @@ export const replaceBankAction = actionClient
 
     const before = await questionBank(parsedInput.assessmentId);
     try {
-      const count = await replaceQuestionBank(assessment._id, parsedInput.rows);
+      const count = await replaceQuestionBank(assessment._id, parsedInput.rows.map(storedQuestion));
       await audit({
         actor: who.actor,
         action: "assessment.bank_replace",

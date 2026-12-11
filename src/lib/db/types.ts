@@ -29,6 +29,13 @@ export interface CohortDoc {
   idFormat: string;
   /** Template for a certificate serial printed on the award and typed into /verify. */
   certSerialFormat?: string;
+  /**
+   * Archived cohorts keep every record but disappear from /apply, the operational
+   * pickers and the active list. Status is left untouched so restoring puts the
+   * cohort back exactly as it was — this is the reversible alternative to deleting
+   * a cohort that has history.
+   */
+  archivedAt?: Date | null;
   createdAt: Date;
 }
 
@@ -231,7 +238,7 @@ export interface PublicationDoc {
 export interface UploadDoc {
   _id?: ObjectId;
   key: string;
-  ownerType: "application" | "submission" | "avatar" | "material" | "publication";
+  ownerType: "application" | "submission" | "avatar" | "material" | "publication" | "certificate";
   ownerId?: string | null;
   uploadedBy: string;
   filename: string;
@@ -375,6 +382,8 @@ export interface AssessmentDoc {
   updatedAt: Date;
 }
 
+export type QuestionKind = "mcq" | "fill";
+
 /**
  * Kept in its own collection because the correct option must never leave the
  * server while an assessment is open. Student queries cannot reach it at all.
@@ -383,16 +392,26 @@ export interface AssessmentQuestionDoc {
   _id?: ObjectId;
   assessmentId: ObjectId;
   position: number;
+  /** Absent on rows written before fill-the-gap questions existed — read as `mcq`. */
+  type?: QuestionKind;
   prompt: string;
+  /** Empty on `fill` rows. */
   options: string[];
+  /** Correct option index on `mcq` rows; `-1` is stored on `fill` rows and never read. */
   answer: number;
+  /** `fill` rows only: every spelling that earns the mark, compared after normalising. */
+  accept?: string[];
+  /** `fill` rows only: when true, the comparison keeps its case. Defaults to false. */
+  caseSensitive?: boolean;
   marks: number;
   hint?: string | null;
 }
 
+/** One answer to one question: `option` on a multiple-choice row, `text` on a gap. */
 export interface ExamAnswer {
   questionId: string;
-  option: number;
+  option?: number;
+  text?: string;
 }
 
 export interface ExamAttemptDoc {

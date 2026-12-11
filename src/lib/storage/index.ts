@@ -53,7 +53,19 @@ export type StorageBucket = "private" | "public";
  * where it lives.
  */
 export function bucketFor(key: string): StorageBucket {
-  return key.startsWith("news/") ? "public" : "private";
+  // `brand/` holds the certificate face — the logo and signature images printed
+  // on every issued document. The verification page is public by design, so a
+  // private key would break the certificate for the one person holding the link.
+  return key.startsWith("news/") || key.startsWith("brand/") ? "public" : "private";
+}
+
+/** Where a public object is readable: the CDN when configured, else our own route. */
+export function publicObjectUrl(key: string): string {
+  if (!isValidKey(key)) return "";
+  const cdn = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+  if (cdn) return `${cdn}/${key}`;
+  const app = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  return `${app}/api/storage/public/${key}`;
 }
 
 function bucketName(bucket: StorageBucket) {
@@ -71,9 +83,9 @@ const PUBLIC_IMAGE_MIMES: Record<string, string> = {
 
 /**
  * The content type a public URL may serve, or null when the key is not
- * publishable. Anything outside `news/` — and anything that is not an image —
- * is refused before the bucket is ever asked, which is what keeps a guessed or
- * leaked document key from being readable over the public route.
+ * publishable. Anything outside the two public prefixes — and anything that is
+ * not an image — is refused before the bucket is ever asked, which is what keeps
+ * a guessed or leaked document key from being readable over the public route.
  */
 export function publicImageMime(key: string): string | null {
   if (bucketFor(key) !== "public") return null;

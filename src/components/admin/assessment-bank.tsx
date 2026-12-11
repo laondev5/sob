@@ -9,7 +9,7 @@ import { Note } from "@/components/ui/empty";
 import { replaceBankAction } from "@/lib/actions/assessments";
 import { assessmentQuestionInput } from "@/lib/validation/academic";
 import { reportAction } from "@/lib/toast";
-import type { AssessmentQuestionDoc } from "@/lib/db/types";
+import type { BankRow } from "@/lib/assessment-draft";
 
 /**
  * The answer bank. Rows are edited as text and validated per row against
@@ -20,30 +20,40 @@ import type { AssessmentQuestionDoc } from "@/lib/db/types";
  * succeeds.
  */
 
-export type BankRow = {
-  prompt: string;
-  options: string[];
-  answer: number;
-  marks: number;
-  hint: string;
-};
-
 const SEPARATOR = "␟"; // unit separator: never typed, never in prose
-
-export function rowsFromDocs(docs: AssessmentQuestionDoc[]): BankRow[] {
-  return docs.map((doc) => ({
-    prompt: doc.prompt,
-    options: doc.options,
-    answer: doc.answer,
-    marks: doc.marks,
-    hint: doc.hint ?? "",
-  }));
-}
+/** In bulk text a fill row starts with `=` (case-insensitive) or `==` (case-sensitive). */
+const FILL_MARKER = /^(==|=)\s*/;
 
 export function serialize(rows: BankRow[]) {
   return rows
-    .map((row) => [row.prompt, ...row.options, String(row.answer + 1), String(row.marks), row.hint].join(SEPARATOR))
+    .map((row) =>
+      row.type === "fill"
+        ? [`${row.caseSensitive ? "==" : "="} ${row.prompt}`, ...row.accept, String(row.marks), row.hint].join(SEPARATOR)
+        : [row.prompt, ...row.options, String(row.answer + 1), String(row.marks), row.hint].join(SEPARATOR),
+    )
     .join("\n");
+}
+
+/** The exact payload a row becomes; shared by the client gate and the submit. */
+export function toInput(row: BankRow) {
+  if (row.type === "fill") {
+    return {
+      type: "fill" as const,
+      prompt: row.prompt.trim(),
+      accept: row.accept.map((answer) => answer.trim()).filter(Boolean),
+      caseSensitive: row.caseSensitive,
+      marks: row.marks,
+      hint: row.hint.trim() || undefined,
+    };
+  }
+  return {
+    type: "mcq" as const,
+    prompt: row.prompt.trim(),
+    options: row.options.map((option) => option.trim()),
+    answer: row.answer,
+    marks: row.marks,
+    hint: row.hint.trim() || undefined,
+  };
 }
 
 export function parseLines(text: string): { rows: BankRow[]; errors: Array<{ line: number; message: string }> } {
@@ -53,29 +63,56 @@ export function parseLines(text: string): { rows: BankRow[]; errors: Array<{ lin
   lines.forEach((line, index) => {
     if (!line.trim()) return;
     const cells = line.split(SEPARATOR).map((cell) => cell.trim());
+    const marker = FILL_MARKER.exec(cells[0] ?? "");
+
+    if (marker) {
+      if (cells.length < 3) {
+        errors.push({
+          line: index + 1,
+          message: "A gap question needs: = prompt, at least one accepted answer, marks.",
+        });
+        return;
+      }
+      const marks = Number(cells[cells.length - 2]);
+      const row: BankRow = {
+        type: "fill",
+        prompt: (cells[0] ?? "").replace(FILL_MARKER, ""),
+        options: [],
+        answer: -1,
+        accept: cells.slice(1, cells.length - 2),
+        caseSensitive: marker[1] === "==",
+        marks: Number.isFinite(marks) ? marks : NaN,
+        hint: cells[cells.length - 1] ?? "",
+      };
+      const checked = assessmentQuestionInput.safeParse(toInput(row));
+      if (!checked.success) {
+        errors.push({ line: index + 1, message: checked.error.issues[0]?.message ?? "That row is not valid." });
+        return;
+      }
+      rows.push(row);
+      return;
+    }
+
     if (cells.length < 4) {
       errors.push({
         line: index + 1,
-        message: "Needs: prompt, at least two options, correct option number, marks.",
+        message: "Needs: prompt, at least two options, correct option number, marks — or start a gap question with =.",
       });
       return;
     }
     const marks = Number(cells[cells.length - 2]);
     const answer = Number(cells[cells.length - 3]);
     const row: BankRow = {
+      type: "mcq",
       prompt: cells[0] ?? "",
       options: cells.slice(1, cells.length - 3),
       answer: Number.isFinite(answer) ? answer - 1 : NaN,
+      accept: [],
+      caseSensitive: false,
       marks: Number.isFinite(marks) ? marks : NaN,
       hint: cells[cells.length - 1] ?? "",
     };
-    const checked = assessmentQuestionInput.safeParse({
-      prompt: row.prompt,
-      options: row.options,
-      answer: row.answer,
-      marks: row.marks,
-      hint: row.hint || undefined,
-    });
+    const checked = assessmentQuestionInput.safeParse(toInput(row));
     if (!checked.success) {
       errors.push({ line: index + 1, message: checked.error.issues[0]?.message ?? "That row is not valid." });
       return;
@@ -101,7 +138,9 @@ export function QuestionBankEditor({
   const [pending, setPending] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  const bulk = text !== null ? useMemo(() => parseLines(text), [text]) : null;
+  /* Unconditional: calling useMemo only in bulk mode changed the hook count between
+     renders and took the page down with "change in the order of Hooks". */
+  const bulk = useMemo(() => (text !== null ? parseLines(text) : null), [text]);
   const totals = useMemo(
     () => ({ questions: rows.length, marks: rows.reduce((sum, row) => sum + (Number(row.marks) || 0), 0) }),
     [rows],
@@ -109,6 +148,16 @@ export function QuestionBankEditor({
 
   function update(index: number, patch: Partial<BankRow>) {
     setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  function setType(index: number, type: BankRow["type"]) {
+    setRows((prev) =>
+      prev.map((row, i) => {
+        if (i !== index) return row;
+        if (type === "fill") return { ...row, type, accept: row.accept.length ? row.accept : [""] };
+        return { ...row, type, options: row.options.length >= 2 ? row.options : ["", ""] };
+      }),
+    );
   }
 
   function addOption(index: number) {
@@ -127,34 +176,18 @@ export function QuestionBankEditor({
   }
 
   async function save(next: BankRow[]) {
-    const invalid = next
-      .map((row, index) => ({ row, index }))
-      .filter(({ row }) => !assessmentQuestionInput.safeParse({
-        prompt: row.prompt,
-        options: row.options,
-        answer: row.answer,
-        marks: row.marks,
-        hint: row.hint || undefined,
-      }).success);
-    if (invalid.length) {
-      const first = invalid[0]!;
-      window.alert(
-        `Question ${first.index + 1} is not ready: it needs a prompt of 4+ characters, at least two non-empty options, a correct option inside the list, and marks between 1 and 50.`,
-      );
-      return;
+    for (const [index, row] of next.entries()) {
+      const checked = assessmentQuestionInput.safeParse(toInput(row));
+      if (!checked.success) {
+        window.alert(
+          `Question ${index + 1} is not ready: ${checked.error.issues[0]?.message ?? "check every field."}`,
+        );
+        return;
+      }
     }
     setPending(true);
     const ok = await reportAction(
-      replaceBankAction({
-        assessmentId,
-        rows: next.map((row) => ({
-          prompt: row.prompt.trim(),
-          options: row.options.map((option) => option.trim()).filter(Boolean),
-          answer: row.answer,
-          marks: row.marks,
-          hint: row.hint.trim() || undefined,
-        })),
-      }),
+      replaceBankAction({ assessmentId, rows: next.map(toInput) }),
       (data) => `${data.count} question${data.count === 1 ? "" : "s"} saved to the bank`,
     );
     setPending(false);
@@ -214,6 +247,14 @@ export function QuestionBankEditor({
               prompt ␟ option A ␟ option B ␟ … ␟ correct number ␟ marks ␟ optional hint
             </code>
           </label>
+          <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+            A gap question starts with <code className="rounded bg-surface-2 px-1 py-0.5">=</code> (or{" "}
+            <code className="rounded bg-surface-2 px-1 py-0.5">==</code> for case-sensitive marking), and its
+            cells are the accepted spellings:{" "}
+            <code className="break-all rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">
+              = prompt ␟ accepted answer ␟ another spelling ␟ marks ␟ optional hint
+            </code>
+          </p>
           <textarea
             id="bank-text"
             value={text ?? ""}
@@ -286,6 +327,55 @@ export function QuestionBankEditor({
                     maxLength={1200}
                     className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[13.5px] text-fg focus:border-accent focus:outline-none"
                   />
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Question ${index + 1} kind`}>
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                      Marked as
+                    </span>
+                    {([
+                      ["mcq", "Multiple choice"],
+                      ["fill", "Fill the gap"],
+                    ] as const).map(([kind, label]) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => setType(index, kind)}
+                        aria-pressed={row.type === kind}
+                        className={
+                          row.type === kind
+                            ? "press inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-[11.5px] font-semibold text-accent-contrast"
+                            : "press inline-flex h-7 items-center rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-muted-foreground hover:border-accent"
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {row.type === "fill" ? (
+                    <div className="space-y-1.5">
+                      <label className="block text-[11.5px] leading-snug text-muted-foreground" htmlFor={`accept-${index}`}>
+                        Accepted answers, one per line. Every spelling listed earns the mark; spacing and case
+                        are ignored unless marked below.
+                      </label>
+                      <textarea
+                        id={`accept-${index}`}
+                        value={row.accept.join("\n")}
+                        onChange={(event) => update(index, { accept: event.target.value.split("\n") })}
+                        rows={Math.min(6, Math.max(2, row.accept.length))}
+                        maxLength={2000}
+                        spellCheck={false}
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-accent focus:outline-none"
+                      />
+                      <label className="inline-flex items-center gap-2 text-[12px] text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={row.caseSensitive}
+                          onChange={(event) => update(index, { caseSensitive: event.target.checked })}
+                          className="h-4 w-4 accent-[var(--accent)]"
+                        />
+                        Case-sensitive marking
+                      </label>
+                    </div>
+                  ) : (
                   <ul className="space-y-1.5">
                     {row.options.map((option, at) => (
                       <li key={at} className="flex items-center gap-2">
@@ -325,16 +415,19 @@ export function QuestionBankEditor({
                       </li>
                     ))}
                   </ul>
+                  )}
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => addOption(index)}
-                      disabled={row.options.length >= 8}
-                      className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading hover:border-accent disabled:opacity-45"
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      Option
-                    </button>
+                    {row.type === "mcq" ? (
+                      <button
+                        type="button"
+                        onClick={() => addOption(index)}
+                        disabled={row.options.length >= 8}
+                        className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading hover:border-accent disabled:opacity-45"
+                      >
+                        <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        Option
+                      </button>
+                    ) : null}
                     <label className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
                       Marks
                       <input
@@ -394,5 +487,14 @@ export function QuestionBankEditor({
 }
 
 function blankRow(): BankRow {
-  return { prompt: "", options: ["", ""], answer: 0, marks: 1, hint: "" };
+  return {
+    type: "mcq",
+    prompt: "",
+    options: ["", ""],
+    answer: 0,
+    accept: [],
+    caseSensitive: false,
+    marks: 1,
+    hint: "",
+  };
 }

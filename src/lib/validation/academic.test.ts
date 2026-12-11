@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blockersOf, type CohortCounts } from "@/lib/services/admin-cohorts";
-import { cohortSchema } from "./academic";
+import { assessmentQuestionInput, cohortSchema } from "./academic";
 
 /** A form-shaped cohort that passes every rule, so each test only breaks one thing. */
 function valid(overrides: Partial<Record<string, string | number>> = {}) {
@@ -105,11 +105,63 @@ describe("cohortSchema", () => {
   });
 });
 
+describe("assessmentQuestionInput", () => {
+  const mcq = {
+    type: "mcq" as const,
+    prompt: "Which gas do plants take in?",
+    options: ["Oxygen", "Carbon dioxide"],
+    answer: 1,
+    marks: 2,
+  };
+
+  it("accepts a multiple-choice row whose correct option is inside the list", () => {
+    expect(assessmentQuestionInput.safeParse(mcq).success).toBe(true);
+  });
+
+  it("refuses a correct option index outside the list — it would grade every student wrong", () => {
+    const result = assessmentQuestionInput.safeParse({ ...mcq, answer: 2 });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0]?.path).toEqual(["answer"]);
+  });
+
+  it("accepts a fill-the-gap row with an accepted answer list, defaulting to case-insensitive", () => {
+    const parsed = assessmentQuestionInput.parse({
+      type: "fill",
+      prompt: "The process by which plants make food is ______.",
+      accept: ["photosynthesis"],
+      marks: 2,
+    });
+    expect(parsed).toMatchObject({ type: "fill", caseSensitive: false });
+  });
+
+  it("refuses a gap row with no accepted answer, which nobody could ever score", () => {
+    const result = assessmentQuestionInput.safeParse({
+      type: "fill",
+      prompt: "The process by which plants make food is ______.",
+      accept: [],
+      marks: 2,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("refuses a row with no declared type, so old clients cannot smuggle past the union", () => {
+    expect(
+      assessmentQuestionInput.safeParse({
+        prompt: mcq.prompt,
+        options: mcq.options,
+        answer: mcq.answer,
+        marks: mcq.marks,
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe("blockersOf", () => {
   const empty: CohortCounts = {
     students: 0,
     enrollments: 0,
     applications: 0,
+    invitations: 0,
     sessions: 0,
     modules: 0,
     assignments: 0,
@@ -128,6 +180,10 @@ describe("blockersOf", () => {
 
   it("counts one application as a blocker, and says it in the singular", () => {
     expect(blockersOf({ ...empty, applications: 1 })).toEqual(["1 application"]);
+  });
+
+  it("counts an unaccepted invitation as a blocker — deleting would strand the activation link", () => {
+    expect(blockersOf({ ...empty, invitations: 1 })).toEqual(["1 invitation"]);
   });
 
   it("keeps the two-word and -ment labels singular too", () => {

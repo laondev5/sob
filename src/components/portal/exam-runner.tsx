@@ -9,14 +9,32 @@ import { reportAction } from "@/lib/toast";
 export type ExamQuestion = {
   id: string;
   position: number;
+  type: "mcq" | "fill";
   prompt: string;
+  /** Empty on fill-the-gap rows. */
   options: string[];
   marks: number;
 };
 
-export type ExamDraftAnswer = { questionId: string; option: number };
+/** One answer: `option` (the chosen index) on a multiple-choice row, `text` on a gap. */
+export type ExamDraftAnswer = { questionId: string; option?: number; text?: string };
 
 type SaveState = "idle" | "saving" | "saved" | "offline";
+
+/** Nothing typed in a gap does not count as an answer, however many spaces it holds. */
+function isAnswered(value: number | string | undefined) {
+  return typeof value === "number" || (typeof value === "string" && value.trim().length > 0);
+}
+
+function rowsFrom(ordered: string[], answers: Record<string, number | string>): ExamDraftAnswer[] {
+  const rows: ExamDraftAnswer[] = [];
+  for (const id of ordered) {
+    const value = answers[id];
+    if (typeof value === "number") rows.push({ questionId: id, option: value });
+    else if (isAnswered(value)) rows.push({ questionId: id, text: value as string });
+  }
+  return rows;
+}
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -74,9 +92,12 @@ export function ExamRunner({
 }) {
   const router = useRouter();
   const draftKey = `sob.exam.${attemptId}.v1`;
-  const [answers, setAnswers] = useState<Record<string, number>>(() => {
-    const fromServer: Record<string, number> = {};
-    for (const row of initialAnswers) fromServer[row.questionId] = row.option;
+  const [answers, setAnswers] = useState<Record<string, number | string>>(() => {
+    const fromServer: Record<string, number | string> = {};
+    for (const row of initialAnswers) {
+      if (row.option != null) fromServer[row.questionId] = row.option;
+      else if (row.text != null) fromServer[row.questionId] = row.text;
+    }
     return fromServer;
   });
   const [save, setSave] = useState<SaveState>("idle");
@@ -96,9 +117,13 @@ export function ExamRunner({
       const local = JSON.parse(raw) as { answers?: ExamDraftAnswer[] };
       const incoming = local.answers ?? [];
       setAnswers((current) => {
-        if (Object.keys(current).length >= incoming.length) return current;
-        const next: Record<string, number> = {};
-        for (const row of incoming) next[row.questionId] = row.option;
+        const filled = Object.values(current).filter(isAnswered).length;
+        if (filled >= incoming.length) return current;
+        const next: Record<string, number | string> = {};
+        for (const row of incoming) {
+          if (row.option != null) next[row.questionId] = row.option;
+          else if (row.text != null) next[row.questionId] = row.text;
+        }
         return next;
       });
     } catch {
@@ -107,11 +132,9 @@ export function ExamRunner({
   }, [draftKey]);
 
   const persist = useCallback(
-    (next: Record<string, number>) => {
+    (next: Record<string, number | string>) => {
       try {
-        const rows: ExamDraftAnswer[] = ordered
-          .filter((id) => next[id] != null)
-          .map((id) => ({ questionId: id, option: next[id]! }));
+        const rows = rowsFrom(ordered, next);
         window.localStorage.setItem(draftKey, JSON.stringify({ answers: rows, savedAt: new Date().toISOString() }));
       } catch {
         /* private mode or a full quota — the server copy is what matters */
@@ -121,9 +144,7 @@ export function ExamRunner({
   );
 
   const flush = useCallback(async () => {
-    const rows: ExamDraftAnswer[] = ordered
-      .filter((id) => answers[id] != null)
-      .map((id) => ({ questionId: id, option: answers[id]! }));
+    const rows = rowsFrom(ordered, answers);
     if (!rows.length && !dirty.current) return;
     dirty.current = false;
     setSave("saving");
@@ -165,10 +186,10 @@ export function ExamRunner({
   const total = questions.length;
   const done = answeredCount(answers, ordered);
 
-  function choose(questionId: string, option: number) {
+  function choose(questionId: string, value: number | string) {
     if (busy) return;
     setAnswers((current) => {
-      const next = { ...current, [questionId]: option };
+      const next = { ...current, [questionId]: value };
       persist(next);
       return next;
     });
@@ -179,9 +200,7 @@ export function ExamRunner({
   async function send(auto = false) {
     if (busy) return;
     setBusy(true);
-    const rows: ExamDraftAnswer[] = ordered
-      .filter((id) => answers[id] != null)
-      .map((id) => ({ questionId: id, option: answers[id]! }));
+    const rows = rowsFrom(ordered, answers);
     const ok = await reportAction(
       submitExamAction({ attemptId, answers: rows, auto }),
       (data) =>
@@ -260,7 +279,7 @@ export function ExamRunner({
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {ordered.map((id, index) => {
-          const answered = answers[id] != null;
+          const answered = isAnswered(answers[id]);
           return (
             <a
               key={id}
@@ -301,38 +320,60 @@ export function ExamRunner({
                 <p className="mt-2 text-[14px] font-semibold leading-relaxed break-words text-heading">
                   {question.prompt}
                 </p>
-                <div className="mt-3 grid gap-2" role="radiogroup" aria-label={`Question ${index + 1}`}>
-                  {question.options.map((option, position) => {
-                    const on = chosen === position;
-                    return (
-                      <button
-                        key={`${question.id}-${position}`}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => choose(question.id, position)}
-                        className={`press flex min-h-11 items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-[13px] leading-relaxed transition-colors ${
-                          on
-                            ? "border-accent bg-accent-soft text-heading"
-                            : "border-border bg-surface-2 text-muted-foreground hover:border-accent hover:text-heading"
-                        }`}
-                      >
-                        <span
-                          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                            on ? "bg-accent text-accent-contrast" : "bg-surface text-muted-foreground"
+                {question.type === "fill" ? (
+                  <div className="mt-3">
+                    <label className="sr-only" htmlFor={`answer-${question.id}`}>
+                      Your answer to question {index + 1}
+                    </label>
+                    <input
+                      id={`answer-${question.id}`}
+                      type="text"
+                      value={typeof chosen === "string" ? chosen : ""}
+                      onChange={(event) => choose(question.id, event.target.value)}
+                      disabled={busy}
+                      maxLength={400}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="Type the missing word or phrase"
+                      className="h-11 w-full rounded-xl border border-border bg-surface-2 px-3 text-[13px] text-heading transition-colors focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-3 grid gap-2" role="radiogroup" aria-label={`Question ${index + 1}`}>
+                    {question.options.map((option, position) => {
+                      const on = chosen === position;
+                      return (
+                        <button
+                          key={`${question.id}-${position}`}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => choose(question.id, position)}
+                          className={`press flex min-h-11 items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-[13px] leading-relaxed transition-colors ${
+                            on
+                              ? "border-accent bg-accent-soft text-heading"
+                              : "border-border bg-surface-2 text-muted-foreground hover:border-accent hover:text-heading"
                           }`}
-                          aria-hidden="true"
                         >
-                          {LETTERS[position]}
-                        </span>
-                        <span className="min-w-0 break-words">{option}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {chosen == null && (
+                          <span
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                              on ? "bg-accent text-accent-contrast" : "bg-surface text-muted-foreground"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {LETTERS[position]}
+                          </span>
+                          <span className="min-w-0 break-words">{option}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {!isAnswered(chosen) && (
                   <p className="mt-2 text-[11.5px] text-muted-foreground">
-                    Nothing chosen yet — an unanswered question scores zero.
+                    {question.type === "fill"
+                      ? "Nothing typed yet — an empty gap scores zero."
+                      : "Nothing chosen yet — an unanswered question scores zero."}
                   </p>
                 )}
               </div>
@@ -403,6 +444,6 @@ export function ExamRunner({
   );
 }
 
-function answeredCount(answers: Record<string, number>, ordered: string[]) {
-  return ordered.filter((id) => answers[id] != null).length;
+function answeredCount(answers: Record<string, number | string>, ordered: string[]) {
+  return ordered.filter((id) => isAnswered(answers[id])).length;
 }

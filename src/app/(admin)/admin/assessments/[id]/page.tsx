@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 import { Art } from "@/components/illustration";
 import { EditAssessmentButton } from "@/components/admin/assessment-sheet";
-import { seedFromAssessment } from "@/lib/assessment-draft";
-import { QuestionBankEditor, rowsFromDocs } from "@/components/admin/assessment-bank";
+import { seedFromAssessment, rowsFromDocs } from "@/lib/assessment-draft";
+import { QuestionBankEditor } from "@/components/admin/assessment-bank";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Meter, Note } from "@/components/ui/empty";

@@ -68,7 +68,7 @@ export async function sessionDatesByModule(
 export async function currentCohort(): Promise<CohortDoc | null> {
   const { cohorts } = await collections();
   return cohorts
-    .find({ status: { $in: ["draft", "open", "active"] } })
+    .find({ status: { $in: ["draft", "open", "active"] }, archivedAt: null })
     .sort({ year: -1 })
     .limit(1)
     .next();

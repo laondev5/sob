@@ -8,7 +8,40 @@
  *
  * Nothing here may import the database: `db/types` is imported as a type only.
  */
-import type { AssessmentDoc } from "@/lib/db/types";
+import type { AssessmentDoc, AssessmentQuestionDoc } from "@/lib/db/types";
+
+/** One editable row of the question bank, as the editor holds it. */
+export type BankRow = {
+  /** Absent on rows written before fill-the-gap existed — read as `mcq`. */
+  type: "mcq" | "fill";
+  prompt: string;
+  options: string[];
+  answer: number;
+  /** Fill rows: every spelling that earns the mark. */
+  accept: string[];
+  caseSensitive: boolean;
+  marks: number;
+  hint: string;
+};
+
+/**
+ * Lives here rather than beside the editor component: the paper page is a Server
+ * Component and calling a function exported from a `"use client"` module throws
+ * "Attempted to call rowsFromDocs() from the server" — proved by a 500 on
+ * `/admin/assessments/[id]`.
+ */
+export function rowsFromDocs(docs: AssessmentQuestionDoc[]): BankRow[] {
+  return docs.map((doc) => ({
+    type: doc.type ?? "mcq",
+    prompt: doc.prompt,
+    options: doc.options,
+    answer: doc.answer,
+    accept: doc.accept ?? [],
+    caseSensitive: doc.caseSensitive ?? false,
+    marks: doc.marks,
+    hint: doc.hint ?? "",
+  }));
+}
 
 export type AssessmentSeed = {
   id?: string;

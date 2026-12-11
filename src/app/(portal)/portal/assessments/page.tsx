@@ -211,7 +211,7 @@ export default async function AssessmentsPage({
                             ? row.resultsVisible
                               ? `Answered ${row.attempt!.answered} of ${row.questionCount}`
                               : "Handed in · result held until the release date"
-                            : `Pass mark ${row.passMark}% · results released ${formatWat(row.openAt, { day: "numeric", month: "short" })}+ `}
+                            : `Pass mark ${row.passMark}% · results released ${formatWat(row.publishResultsAt, { day: "numeric", month: "short" })}+ `}
                       </span>
                     </span>
                     <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />

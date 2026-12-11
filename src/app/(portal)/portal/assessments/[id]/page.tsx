@@ -21,7 +21,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Meter, Note } from "@/components/ui/empty";
 import { toneStyle } from "@/components/ui/tint";
 import { requireStudent } from "@/lib/session";
-import { currentPaper, listAssessmentsForStudent } from "@/lib/services/assessments";
+import { currentPaper, listAssessmentsForStudent, reviewAttempt } from "@/lib/services/assessments";
 import { studentScope } from "@/lib/services/students";
 import { formatWat, relativeTime } from "@/lib/utils";
 
@@ -65,12 +65,17 @@ export default async function AssessmentPage({
   const percent = view?.attempt.percent ?? null;
   const passed = percent !== null && percent >= row.passMark;
   const showScore = submitted && row.resultsVisible;
+  const review =
+    showScore && view
+      ? await reviewAttempt({ attemptId: String(view.attempt._id), userId: session.user.id, now })
+      : null;
+  const fullyRight = review ? review.rows.filter((line) => line.marks > 0 && line.earned === line.marks).length : 0;
 
   const rules = [
     { icon: Clock, text: `${row.durationMinutes} minutes from the moment you press start.` },
     { icon: ListChecks, text: `${row.questionCount} questions, ${row.totalMarks} marks, one answer each.` },
     { icon: ShieldCheck, text: `Pass mark is ${row.passMark}%. Nothing can be re-opened once handed in.` },
-    { icon: Hourglass, text: `Results release ${formatWat(row.closeAt, { day: "numeric", month: "short" })} onward.` },
+    { icon: Hourglass, text: `Results release ${formatWat(row.publishResultsAt, { day: "numeric", month: "short" })} onward.` },
   ];
 
   return (
@@ -101,7 +106,7 @@ export default async function AssessmentPage({
               <Note tone="success" icon={<CircleCheck className="h-4 w-4" strokeWidth={2} />}>
                 Your paper is handed in and recorded. {row.resultsVisible
                   ? "Your result is shown below."
-                  : `The score appears here on ${formatWat(row.openAt, { day: "numeric", month: "short" })} or as soon as the facilitator releases results.`}
+                  : `The score appears here on ${formatWat(row.publishResultsAt, { day: "numeric", month: "short" })} or as soon as the facilitator releases results.`}
               </Note>
             )}
 
@@ -207,13 +212,107 @@ export default async function AssessmentPage({
                   </div>
                 </div>
                 <p className="mt-4 text-[12px] text-muted-foreground">
-                  The exact answers you chose are not shown. Facilitators keep the paper private so the
-                  same questions stay usable; if you believe a question was wrong, raise it with the
-                  programme office and the bank is reviewed.
+                  {review
+                    ? "Every question below shows what you chose beside the correct answer, so you can see exactly where the marks were won and lost."
+                    : "The exact answers you chose are not shown yet. They appear here once the facilitator releases results for this paper; if you believe a question was wrong, raise it with the programme office and the bank is reviewed."}
                 </p>
               </Card>
             )}
 
+            {review ? (
+              <Card className="p-5">
+                <CardHeader className="mb-4 flex-wrap gap-3">
+                  <CardTitle>Your answers, question by question</CardTitle>
+                  <Badge tone={fullyRight === review.rows.length ? "success" : "neutral"}>
+                    {fullyRight} of {review.rows.length} fully right · {review.marks}/{review.maxMarks} marks
+                  </Badge>
+                </CardHeader>
+                <ol className="space-y-3">
+                  {review.rows.map((line, index) => {
+                    const full = line.marks > 0 && line.earned === line.marks;
+                    return (
+                      <li key={line.id} className="rounded-2xl border border-border bg-surface-2 p-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="min-w-0 break-words text-[13px] font-semibold leading-relaxed text-heading">
+                            <span className="mr-1.5 text-muted-foreground">{index + 1}.</span>
+                            {line.prompt}
+                          </p>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                              full
+                                ? "bg-success-soft text-success"
+                                : line.earned > 0
+                                  ? "bg-warning-soft text-warning"
+                                  : "bg-danger-soft text-danger"
+                            }`}
+                          >
+                            {line.earned}/{line.marks}
+                          </span>
+                        </div>
+                        {line.type === "mcq" ? (
+                          <ul className="mt-2.5 space-y-1">
+                            {line.options.map((option, at) => {
+                              const correct = at === line.correctOption;
+                              const chosen = at === line.given;
+                              return (
+                                <li
+                                  key={at}
+                                  className={`flex items-start gap-2 rounded-lg px-2 py-1 text-[12.5px] leading-relaxed ${
+                                    correct
+                                      ? "bg-success-soft text-heading"
+                                      : chosen
+                                        ? "bg-danger-soft text-heading"
+                                        : "text-muted-foreground"
+                                  }`}
+                                >
+                                  <span className="w-4 shrink-0 font-bold" aria-hidden="true">
+                                    {String.fromCharCode(65 + at)}
+                                  </span>
+                                  <span className="min-w-0 break-words">{option}</span>
+                                  {correct ? (
+                                    <CircleCheck
+                                      className="ml-auto h-3.5 w-3.5 shrink-0 text-success"
+                                      strokeWidth={2.4}
+                                      aria-label="correct answer"
+                                    />
+                                  ) : chosen ? (
+                                    <CircleX
+                                      className="ml-auto h-3.5 w-3.5 shrink-0 text-danger"
+                                      strokeWidth={2.4}
+                                      aria-label="your answer"
+                                    />
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : (
+                          <dl className="mt-2.5 space-y-1 text-[12.5px] leading-relaxed">
+                            <div className="flex flex-wrap gap-x-2">
+                              <dt className="font-semibold text-muted-foreground">You wrote:</dt>
+                              <dd className={`min-w-0 break-words ${full ? "text-success" : "text-danger"}`}>
+                                {line.given ?? "— left blank"}
+                              </dd>
+                            </div>
+                            <div className="flex flex-wrap gap-x-2">
+                              <dt className="font-semibold text-muted-foreground">Accepted:</dt>
+                              <dd className="min-w-0 break-words text-heading">{line.accepted.join(" · ")}</dd>
+                            </div>
+                          </dl>
+                        )}
+                        {line.hint ? (
+                          <p className="mt-2 border-t border-border-soft pt-2 text-[12px] leading-relaxed text-muted-foreground">
+                            {line.hint}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </Card>
+            ) : null}
+
+            {!submitted && (
             <Card className="p-5">
               <CardHeader className="mb-4">
                 <CardTitle>Before you start</CardTitle>
@@ -244,6 +343,7 @@ export default async function AssessmentPage({
                 come back to this page and you return to the same paper with the same time left.
               </p>
             </Card>
+            )}
           </>
         )}
       </div>
@@ -273,7 +373,9 @@ export default async function AssessmentPage({
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted-foreground">Results</dt>
               <dd className="font-semibold text-heading">
-                {row.resultsVisible ? "Released" : `After ${formatWat(row.closeAt, { day: "numeric", month: "short" })}`}
+                {row.resultsVisible
+                  ? "Released"
+                  : `On ${formatWat(row.publishResultsAt, { day: "numeric", month: "short" })}`}
               </dd>
             </div>
           </dl>

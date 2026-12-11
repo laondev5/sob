@@ -607,6 +607,41 @@ Specialist briefs live in `.qoder/agents/`:
       roll-out since 7 Dec 2026 has been `pnpm deploy`. The billing lock is therefore irrelevant to
       shipping — which is the point; it stays relevant to nothing else either, because no schedule lives in
       Actions (see §3, scheduling is the Cloudflare Worker).
+- [x] **Owner's five-feature slice built and clicked through (11 Dec 2026).**
+      * **Cohorts are full CRUD.** `/admin/cohorts` creates, edits and deletes; delete is
+        `super_admin`-only and refuses a cohort anything points at — the UI offers *archive* instead
+        (`status: archived`), which keeps students, results and certificate serials intact.
+        `idFormat` freezes once students exist; the name freezes once certificate serials exist.
+      * **Applicants' documents preview in admin.** `/admin/applications/[id]` mints a 2-minute inline
+        signed URL behind an ownership check and renders the O'Level result and passport in a dialog
+        (`DocumentPreview`, blob-loaded, Retry on failure); Download gets a 10-minute URL. Proved with a
+        real application (`Cohort 2027/A003`) whose two R2 objects decoded in the dialog.
+      * **Papers take MCQ and fill-the-gap questions, scored on submit.** `assessment_questions` rows
+        carry `type`, and fill rows carry `accept[]` + `caseSensitive`; `fillMatches` folds NFKC,
+        collapses whitespace and lower-cases unless the question says otherwise. The bank editor has a
+        card mode and a bulk text mode (`␟`-separated, `=` prefix marks a fill row), replaces the bank
+        atomically, and locks once the window is open or any attempt has started. Proved end to end: a
+        3-question / 6-mark paper was authored through the bulk editor, sat by the seeded student in a
+        real browser (answers autosaved server-side as chosen), and scored **6/6 = 100%** on submit.
+        Admin stats, an attempts table (highest first, auto-closed flagged) and the student's released
+        per-question review all render from the same records.
+      * **Students monitor their own performance.** `/portal/results` shows the running weighted
+        record with every component's weight and meter, the papers one by one (Held → score once
+        released), marked assignments with feedback, grade bands, and the dispute path. Held results are
+        honest about it: a paper's score is invisible until `publishResultsAt`, whichever way the page
+        is reached.
+      * **Certificates are designable and correctable.** `/admin/certificates/design` uploads the logo,
+        seal and signatures (public `brand/` objects, byte-checked, tracked for cleanup) and saves a
+        `settings` design document; `/admin/certificates/[id]` edits one issued certificate with
+        redacted before/after audit rows; `/verify/[token]` renders the same face publicly. Issuance
+        derives `holderName` from the student record, never from free input.
+      Three bugs fell out of the browser pass and are fixed: `rowsFromDocs()` was exported from a
+      `"use client"` module and called by the paper page's Server Component (500 — moved to
+      `src/lib/assessment-draft.ts`); `QuestionBankEditor` called `useMemo` conditionally, so toggling
+      bulk mode changed the hook count and React replaced the page with its error boundary; and four
+      "results release" sentences printed `openAt`/`closeAt` instead of `publishResultsAt`, telling a
+      student their score would appear on the day the window opened. Both pages now print the publish
+      date from the list item, which carries it explicitly.
 - [ ] **The repository is public** — `api.github.com/repos/laondev5/sob` answers without a token. No
       secret is in it (`.env*` is ignored), but `docs/runbook.md` publishes the VPS IP, the `sob-deploy`
       forced-command design, key paths and the nginx/compose layout, and `infra/` is the rest of the map.

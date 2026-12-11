@@ -438,7 +438,11 @@ export async function rosterNames(userIds: string[]): Promise<Map<string, { name
 /** Every cohort with at least one student, for the selector on both admin pages. */
 export async function rosterCohorts(): Promise<Array<{ id: string; name: string; year: number; status: CohortDoc["status"] }>> {
   const { cohorts } = await collections();
-  const rows = await cohorts.find({}, { projection: { name: 1, year: 1, status: 1 } }).sort({ year: -1 }).limit(30).toArray();
+  const rows = await cohorts
+    .find({ archivedAt: null }, { projection: { name: 1, year: 1, status: 1 } })
+    .sort({ year: -1 })
+    .limit(30)
+    .toArray();
   return rows.map((row) => ({
     id: String(row._id),
     name: row.name,

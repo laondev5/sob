@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Check, ScrollText, ShieldX, UserRoundX } from "lucide-react";
+import { BadgeCheck, Check, PenLine, ScrollText, ShieldX, UserRoundX } from "lucide-react";
 import { Art } from "@/components/illustration";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
@@ -81,6 +81,16 @@ export default async function AdminCertificatesPage({
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Link
+          href="/admin/certificates/design"
+          className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+        >
+          <PenLine className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+          Logo, signatures &amp; wording
+        </Link>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Serials issued"
@@ -267,13 +277,25 @@ export default async function AdminCertificatesPage({
                       </Link>
                     </span>
                     <span className="sm:justify-self-end">
-                      {dead ? (
-                        <span className="tint-muted block max-w-[14rem] text-[11px] leading-snug">
-                          Record kept so printed copies still resolve
-                        </span>
-                      ) : (
-                        <RevokeCertificateButton id={row.id} serial={row.serial} />
-                      )}
+                      <span className="flex flex-wrap items-center justify-end gap-1.5">
+                        {dead ? (
+                          <span className="tint-muted block max-w-[14rem] text-[11px] leading-snug">
+                            Record kept so printed copies still resolve
+                          </span>
+                        ) : (
+                          <>
+                            <Link
+                              href={`/admin/certificates/${row.id}`}
+                              className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading transition-colors hover:border-accent"
+                            >
+                              <PenLine className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                              Edit
+                              <span className="sr-only"> certificate {row.serial}</span>
+                            </Link>
+                            <RevokeCertificateButton id={row.id} serial={row.serial} />
+                          </>
+                        )}
+                      </span>
                     </span>
                   </li>
                 );

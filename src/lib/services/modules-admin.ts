@@ -29,7 +29,9 @@ export type AdminCohortOption = { id: string; name: string; year: number; status
 /** Newest first: the curriculum an office edits is almost always the current one. */
 export async function cohortOptions(limit = 12): Promise<AdminCohortOption[]> {
   const { cohorts } = await collections();
-  const rows = await cohorts.find({}).sort({ year: -1 }).limit(limit).toArray();
+  // Archived cohorts are out of the curriculum picker: their modules stay readable by
+  // direct link, but nobody starts new work against an intake that has been put away.
+  const rows = await cohorts.find({ archivedAt: null }).sort({ year: -1 }).limit(limit).toArray();
   return rows.map((row) => ({
     id: row._id!.toHexString(),
     name: row.name,

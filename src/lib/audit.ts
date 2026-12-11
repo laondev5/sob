@@ -22,8 +22,12 @@ export type AuditInput = {
 /** Anything that looks like a credential or an upload path has no business in a log row. */
 const SECRET_KEYS = /^(password|secret|token|authorization|cookie|apikey|api_key|otp|verifytoken)$/i;
 
-function scrub(value: unknown, depth = 0): unknown {
+/** Exported for the test that keeps dates from being flattened into `{}`. */
+export function scrub(value: unknown, depth = 0): unknown {
   if (depth > 4 || value === null || typeof value !== "object") return value;
+  // Rebuilding a Date from Object.entries() produces `{}` — every date in a
+  // before/after payload would silently vanish from the audit log without this.
+  if (value instanceof Date) return value;
   if (Array.isArray(value)) return value.slice(0, 50).map((item) => scrub(item, depth + 1));
   const out: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
