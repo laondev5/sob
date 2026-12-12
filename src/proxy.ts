@@ -23,10 +23,18 @@ export function proxy(req: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
 
   const { pathname, search } = req.nextUrl;
-  if (
-    (pathname.startsWith("/portal") || pathname.startsWith("/admin")) &&
-    !hasSessionCookie(req)
-  ) {
+  const signedIn = hasSessionCookie(req);
+  // Each side gets its own door, so a staff member is not asked to sign in on the
+  // student page (and vice versa); the guards still decide afterwards, by role.
+  if (!signedIn && pathname !== "/admin/sign-in" && pathname.startsWith("/admin")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/admin/sign-in";
+    url.search = `?callbackUrl=${encodeURIComponent(pathname + search)}`;
+    const redirect = NextResponse.redirect(url);
+    redirect.headers.set(CSP_HEADER_NAME, csp);
+    return redirect;
+  }
+  if (!signedIn && pathname.startsWith("/portal")) {
     const url = req.nextUrl.clone();
     url.pathname = "/sign-in";
     url.search = `?callbackUrl=${encodeURIComponent(pathname + search)}`;

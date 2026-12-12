@@ -36,6 +36,17 @@ export async function nextApplicationRef(format: string, vars: Record<string, st
   return renderId(format || "APP/{year}/{seq:4}", seq, vars);
 }
 
+/**
+ * An application reference embeds the cohort's *display* name ("Cohort 2027"),
+ * which contains a space — and a reference is copied out of a receipt, typed
+ * back by hand, and put in URLs. Reduce the name to one token so the ref is
+ * always `^[A-Za-z0-9/_-]+$`.
+ */
+export function applicationRef(cohortName: string, seq: number) {
+  const token = cohortName.replace(/[^A-Za-z0-9]+/g, "") || "SOB";
+  return renderId("{cohort}/A{seq:3}", seq, { cohort: token });
+}
+
 export async function nextStudentRef(format: string, vars: Record<string, string>) {
   const seq = await nextSequence(`student:${vars.cohort ?? "all"}`);
   return renderId(format || "SOB/{cohort}/{seq:3}", seq, vars);

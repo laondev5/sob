@@ -182,7 +182,7 @@ export default async function ResultsPage() {
 
         <Card className="p-5">
           <CardHeader className="mb-4">
-            <CardTitle>How the {100}% is built</CardTitle>
+            <CardTitle>How the overall is built</CardTitle>
             <Badge tone="neutral">Pass line {PASS_PERCENT}%</Badge>
           </CardHeader>
           <div className="space-y-4">

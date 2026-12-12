@@ -69,15 +69,17 @@ function validate(draft: ModuleDraft): Partial<Record<keyof ModuleDraft, string>
 export function ModuleEditor({
   initial,
   nextPosition,
+  defaultCohortId = "",
   onCancel,
 }: {
   initial: ModuleDraft | null;
   nextPosition: number;
+  defaultCohortId?: string;
   onCancel: () => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<ModuleDraft>(
-    () => initial ?? { cohortId: "", ...EMPTY, position: nextPosition },
+    () => initial ?? { cohortId: defaultCohortId, ...EMPTY, position: nextPosition },
   );
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [pending, setPending] = useState(false);

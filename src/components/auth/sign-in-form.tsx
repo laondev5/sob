@@ -16,7 +16,14 @@ import type { z } from "zod";
 
 type FormValues = z.infer<typeof signInSchema>;
 
-export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
+export function SignInForm({
+  callbackUrl,
+  staff = false,
+}: {
+  callbackUrl: string;
+  /** Hides the admission-activation note, which only students need. */
+  staff?: boolean;
+}) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
@@ -171,13 +178,15 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         {linkPending ? "Sending link…" : "Email me a sign-in link"}
       </button>
 
-      <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12px] text-muted-foreground">
-        Admitted but haven’t set a password yet?{" "}
-        <Link href="/activate" className="font-semibold text-heading underline underline-offset-2">
-          Activate your account
-        </Link>
-        .
-      </p>
+      {staff ? null : (
+        <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12px] text-muted-foreground">
+          Admitted but haven’t set a password yet?{" "}
+          <Link href="/activate" className="font-semibold text-heading underline underline-offset-2">
+            Activate your account
+          </Link>
+          .
+        </p>
+      )}
 
       <p className="text-center text-[12px] text-muted-foreground">
         <Link href="/" className="text-heading hover:underline">

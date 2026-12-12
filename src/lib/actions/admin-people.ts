@@ -11,7 +11,7 @@ import type { ApplicationAttachment, ApplicationDoc, Role, StudentDoc } from "@/
 import { sendEmail } from "@/lib/email/send";
 import { AdmissionEmail } from "@/emails/admissions";
 import { limit } from "@/lib/rate-limit";
-import { nextSequence, randomToken, renderId } from "@/lib/refs";
+import { nextSequence, randomToken, applicationRef } from "@/lib/refs";
 import { mintStudentRegId } from "@/lib/services/students";
 import { guardRole, roleOf } from "@/lib/session";
 import { deleteObject } from "@/lib/storage";
@@ -140,7 +140,7 @@ export const createApplicationAction = actionClient
     if (!photo.ok) return fail("uploads", photo.message);
 
     const seq = await nextSequence(`application:${cohort._id!.toHexString()}`);
-    const ref = renderId("{cohort}/A{seq:3}", seq, { cohort: cohort.name });
+    const ref = applicationRef(cohort.name, seq);
     const now = new Date();
     const doc: ApplicationDoc = {
       ref,

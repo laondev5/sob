@@ -140,15 +140,14 @@ export default async function AdminResultsPage({
         />
       </div>
 
-      {rows.length > 0 ? (
-        <ResultsControls
-          cohortId={cohortId.toHexString()}
-          cohortName={cohortName}
-          gate={{ reached: gate.reached, label: gate.label, at: gate.at ? gate.at.toISOString() : null }}
-          releasedCount={released.length}
-          computedCount={rows.length}
-        />
-      ) : null}
+      <ResultsControls
+        cohortId={cohortId.toHexString()}
+        cohortName={cohortName}
+        gate={{ reached: gate.reached, label: gate.label, at: gate.at ? gate.at.toISOString() : null }}
+        releasedCount={released.length}
+        computedCount={rows.length}
+      />
+
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Card className="p-5">

@@ -5,7 +5,6 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { audit } from "@/lib/audit";
-import { idempotent } from "@/lib/idempotency";
 import { STAFF_ROLES } from "@/lib/db/types";
 import { collections } from "@/lib/db/collections";
 import { guardRole, roleOf } from "@/lib/session";
@@ -16,16 +15,17 @@ import {
   computeCohortResults,
   resultsPublicationGate,
   setPublicationDate,
-  type ComputeSummary,
 } from "@/lib/services/results";
 import { objectId } from "@/lib/validation/academic";
 
 /**
  * Releasing marks is the one place where a double press has a real cost: two
- * announcements to two hundred students. So `compute` runs through an
- * idempotency key, `publish date` is an upsert on a unique index, and `announce`
- * leans on the notification's own `{userId, dedupeKey}` uniqueness — a replay
- * cannot produce a second email.
+ * announcements to two hundred students. That risk is held by structure rather
+ * than by an idempotency key: `computeCohortResults` upserts one row per student,
+ * and each announcement is deduped by `notify`'s own `{userId, dedupeKey}`. An
+ * idempotency key here would reply with the stored answer for 24 hours, so an
+ * office that computed early would get "replayed" when they pressed release and
+ * nothing would ever go out.
  */
 
 async function staff() {
@@ -53,37 +53,27 @@ export const computeResultsAction = actionClient
     const rate = await limit(`results:compute:${who.session.user.id}`, 6, "10 m");
     if (!rate.ok) return fail("rate_limited", "Results were computed moments ago. Wait before running it again.");
 
-    const key = `results:compute:${cohortId.toHexString()}:${who.session.user.id}`;
-    const outcome = await idempotent(key, "results.compute", who.session.user.id, async () => {
-      const summary = await computeCohortResults(cohortId, { publish: parsedInput.publish });
-      await audit({
-        actor: who.actor,
-        action: "results.compute",
-        entity: "result",
-        entityId: cohortId.toHexString(),
-        after: {
-          cohort: cohortId.toHexString(),
-          computed: summary.computed,
-          published: summary.published,
-          withheld: summary.withheld,
-          passMark: PASS_PERCENT,
-        },
-      });
-      return summary;
+    const summary = await computeCohortResults(cohortId, { publish: parsedInput.publish });
+    await audit({
+      actor: who.actor,
+      action: "results.compute",
+      entity: "result",
+      entityId: cohortId.toHexString(),
+      after: {
+        cohort: cohortId.toHexString(),
+        computed: summary.computed,
+        published: summary.published,
+        withheld: summary.withheld,
+        passMark: PASS_PERCENT,
+      },
     });
-
-    if (outcome.kind === "busy") {
-      return fail("busy", "A computation is already running for this cohort. Refresh in a moment.");
-    }
-    const summary = outcome.value as ComputeSummary | undefined;
-    if (!summary) return fail("storage", "The computation did not report back. Check the audit log before pressing again.");
 
     revalidatePath("/admin/results");
     revalidatePath("/admin");
     return succeeded({
       ...summary,
       rows: summary.rows.slice(0, 25),
-      replayed: outcome.kind === "replay",
+      replayed: false,
     });
   });
 

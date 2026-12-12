@@ -98,7 +98,9 @@ export const trackSchema = z.object({
     .trim()
     .min(5, "Enter the reference number from your receipt email.")
     .max(60)
-    .regex(/^[A-Za-z0-9/_-]+$/, "That does not look like a reference number."),
+    // Refs built before the cohort token was compacted contain a space
+    // ("Cohort 2027/A003"), so whitespace must be typeable here.
+    .regex(/^[A-Za-z0-9/_\-\s]+$/, "That does not look like a reference number."),
   email: z.string().trim().toLowerCase().email("Enter the email address you applied with."),
 });
 

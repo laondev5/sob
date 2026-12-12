@@ -54,7 +54,10 @@ export default async function NewModulePage({
       </div>
 
       <div className="max-w-[56rem] min-w-0">
-        <NewModuleEditor nextPosition={nextPosition} />
+        <NewModuleEditor
+          nextPosition={nextPosition}
+          cohortId={scopeId ? scopeId.toHexString() : null}
+        />
       </div>
     </div>
   );

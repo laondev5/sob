@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -70,7 +70,6 @@ const STEPS = [
 ];
 
 export function ApplicationWizard({ closesOn }: { closesOn: string }) {
-  const router = useRouter();
   const params = useSearchParams();
   const applicantToken = useUploadToken();
   const [step, setStep] = useState(() => {
@@ -180,8 +179,7 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
       return;
     }
     setStep((s) => Math.min(STEPS.length, s + 1));
-    router.refresh();
-  }, [current.fields, step, olvel, photo, trigger, router]);
+  }, [current.fields, step, olvel, photo, trigger]);
 
   const back = () => setStep((s) => Math.max(1, s - 1));
 

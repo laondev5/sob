@@ -8,9 +8,9 @@ export async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
 
-export async function requireUser() {
+export async function requireUser(signInPath = "/sign-in") {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(signInPath);
   return session;
 }
 
@@ -30,7 +30,7 @@ export async function requireStudent() {
 }
 
 export async function requireStaff() {
-  const session = await requireUser();
+  const session = await requireUser("/admin/sign-in");
   if (!isStaff(roleOf(session))) redirect("/portal");
   return session;
 }

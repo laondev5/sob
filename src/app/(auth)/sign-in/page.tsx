@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { safeCallbackUrl } from "@/lib/validation/auth";
@@ -38,6 +39,13 @@ export default async function SignInPage({
       <div className="mt-6">
         <SignInForm callbackUrl={callbackUrl} />
       </div>
+
+      <p className="mt-5 text-center text-[12px] text-muted-foreground">
+        Programme staff?{" "}
+        <Link href="/admin/sign-in" className="font-semibold text-heading underline underline-offset-2">
+          Staff sign-in
+        </Link>
+      </p>
     </>
   );
 }

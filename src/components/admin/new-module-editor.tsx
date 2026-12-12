@@ -9,8 +9,21 @@ import { ModuleEditor } from "@/components/admin/module-editor";
  * on its own from a Server Component, so this thin client wrapper owns the only
  * behaviour the route needs: Cancel (and a successful save) return to the grid.
  */
-export function NewModuleEditor({ nextPosition }: { nextPosition: number }) {
+export function NewModuleEditor({
+  nextPosition,
+  cohortId,
+}: {
+  nextPosition: number;
+  cohortId: string | null;
+}) {
   const router = useRouter();
   const back = () => router.push("/admin/modules");
-  return <ModuleEditor initial={null} nextPosition={nextPosition} onCancel={back} />;
+  return (
+    <ModuleEditor
+      initial={null}
+      nextPosition={nextPosition}
+      defaultCohortId={cohortId ?? ""}
+      onCancel={back}
+    />
+  );
 }

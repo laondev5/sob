@@ -1,7 +1,7 @@
 import "server-only";
 import { ObjectId } from "mongodb";
 import { collections } from "@/lib/db/collections";
-import { randomToken, renderId, nextSequence } from "@/lib/refs";
+import { randomToken, applicationRef, nextSequence } from "@/lib/refs";
 import { mintStudentRegId } from "@/lib/services/students";
 import type { ApplicationDoc, ApplicationStatus, CohortDoc, UploadDoc } from "@/lib/db/types";
 import type { FileKind } from "@/lib/storage/files";
@@ -202,7 +202,7 @@ export async function submitApplication(
   }
 
   const seq = await nextSequence(`application:${cohort._id!.toHexString()}`);
-  const ref = renderId("{cohort}/A{seq:3}", seq, { cohort: cohort.name });
+  const ref = applicationRef(cohort.name, seq);
   const now = new Date();
 
   const doc: ApplicationDoc = {
@@ -310,6 +310,22 @@ function toView(doc: ApplicationDoc): ApplicationView {
 }
 
 /**
+ * The reference as a case-insensitive regex. The receipt prints the cohort's own
+ * casing — legacy refs carry a space ("Cohort 2027/A003"), current ones do not
+ * ("Cohort2027/A004") — and the applicant may type either shape. Whitespace is
+ * therefore optional between every character, on the stored side too, and the
+ * user's characters are escaped so `/` or `(` cannot act as syntax.
+ */
+export function refLookupPattern(ref: string) {
+  return ref
+    .trim()
+    .replace(/\s+/g, "")
+    .split("")
+    .map(escapeRegex)
+    .join("\\s*");
+}
+
+/**
  * Tracking needs both the reference and the address, and the comparison is exact.
  * A reference alone would let anyone walk the sequence and read other people's
  * admission status.
@@ -317,7 +333,7 @@ function toView(doc: ApplicationDoc): ApplicationView {
 export async function trackApplication(ref: string, email: string) {
   const { applications } = await collections();
   const doc = await applications.findOne({
-    ref: ref.trim().toUpperCase(),
+    ref: { $regex: `^${refLookupPattern(ref)}$`, $options: "i" },
     email: email.trim().toLowerCase(),
   });
   if (!doc) return null;

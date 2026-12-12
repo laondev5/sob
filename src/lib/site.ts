@@ -11,6 +11,7 @@ export const APPLY_LABEL = "Apply for admission";
 export const PUBLIC_NAV = [
   { href: "/programme", label: "Programme" },
   { href: "/news", label: "News" },
+  { href: "/track", label: "Track application" },
 ] as const;
 
 /**

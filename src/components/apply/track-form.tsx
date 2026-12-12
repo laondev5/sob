@@ -73,6 +73,10 @@ export function TrackForm({ initialRef, initialEmail }: { initialRef: string; in
       toast.error(payload && !payload.ok ? payload.message : "That lookup failed.", {
         duration: ERROR_DURATION,
       });
+    } catch {
+      toast.error("We could not check that reference. Try again in a moment.", {
+        duration: ERROR_DURATION,
+      });
     } finally {
       setChecking(false);
     }
@@ -101,7 +105,7 @@ export function TrackForm({ initialRef, initialEmail }: { initialRef: string; in
         <div className="mt-4 space-y-3.5">
           <div>
             <Label htmlFor="ref">Reference number</Label>
-            <Input id="ref" placeholder="C2027/A014" autoComplete="off" {...register("ref")} />
+            <Input id="ref" placeholder="Cohort2027/A014" autoComplete="off" {...register("ref")} />
             <FieldError>{errors.ref?.message}</FieldError>
           </div>
           <div>

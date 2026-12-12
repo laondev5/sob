@@ -98,7 +98,7 @@ export default async function AdminOverviewPage() {
         <Card className="p-5">
           <CardHeader className="mb-4">
             <CardTitle>What is ready in the admin portal</CardTitle>
-            <Badge tone="neutral">Phase 4 in progress</Badge>
+            <Badge tone="success">Every screen is live</Badge>
           </CardHeader>
           <div className="grid gap-5 sm:grid-cols-2">
             {ADMIN_NAV.map((section, i) => (
@@ -139,8 +139,8 @@ export default async function AdminOverviewPage() {
             ))}
           </div>
           <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12px] text-muted-foreground">
-            Admissions, timetable publishing, results release and the news editor are the next build
-            phases. Each one appears in the sidebar as soon as it opens.
+            Every screen in the sidebar is built against the database. A zero on this page means the
+            collection is empty, not that the feature is missing.
           </p>
         </Card>
       </div>
@@ -210,8 +210,8 @@ export default async function AdminOverviewPage() {
               <IdCard className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
             </span>
             <p className="min-w-0 text-[12.5px] leading-snug text-muted-foreground">
-              Certificates, results release and the review queue open in Phase 4. Nothing here is
-              estimated — a tile appears when its data exists.
+              Results release, certificates and the review queue read the same records the office
+              maintains. Nothing here is estimated — a tile appears when its data exists.
             </p>
           </div>
         </Card>
