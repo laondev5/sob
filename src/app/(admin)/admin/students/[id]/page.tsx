@@ -7,7 +7,6 @@ import {
   CircleCheck,
   CircleExclamationPoint,
   ClipboardList,
-  ExternalLink,
   FileText,
   Hourglass,
   IdCard,
@@ -18,6 +17,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Art, Sparkle } from "@/components/illustration";
+import { DocumentPreview } from "@/components/apply/document-preview";
 import { AttendanceEditor } from "@/components/admin/attendance-editor";
 import { PersonDelete } from "@/components/admin/people-delete";
 import { Badge } from "@/components/ui/badge";
@@ -630,7 +630,7 @@ function AdmissionDocument({
   image = false,
 }: {
   title: string;
-  file: { filename: string; bytes: number };
+  file: { key: string; filename: string; mime: string; bytes: number };
   url: string | null;
   image?: boolean;
 }) {
@@ -656,15 +656,14 @@ function AdmissionDocument({
         </div>
       </div>
       {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="press mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast"
-        >
-          <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-          Open securely
-        </a>
+        <div className="mt-3">
+          <DocumentPreview
+            attachment={file}
+            src={url}
+            label="Open securely"
+            variant="cta"
+          />
+        </div>
       ) : (
         <span className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-surface text-[12px] font-semibold text-muted-foreground">
           <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />

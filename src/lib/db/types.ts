@@ -42,7 +42,13 @@ export interface CohortDoc {
 export interface StudentDoc {
   _id?: ObjectId;
   userId: string;
-  cohortId: ObjectId;
+  /**
+   * `null` when the student was kept while their cohort was deleted. They keep
+   * their account, registration number and marks, appear as "Unassigned" on the
+   * roster, and can be placed on another cohort — which mints a new number from
+   * that cohort's template.
+   */
+  cohortId: ObjectId | null;
   regId: string;
   fullName: string;
   email: string;

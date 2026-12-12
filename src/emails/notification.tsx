@@ -42,7 +42,7 @@ export function NotificationEmail({
               alt={LOGO_ALT}
               style={styles.logo}
             />
-            <Text style={styles.sub}>Sanctuary of Grace · Kaduna</Text>
+            <Text style={styles.sub}>A PIGD programme · Nigeria</Text>
           </Section>
           <Section style={styles.content}>
             <Text style={styles.to}>Hello {recipientName},</Text>
@@ -61,7 +61,7 @@ export function NotificationEmail({
           </Section>
           <Section style={styles.footer}>
             <Text style={styles.fine}>
-              PIGD School of Biodiversity · Sanctuary of Grace, Kaduna
+              PIGD · School of Biodiversity · pigds.org
             </Text>
           </Section>
         </Container>

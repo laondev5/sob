@@ -54,3 +54,19 @@ export function relativeTime(date: Date) {
   if (days < 7) return `${days} d ago`;
   return formatWat(date, { day: "numeric", month: "short" });
 }
+
+/**
+ * Relative to a deadline still ahead. `relativeTime` is past-tense only, so a future
+ * close date rendered with it read "just now" — a working deadline looking expired.
+ */
+export function timeUntil(date: Date) {
+  const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
+  if (minutes <= -1) return relativeTime(date);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `in ${hours} h`;
+  const days = Math.round(hours / 24);
+  if (days <= 30) return `in ${days} d`;
+  return formatWat(date, { day: "numeric", month: "short" });
+}

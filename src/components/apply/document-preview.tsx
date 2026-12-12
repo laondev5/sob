@@ -16,7 +16,7 @@ type Attachment = { key: string; filename: string; mime: string };
 type DocumentPreviewProps = {
   attachment: Attachment;
   label?: string;
-  variant?: "pill" | "icon" | "chip";
+  variant?: "pill" | "icon" | "chip" | "cta";
 } & ({ applicantToken: string; src?: undefined } | { src: string; applicantToken?: undefined });
 
 /**
@@ -44,12 +44,16 @@ export function DocumentPreview({
             ? "press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:border-accent hover:text-heading"
             : variant === "chip"
               ? "press inline-flex max-w-full items-center gap-1.5 rounded-lg bg-surface px-2.5 py-1 text-left text-[12px] font-semibold text-heading underline-offset-4 hover:underline"
-              : "press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent"
+              : variant === "cta"
+                ? "press inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-accent text-[12.5px] font-semibold text-accent-contrast"
+                : "press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent"
         }
         aria-label={variant === "icon" ? `${label} ${attachment.filename}` : undefined}
       >
         {variant === "chip" ? (
           <FileText className="h-3.5 w-3.5 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />
+        ) : variant === "cta" ? (
+          <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
         ) : (
           <Eye className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
         )}
@@ -187,7 +191,7 @@ function PreviewDialog({
             <p className="truncate text-[13.5px] font-semibold text-heading">{attachment.filename}</p>
             <p className="text-[11.5px] text-muted-foreground">
               {presetSrc
-                ? "Staff preview · the link expires in two minutes"
+                ? "Staff preview · private, short-lived link"
                 : "Private preview · the link lasts two minutes and only works for you"}
             </p>
           </div>

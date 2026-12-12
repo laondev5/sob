@@ -57,8 +57,10 @@ async function suggestions(): Promise<CohortDraft> {
     endsAt: asLagosInstant(ends),
     regOpenAt: asLagosInstant(opens),
     regCloseAt: asLagosInstant(closes, "23:59"),
-    idFormat: `SOB/C${year}/{seq:3}`,
-    certSerialFormat: `SOB-${year}-{seq:3}`,
+    // Tokens, not the prefilled year: an admin who changes the academic year after this
+    // form loads would otherwise mint SOB/C2027/… for 2030 students.
+    idFormat: "SOB/C{year}/{seq:3}",
+    certSerialFormat: "SOB-{year}-{seq:3}",
   };
 }
 

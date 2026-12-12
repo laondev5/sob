@@ -34,7 +34,7 @@ export const STUDENT_NAV: readonly NavGroup[] = [
     items: [
       { href: "/portal", label: "Overview", icon: LayoutDashboard, exact: true },
       { href: "/portal/modules", label: "Modules & materials", icon: BookOpen },
-      { href: "/portal/assignments", label: "Assignments", icon: FileText },
+      { href: "/portal/assignments", label: "Assignments & assessments", icon: FileText },
     ],
   },
   {
@@ -50,10 +50,7 @@ export const STUDENT_NAV: readonly NavGroup[] = [
   },
   {
     group: "Progress",
-    items: [
-      { href: "/portal/assessments", label: "Assessments", icon: ClipboardCheck },
-      { href: "/portal/results", label: "Results & record", icon: GraduationCap },
-    ],
+    items: [{ href: "/portal/results", label: "Results & record", icon: GraduationCap }],
   },
   {
     group: "Account",
@@ -109,6 +106,15 @@ export const ADMIN_NAV: readonly NavGroup[] = [
 export const NAV_BY_KEY = { student: STUDENT_NAV, admin: ADMIN_NAV } as const;
 export type NavKey = keyof typeof NAV_BY_KEY;
 
+/**
+ * Detail routes that belong to a merged nav page and therefore have no item of
+ * their own. `/portal/assessments/[id]` is still the exam runner behind the
+ * "Assessments" tab, so its crumb should name that tab, not fall back to Overview.
+ */
+const CRUMB_ALIASES: ReadonlyArray<{ prefix: string; label: string }> = [
+  { prefix: "/portal/assessments", label: "Assignments & assessments" },
+];
+
 export function crumbFor(pathname: string, nav: readonly NavGroup[] = STUDENT_NAV) {
   let best: { label: string; length: number } | null = null;
   for (const section of nav) {
@@ -116,6 +122,13 @@ export function crumbFor(pathname: string, nav: readonly NavGroup[] = STUDENT_NA
       const matches = item.exact ? pathname === item.href : pathname.startsWith(item.href);
       if (matches && (!best || item.href.length > best.length)) {
         best = { label: item.label, length: item.href.length };
+      }
+    }
+  }
+  if (nav === STUDENT_NAV) {
+    for (const alias of CRUMB_ALIASES) {
+      if (pathname.startsWith(alias.prefix) && (!best || alias.prefix.length > best.length)) {
+        best = { label: alias.label, length: alias.prefix.length };
       }
     }
   }

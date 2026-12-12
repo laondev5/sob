@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Archive, ArrowLeft, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Archive, ArrowLeft, ExternalLink, ShieldCheck, TriangleAlert, UserPlus } from "lucide-react";
+import { AssignStudent } from "@/components/admin/assign-student";
 import { CohortArchive } from "@/components/admin/cohort-archive";
 import { CohortDelete } from "@/components/admin/cohort-delete";
 import { CohortEditor } from "@/components/admin/cohort-editor";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Note } from "@/components/ui/empty";
-import { blockersOf, cohortView } from "@/lib/services/admin-cohorts";
+import { cohortView, unassignedStudents } from "@/lib/services/admin-cohorts";
 import { requireStaff, roleOf } from "@/lib/session";
 import { formatWat } from "@/lib/utils";
 
@@ -38,8 +39,23 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
   if (!row) notFound();
 
   const win = WINDOW_COPY[row.window];
-  const blockers = blockersOf(row.counts);
   const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+  /* What a delete takes with it, in words an admin can weigh. Students are asked
+     about separately; certificates block a delete outright. */
+  const purge: string[] = [];
+  const tally = (n: number, one: string, many = `${one}s`) => {
+    if (n > 0) purge.push(`${n} ${n === 1 ? one : many}`);
+  };
+  tally(row.counts.sessions, "class", "classes");
+  tally(row.counts.modules, "cohort module");
+  tally(row.counts.assignments, "assignment");
+  tally(row.counts.assessments, "paper");
+  tally(row.counts.results, "result record");
+  tally(row.counts.applications, "application");
+  tally(row.counts.invitations, "open invitation");
+
+  const unassigned = canWrite && !row.archivedAt ? await unassignedStudents() : [];
 
   return (
     <div className="mx-auto max-w-[62rem] space-y-5">
@@ -90,6 +106,15 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
           {plural(row.counts.modules, "module")}
           <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
         </Link>
+        {canWrite ? (
+          <Link
+            href={`/admin/students/invite?cohort=${row.id}`}
+            className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/60 bg-accent-soft px-3 font-semibold text-accent-strong no-underline hover:border-accent"
+          >
+            <UserPlus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            Invite a student
+          </Link>
+        ) : null}
       </div>
 
       {row.archivedAt ? (
@@ -172,27 +197,69 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
         </Card>
       ) : null}
 
+      {unassigned.length > 0 ? (
+        <Card className="p-5">
+          <CardHeader className="mb-3">
+            <CardTitle>Place unassigned students</CardTitle>
+          </CardHeader>
+          <p className="mb-3 text-[12.5px] leading-relaxed text-muted-foreground">
+            {unassigned.length === 1
+              ? "This student lost their cohort when it was deleted."
+              : `These ${unassigned.length} students lost their cohort when it was deleted.`}{" "}
+            Placing one here mints a new registration number from{" "}
+            <b className="font-mono text-[12px]">{row.idFormat}</b>, opens their timetable and emails them.
+          </p>
+          <ul className="space-y-2">
+            {unassigned.map((person) => (
+              <li
+                key={person.userId}
+                className="flex flex-wrap items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2.5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-heading">{person.fullName}</span>
+                  <span className="block truncate text-[11.5px] text-muted-foreground">
+                    {person.email} · {person.regId || "no reg number"}
+                  </span>
+                </span>
+                <AssignStudent
+                  userId={person.userId}
+                  fullName={person.fullName}
+                  cohortId={row.id}
+                  cohortName={row.name}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       {canWrite ? (
         <Card className="p-5">
           <CardHeader className="mb-3">
             <CardTitle>Delete permanently</CardTitle>
           </CardHeader>
-          {blockers.length > 0 ? (
+          {row.counts.certificates > 0 ? (
             <Note
               tone="warn"
               icon={<TriangleAlert className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}
             >
-              This cohort cannot be deleted: it still has {blockers.join(", ")}. Archive it above — every
-              record stays and it can be restored — or set its status to <strong>completed</strong> to close
-              applications and keep the history.
+              {plural(row.counts.certificates, "certificate")} {row.counts.certificates === 1 ? "was" : "were"}{" "}
+              issued under this cohort, and a public verification link may still be in an employer’s hands.
+              Certificates are never deleted with a cohort. Archive it instead — it leaves{" "}
+              <code className="font-mono">/apply</code> and every picker while every record stays readable.
             </Note>
           ) : isSuper ? (
-            <CohortDelete id={row.id} name={row.name} />
+            <CohortDelete
+              id={row.id}
+              name={row.name}
+              students={row.counts.students}
+              purge={purge}
+            />
           ) : (
             <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              Nothing references this cohort, so it is safe to remove — but only a super admin can delete a
-              cohort, because the dates it carries are the dates strangers were told. Archiving is the
-              reversible move and is available to any admin.
+              {row.counts.students > 0
+                ? `This cohort has ${plural(row.counts.students, "student")}. Deleting a cohort that carries people — with them or without them — is reserved for a super admin. Archiving is the reversible move and is available to any admin.`
+                : "Nothing has been recorded against this cohort, so it is safe to remove — but only a super admin can delete a cohort, because the dates it carries are the dates strangers were told. Archiving is the reversible move and is available to any admin."}
             </p>
           )}
         </Card>

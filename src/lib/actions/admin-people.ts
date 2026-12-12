@@ -5,13 +5,14 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { audit, type Actor } from "@/lib/audit";
-import { getDb } from "@/lib/db/client";
 import { collections } from "@/lib/db/collections";
 import type { ApplicationAttachment, ApplicationDoc, Role, StudentDoc } from "@/lib/db/types";
 import { sendEmail } from "@/lib/email/send";
 import { AdmissionEmail } from "@/emails/admissions";
+import { notify } from "@/lib/notifications";
 import { limit } from "@/lib/rate-limit";
 import { nextSequence, randomToken, applicationRef } from "@/lib/refs";
+import { removeStudentAccount } from "@/lib/services/student-removal";
 import { mintStudentRegId } from "@/lib/services/students";
 import { guardRole, roleOf } from "@/lib/session";
 import { deleteObject } from "@/lib/storage";
@@ -506,11 +507,12 @@ export const updateStudentAction = actionClient
     }
 
     const now = new Date();
+    const nextCohortId = new ObjectId(parsedInput.cohortId);
     const patch: Partial<StudentDoc> = {
       fullName: parsedInput.fullName,
       email: parsedInput.email,
       regId: parsedInput.regId,
-      cohortId: new ObjectId(parsedInput.cohortId),
+      cohortId: nextCohortId,
       status: parsedInput.status,
     };
 
@@ -531,20 +533,20 @@ export const updateStudentAction = actionClient
 
     // Enrollment rows drive reminders and rosters; a student moved or closed on
     // this screen but not there would keep appearing in the old cohort's jobs.
-    const oldCohort = String(existing.cohortId);
-    const newCohort = String(patch.cohortId);
+    const previousCohortId = existing.cohortId;
+    const newCohort = nextCohortId.toHexString();
     const enrollStatus = parsedInput.status === "active" ? "active" : "removed";
-    if (oldCohort !== newCohort) {
+    if (previousCohortId && previousCohortId.toHexString() !== newCohort) {
       await enrollments.updateOne(
-        { cohortId: existing.cohortId, userId: parsedInput.userId },
+        { cohortId: previousCohortId, userId: parsedInput.userId },
         { $set: { status: "removed" } },
       );
     }
     await enrollments.updateOne(
-      { cohortId: patch.cohortId, userId: parsedInput.userId },
+      { cohortId: nextCohortId, userId: parsedInput.userId },
       {
         $set: { status: enrollStatus, name: parsedInput.fullName, email: parsedInput.email },
-        $setOnInsert: { cohortId: patch.cohortId, userId: parsedInput.userId, createdAt: now },
+        $setOnInsert: { cohortId: nextCohortId, userId: parsedInput.userId, createdAt: now },
       },
       { upsert: true },
     );
@@ -572,19 +574,7 @@ export const deleteStudentAction = actionClient
     const rate = await limit(`people-delete:${who.id}`, 10, "10 m");
     if (!rate.ok) return fail("rate_limited", "That is a lot of deletions at once. Reload the roster.");
 
-    const {
-      students,
-      certificates,
-      applications,
-      enrollments,
-      attendance,
-      submissions,
-      attempts,
-      results,
-      notifications,
-      invitations,
-      users,
-    } = await collections();
+    const { students, certificates } = await collections();
     const existing = await students.findOne({ userId: parsedInput.userId });
     if (!existing) return fail("not_found", "That student has already been removed.");
 
@@ -600,40 +590,7 @@ export const deleteStudentAction = actionClient
       );
     }
 
-    const [nAttendance, nSubmissions, nAttempts, nResults] = await Promise.all([
-      attendance.countDocuments({ userId: parsedInput.userId }),
-      submissions.countDocuments({ userId: parsedInput.userId }),
-      attempts.countDocuments({ userId: parsedInput.userId }),
-      results.countDocuments({ userId: parsedInput.userId }),
-    ]);
-
-    await Promise.all([
-      attendance.deleteMany({ userId: parsedInput.userId }),
-      submissions.deleteMany({ userId: parsedInput.userId }),
-      attempts.deleteMany({ userId: parsedInput.userId }),
-      results.deleteMany({ userId: parsedInput.userId }),
-      enrollments.deleteMany({ userId: parsedInput.userId }),
-      notifications.deleteMany({ userId: parsedInput.userId }),
-      invitations.deleteMany({ email: existing.email }),
-    ]);
-    // The admission record stays: it is the application, not the enrolment.
-    await applications.updateMany(
-      { studentUserId: parsedInput.userId },
-      { $set: { studentUserId: null, updatedAt: new Date() } },
-    );
-    await students.deleteOne({ userId: parsedInput.userId });
-
-    /* The sign-in account goes too — a deleted student who can still log in is a
-       data-retention problem. Better Auth's session/account tables are not part of
-       the app's typed collections, so they are reached directly. */
-    const oid = ObjectId.isValid(parsedInput.userId) ? new ObjectId(parsedInput.userId) : null;
-    const match = oid ? { $or: [{ userId: parsedInput.userId }, { userId: oid }] } : { userId: parsedInput.userId };
-    const db = await getDb();
-    await Promise.all([
-      db.collection("session").deleteMany(match),
-      db.collection("account").deleteMany(match),
-      users.deleteOne(oid ? { _id: oid } : { id: parsedInput.userId }),
-    ]);
+    const removed = await removeStudentAccount(existing);
 
     await audit({
       actor: who.actor,
@@ -642,14 +599,114 @@ export const deleteStudentAction = actionClient
       entityId: parsedInput.userId,
       before: {
         regId: existing.regId,
-        cohortId: String(existing.cohortId),
+        cohortId: existing.cohortId ? String(existing.cohortId) : null,
         status: existing.status,
-        removed: { attendance: nAttendance, submissions: nSubmissions, attempts: nAttempts, results: nResults },
+        removed,
       },
       redact: true,
     });
     revalidatePeople();
     return succeeded({ userId: parsedInput.userId, fullName: existing.fullName });
+  });
+
+const assignInput = z.object({
+  userId: z.string().trim().min(4).max(40),
+  cohortId: objectId,
+});
+
+/**
+ * Places an existing — deliberately unassigned — student on a cohort. This is the
+ * recovery path after a cohort is deleted with its students kept: their accounts
+ * and marks survive, but they have no timetable. A new registration number is
+ * minted from the target cohort's template so their id matches the intake they
+ * now belong to, the enrollment row is opened, and the student is emailed through
+ * the notification outbox. Deliberately narrow: a student already on a cohort is
+ * moved from their own record, where the certificate and numbering guards live.
+ */
+export const assignStudentToCohortAction = actionClient
+  .inputSchema(assignInput)
+  .action(async ({ parsedInput }) => {
+    const who = await writer();
+    if (!who) return fail("forbidden", "Only the programme team can place a student on a cohort.");
+
+    const rate = await limit(`people:${who.id}`, 60, "10 m");
+    if (!rate.ok) return fail("rate_limited", "That is a lot of changes at once. Give it a minute.");
+
+    const { students, cohorts, certificates, enrollments } = await collections();
+    const student = await students.findOne({ userId: parsedInput.userId });
+    if (!student) return fail("not_found", "That student record no longer exists. Reload the roster.");
+    if (student.cohortId) {
+      return fail(
+        "assigned",
+        `${student.fullName} is already on a cohort. Move them from their student record instead.`,
+      );
+    }
+
+    const cohort = await cohorts.findOne({ _id: new ObjectId(parsedInput.cohortId) });
+    if (!cohort) return fail("cohort", "That cohort no longer exists. Reload and pick another.");
+    if (cohort.archivedAt) {
+      return fail(
+        "archived",
+        `“${cohort.name}” is archived, so it cannot take students. Restore it first, or choose another cohort.`,
+      );
+    }
+
+    const certificate = await certificates.findOne({ userId: parsedInput.userId });
+    if (certificate) {
+      return fail(
+        "has_certificate",
+        `${student.fullName} holds certificate ${certificate.serial}. Placing them on another cohort would contradict the award, so their record has to stay where it is.`,
+      );
+    }
+
+    const regId = await mintStudentRegId(cohort);
+    const now = new Date();
+    await students.updateOne({ userId: parsedInput.userId }, { $set: { cohortId: cohort._id!, regId } });
+
+    // One active enrollment per student, pointing at the cohort they now sit in.
+    await enrollments.updateMany(
+      { userId: parsedInput.userId, status: "active" },
+      { $set: { status: "removed" } },
+    );
+    await enrollments.updateOne(
+      { cohortId: cohort._id!, userId: parsedInput.userId },
+      {
+        $set: { status: "active", name: student.fullName, email: student.email },
+        $setOnInsert: { cohortId: cohort._id!, userId: parsedInput.userId, createdAt: now },
+      },
+      { upsert: true },
+    );
+
+    // The email leg is queued, never sent inline: the cron outbox owns delivery.
+    await notify({
+      userId: parsedInput.userId,
+      email: student.email,
+      type: "admission",
+      title: `You have been placed in ${cohort.name}`,
+      body: `Your registration number is ${regId}. Classes begin ${formatWat(cohort.startsAt, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })}. Your timetable and materials are in the portal.`,
+      href: "/portal",
+      dedupeKey: `cohort-place:${cohort._id!.toHexString()}`,
+    });
+
+    await audit({
+      actor: who.actor,
+      action: "student.cohort_assign",
+      entity: "student",
+      entityId: parsedInput.userId,
+      before: { cohortId: null, regId: student.regId },
+      after: { cohortId: String(cohort._id), regId },
+      redact: true,
+    });
+    revalidatePeople(undefined, parsedInput.userId);
+    revalidatePath("/admin/cohorts");
+    revalidatePath(`/admin/cohorts/${String(cohort._id)}`);
+    revalidatePath("/portal");
+    return succeeded({ userId: parsedInput.userId, regId, cohortName: cohort.name });
   });
 
 /** The name (and optionally email) mirrored onto the sign-in account and enrollments. */

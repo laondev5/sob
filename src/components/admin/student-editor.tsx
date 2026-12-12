@@ -155,11 +155,17 @@ export function StudentEditor({
   );
 }
 
-export function StudentInvite({ cohorts }: { cohorts: CohortOption[] }) {
+export function StudentInvite({
+  cohorts,
+  defaultCohortId,
+}: {
+  cohorts: CohortOption[];
+  defaultCohortId?: string;
+}) {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [cohortId, setCohortId] = useState(cohorts[0]?.id ?? "");
+  const [cohortId, setCohortId] = useState(defaultCohortId ?? cohorts[0]?.id ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ regId: string; email: string } | null>(null);

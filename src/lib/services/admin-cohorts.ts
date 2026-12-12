@@ -216,3 +216,28 @@ export function blockersOf(counts: CohortCounts): string[] {
     plural(counts[key], one),
   );
 }
+
+export type UnassignedStudent = {
+  userId: string;
+  fullName: string;
+  email: string;
+  regId: string;
+  admittedAt: string;
+};
+
+/**
+ * Students kept when their cohort was deleted. They still have an account and a
+ * registration number but no cohort, so the portal says "not assigned yet" and
+ * nothing marks them. The cohort detail page offers to place them on that cohort.
+ */
+export async function unassignedStudents(limit = 50): Promise<UnassignedStudent[]> {
+  const { students } = await collections();
+  const rows = await students.find({ cohortId: null }).sort({ admittedAt: 1 }).limit(limit).toArray();
+  return rows.map((row) => ({
+    userId: row.userId,
+    fullName: row.fullName,
+    email: row.email,
+    regId: row.regId,
+    admittedAt: row.admittedAt.toISOString(),
+  }));
+}

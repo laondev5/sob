@@ -189,7 +189,7 @@ export async function listRoster(input: {
   }
 
   const rows: RosterRow[] = paged.map((student) => {
-    const cohortKey = String(student.cohortId);
+    const cohortKey = student.cohortId ? String(student.cohortId) : "";
     const attended = credited.get(student.userId) ?? 0;
     const held = heldByUser.get(student.userId) ?? 0;
     return {
@@ -347,7 +347,11 @@ export async function studentRecord(userId: string): Promise<StudentRecord | nul
   const assignmentNames = new Map(assignmentTitles.map((row) => [String(row._id), row.title]));
   const papers = new Map(paperTitles.map((row) => [String(row._id), row]));
 
-  const attendance = await studentAttendance(student.cohortId, trimmed);
+  // A student kept when their cohort was deleted has no timetable to read marks
+  // against, so the summary is empty rather than a query for `cohortId: null`.
+  const attendance = student.cohortId
+    ? await studentAttendance(student.cohortId, trimmed)
+    : { rows: [], present: 0, late: 0, absent: 0, excused: 0, held: 0, percent: 0 };
 
   return {
     student,

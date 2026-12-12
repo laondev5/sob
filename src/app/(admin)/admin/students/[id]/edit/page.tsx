@@ -43,7 +43,7 @@ export default async function EditStudentPage({ params }: { params: Promise<{ id
           regId={student.regId}
           fullName={student.fullName}
           email={student.email}
-          cohortId={String(student.cohortId)}
+          cohortId={student.cohortId ? String(student.cohortId) : ""}
           status={student.status}
           cohorts={cohorts}
         />

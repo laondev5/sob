@@ -9,7 +9,9 @@ import { collections } from "@/lib/db/collections";
 import { STAFF_ROLES, type CohortDoc, type Role } from "@/lib/db/types";
 import { guardRole, roleOf } from "@/lib/session";
 import { limit } from "@/lib/rate-limit";
-import { cohortDoc, cohortForYear, blockersOf, countsForCohort } from "@/lib/services/admin-cohorts";
+import { cohortDoc, cohortForYear, countsForCohort } from "@/lib/services/admin-cohorts";
+import { purgeCohortRecords } from "@/lib/services/cohort-purge";
+import { removeStudentAccount } from "@/lib/services/student-removal";
 import { cohortSchema, objectId } from "@/lib/validation/academic";
 
 /**
@@ -258,7 +260,111 @@ export const saveCohortAction = actionClient
     }
   });
 
-const deleteInput = z.object({ id: objectId, confirmName: z.string().trim().min(1).max(120) });
+const deleteInput = z.object({
+  id: objectId,
+  confirmName: z.string().trim().min(1).max(120),
+  /**
+   * What happens to the cohort's students. Omitted means "not decided yet":
+   * the action answers `choose_students` rather than guessing, so no caller can
+   * wipe a roster without saying so. A cohort with no students needs no mode.
+   */
+  mode: z.enum(["cohort_only", "with_students"]).optional(),
+});
+
+/**
+ * Deletes a cohort and everything it owns. Two rules still hold:
+ *
+ * 1. **Typed name** — the only thing that says which cohort was meant.
+ * 2. **No certificates, ever.** A certificate is an award an employer may still
+ *    verify at `/verify/[token]`; deleting the cohort behind it would leave a
+ *    public page vouching for a record that no longer exists. Such a cohort gets
+ *    archived, not deleted.
+ *
+ * A cohort with students asks which way to go: `with_students` removes each
+ * student's account and marks through the same path as the student delete;
+ * `cohort_only` keeps them, detaches them (`cohortId: null`) and leaves every reg
+ * number intact. They can then be placed on another cohort from its detail page,
+ * which mints a new number from that cohort's template and emails them.
+ */
+export const deleteCohortAction = actionClient
+  .inputSchema(deleteInput)
+  .action(async ({ parsedInput }) => {
+    const session = await guardRole("super_admin");
+    if (!session) {
+      return fail("forbidden", "Only a super admin can delete a cohort. Mark it completed instead.");
+    }
+    const who = {
+      id: session.user.id,
+      actor: { user: { id: session.user.id, email: session.user.email, role: roleOf(session) } },
+    };
+    // Generous because the guard below refuses almost every attempt, and a shared budget
+    // would let one admin's failed typos lock the others out of a real deletion.
+    const rate = await limit(`cohort-delete:${who.id}`, 10, "10 m");
+    if (!rate.ok) return fail("rate_limited", "That is a lot of deletions at once. Reload the cohort list.");
+
+    const { cohorts, students } = await collections();
+    const existing = await cohortDoc(parsedInput.id);
+    if (!existing) return fail("not_found", "That cohort has already been deleted.");
+
+    /* Typed, not clicked: the name is the only thing that says which cohort was meant, and
+       two cohorts can share a year after a rename. */
+    if (parsedInput.confirmName.trim().toLowerCase() !== existing.name.trim().toLowerCase()) {
+      return fail("name_mismatch", `Type the cohort name exactly — “${existing.name}” — to delete it.`);
+    }
+
+    const [counts, studentRows] = await Promise.all([
+      countsForCohort(existing._id!),
+      students.find({ cohortId: existing._id! }).toArray(),
+    ]);
+
+    if (counts.certificates > 0) {
+      return fail(
+        "has_certificates",
+        `${counts.certificates} certificate${counts.certificates === 1 ? " was" : "s were"} issued under this cohort. A public verification link may still be in an employer’s hands, so certificates are never deleted with a cohort. Archive it instead — every record stays readable.`,
+      );
+    }
+
+    if (studentRows.length > 0 && !parsedInput.mode) {
+      const n = studentRows.length;
+      return fail(
+        "choose_students",
+        `This cohort has ${n} student${n === 1 ? "" : "s"}. Say whether to delete them with the cohort or keep them unassigned.`,
+      );
+    }
+
+    const mode = studentRows.length > 0 ? parsedInput.mode! : "cohort_only";
+    const purge = await purgeCohortRecords(existing._id!);
+
+    let studentsDeleted = 0;
+    let studentsDetached = 0;
+    if (mode === "with_students") {
+      for (const student of studentRows) {
+        await removeStudentAccount(student);
+        studentsDeleted += 1;
+      }
+    } else if (studentRows.length > 0) {
+      // Kept students lose the cohort pointer, not their account or reg number.
+      await students.updateMany({ cohortId: existing._id! }, { $set: { cohortId: null } });
+      studentsDetached = studentRows.length;
+    }
+
+    await cohorts.deleteOne({ _id: existing._id! });
+    await audit({
+      actor: who.actor,
+      action: "cohort.delete",
+      entity: "cohort",
+      entityId: parsedInput.id,
+      before: fieldsOf(existing),
+      after: {
+        mode,
+        studentsDeleted,
+        studentsDetached,
+        removedRecords: purge,
+      },
+    });
+    revalidateCohorts(String(existing._id));
+    return succeeded({ id: parsedInput.id, name: existing.name, studentsDeleted, studentsDetached });
+  });
 
 /**
  * Archiving is the reversible half of "delete" that the owner asked for: the cohort
@@ -302,53 +408,3 @@ export const archiveCohortAction = actionClient
     return succeeded({ id: parsedInput.id, name: existing.name, archived: parsedInput.archived, changed: true });
   });
 
-/**
- * Deleting is for a cohort that was created by mistake and has never been used. Anything
- * with history gets archived or `completed`, which keeps the record and closes the window.
- */
-export const deleteCohortAction = actionClient
-  .inputSchema(deleteInput)
-  .action(async ({ parsedInput }) => {
-    const session = await guardRole("super_admin");
-    if (!session) {
-      return fail("forbidden", "Only a super admin can delete a cohort. Mark it completed instead.");
-    }
-    const who = {
-      id: session.user.id,
-      actor: { user: { id: session.user.id, email: session.user.email, role: roleOf(session) } },
-    };
-    // Generous because the guard below refuses almost every attempt, and a shared budget
-    // would let one admin's failed typos lock the others out of a real deletion.
-    const rate = await limit(`cohort-delete:${who.id}`, 10, "10 m");
-    if (!rate.ok) return fail("rate_limited", "That is a lot of deletions at once. Reload the cohort list.");
-
-    const existing = await cohortDoc(parsedInput.id);
-    if (!existing) return fail("not_found", "That cohort has already been deleted.");
-
-    /* Typed, not clicked: the name is the only thing that says which cohort was meant, and
-       two cohorts can share a year after a rename. */
-    if (parsedInput.confirmName.trim().toLowerCase() !== existing.name.trim().toLowerCase()) {
-      return fail("name_mismatch", `Type the cohort name exactly — “${existing.name}” — to delete it.`);
-    }
-
-    const counts = await countsForCohort(existing._id!);
-    const blockers = blockersOf(counts);
-    if (blockers.length > 0) {
-      return fail(
-        "in_use",
-        `This cohort still has ${blockers.join(", ")}. Deleting it would strand every one of those records. Archive it instead — it leaves the pickers and /apply while every record stays — or set it to “completed”.`,
-      );
-    }
-
-    const { cohorts } = await collections();
-    await cohorts.deleteOne({ _id: existing._id! });
-    await audit({
-      actor: who.actor,
-      action: "cohort.delete",
-      entity: "cohort",
-      entityId: parsedInput.id,
-      before: fieldsOf(existing),
-    });
-    revalidateCohorts();
-    return succeeded({ id: parsedInput.id, name: existing.name });
-  });

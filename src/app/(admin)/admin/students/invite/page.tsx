@@ -8,9 +8,18 @@ import { requireRole } from "@/lib/session";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invite a student" };
 
-export default async function InviteStudentPage() {
+export default async function InviteStudentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cohort?: string }>;
+}) {
   await requireRole("admin", "super_admin");
-  const cohorts = await rosterCohorts();
+  const [cohorts, params] = await Promise.all([rosterCohorts(), searchParams]);
+
+  // The cohort detail page links here with `?cohort=…` so the form opens on the
+  // intake the admin was looking at. An unknown id falls back to the default.
+  const requested = params.cohort?.trim() ?? "";
+  const defaultCohortId = cohorts.some((row) => row.id === requested) ? requested : undefined;
 
   return (
     <div className="space-y-5">
@@ -33,7 +42,7 @@ export default async function InviteStudentPage() {
         <CardHeader className="mb-4">
           <CardTitle>Who are we inviting?</CardTitle>
         </CardHeader>
-        <StudentInvite cohorts={cohorts} />
+        <StudentInvite cohorts={cohorts} defaultCohortId={defaultCohortId} />
       </Card>
     </div>
   );

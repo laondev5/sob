@@ -39,7 +39,11 @@ describe("crumbFor", () => {
 
   it("labels nested routes by their longest matching section", () => {
     expect(crumbFor("/portal/notifications")).toBe("Notifications");
-    expect(crumbFor("/portal/assessments/4/attempt")).toBe("Assessments");
+    expect(crumbFor("/portal/assignments/4")).toBe("Assignments & assessments");
+  });
+
+  it("maps the exam runner back to the merged coursework page", () => {
+    expect(crumbFor("/portal/assessments/4/attempt")).toBe("Assignments & assessments");
   });
 
   it("falls back to Overview for an unknown path", () => {

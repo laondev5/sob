@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck, Clock, FileText, Inbox, SquarePen } from "lucide-react";
+import { ArrowRight, CircleCheck, ClipboardCheck, Clock, FileText, Inbox, SquarePen } from "lucide-react";
+import { AssessmentsPane } from "@/components/portal/assessments-pane";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
@@ -7,10 +8,10 @@ import { toneFor, toneStyle } from "@/components/ui/tint";
 import { requireStudent } from "@/lib/session";
 import { listAssignments } from "@/lib/services/assignments";
 import { studentScope } from "@/lib/services/students";
-import { formatWat, relativeTime } from "@/lib/utils";
+import { formatWat, relativeTime, timeUntil } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Assignments" };
+export const metadata = { title: "Assignments & assessments" };
 
 const STATE_LABEL: Record<string, string> = {
   unopened: "Opens later",
@@ -34,20 +35,68 @@ const FILTERS = [
 export default async function AssignmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string }>;
+  searchParams: Promise<{ state?: string; tab?: string }>;
 }) {
   const session = await requireStudent();
   const params = await searchParams;
   const scope = await studentScope(session.user.id);
   const now = new Date();
+  const tab = params.tab === "assessments" ? "assessments" : "assignments";
 
   if (!scope) {
     return (
       <Empty
         icon={<FileText />}
         title="No cohort assigned yet"
-        hint="Assignments are set per cohort. Once admissions attach you to a cohort, everything your facilitators publish appears here."
+        hint="Assignments and papers are set per cohort. Once admissions attach you to a cohort, everything your facilitators publish appears here."
       />
+    );
+  }
+
+  const tabs = (
+    <div className="space-y-2">
+      <nav
+        aria-label="Coursework"
+        className="flex w-full gap-1 rounded-2xl border border-border bg-surface p-1 sm:w-fit"
+      >
+        {(
+          [
+            { key: "assignments", label: "Assignments", icon: FileText },
+            { key: "assessments", label: "Assessments", icon: ClipboardCheck },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const on = tab === item.key;
+          return (
+            <Link
+              key={item.key}
+              href={item.key === "assignments" ? "/portal/assignments" : "/portal/assignments?tab=assessments"}
+              aria-current={on ? "page" : undefined}
+              className={`press inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-semibold no-underline transition-colors sm:flex-none ${
+                on
+                  ? "bg-accent text-accent-contrast"
+                  : "text-muted-foreground hover:bg-surface-2 hover:text-heading"
+              }`}
+            >
+              <Icon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <p className="text-[12px] text-muted-foreground">
+        Assignments are work you hand in; assessments are the timed papers you sit. Both stay in this
+        one desk.
+      </p>
+    </div>
+  );
+
+  if (tab === "assessments") {
+    return (
+      <div className="space-y-5">
+        {tabs}
+        <AssessmentsPane scope={scope} state={params.state} />
+      </div>
     );
   }
 
@@ -70,6 +119,7 @@ export default async function AssignmentsPage({
 
   return (
     <div className="space-y-5">
+      {tabs}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Set for you"
@@ -81,7 +131,7 @@ export default async function AssignmentsPage({
         <Stat
           label="Still to do"
           value={counts.outstanding ?? 0}
-          foot={best ? `Next closes ${relativeTime(best.dueAt)}` : "Nothing outstanding"}
+          foot={best ? `Next closes ${timeUntil(best.dueAt)}` : "Nothing outstanding"}
           tone={best ? "clay" : "moss"}
           icon={SquarePen}
           emphasis
@@ -177,7 +227,7 @@ export default async function AssignmentsPage({
                       </span>
                       <span className="mt-1 block truncate text-[11.5px] font-semibold">
                         Due {formatWat(row.dueAt, { weekday: "short", day: "numeric", month: "short" })} at{" "}
-                        {formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} WAT · {relativeTime(row.dueAt)}
+                        {formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} WAT · {timeUntil(row.dueAt)}
                       </span>
                       {row.submission && (
                         <span className="tint-muted mt-1 block truncate text-[11.5px]">

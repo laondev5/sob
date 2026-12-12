@@ -5,8 +5,10 @@ import {
   CircleExclamationPoint,
   GraduationCap,
   IdCard,
+  LayoutGrid,
   MailExclamationPoint,
   Search,
+  Table2,
   UserPlus,
   UserRound,
   Users,
@@ -20,8 +22,8 @@ import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
 import type { StudentDoc } from "@/lib/db/types";
 import { requireStaff, roleOf } from "@/lib/session";
-import { listRoster, rosterCohorts, type RosterStatus } from "@/lib/services/roster";
-import { formatWat, relativeTime } from "@/lib/utils";
+import { listRoster, rosterCohorts, type RosterRow, type RosterStatus } from "@/lib/services/roster";
+import { cn, formatWat, relativeTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Students & roster" };
@@ -47,7 +49,7 @@ const STATUS_TONE: Record<StudentDoc["status"], "success" | "gold" | "danger" | 
 export default async function StudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ cohort?: string; q?: string; status?: string; page?: string; view?: string }>;
 }) {
   const session = await requireStaff();
   const canWrite = roleOf(session) === "admin" || roleOf(session) === "super_admin";
@@ -58,6 +60,7 @@ export default async function StudentsPage({
   const q = params.q?.trim() ?? "";
   const page = Math.max(1, Number(params.page ?? "1") || 1);
   const cohortParam = params.cohort?.trim() ?? "";
+  const view = params.view === "cards" ? "cards" : "table";
 
   /* `resolveCohortId` deliberately falls back to the current cohort, which would
      silently rewrite an explicit "All cohorts" view. Only a well-formed id from
@@ -72,15 +75,22 @@ export default async function StudentsPage({
   const missingReg = Math.max(0, roster.counts.total - roster.counts.withRegId);
   const selectedName = cohorts.find((row) => row.id === String(cohortId))?.name ?? null;
 
-  const filterHref = (over: { cohort?: string | null; status?: string | null; page?: number }) => {
+  const filterHref = (over: {
+    cohort?: string | null;
+    status?: string | null;
+    page?: number;
+    view?: "table" | "cards";
+  }) => {
     const next = new URLSearchParams();
     const cohort = over.cohort !== undefined ? over.cohort : cohortParam;
     const nextStatus = over.status !== undefined ? over.status : status === "all" ? "" : status;
     const nextPage = over.page !== undefined ? over.page : 1;
+    const nextView = over.view !== undefined ? over.view : view;
     if (cohort) next.set("cohort", cohort);
     if (q) next.set("q", q);
     if (nextStatus && nextStatus !== "all") next.set("status", nextStatus);
     if (nextPage > 1) next.set("page", String(nextPage));
+    if (nextView === "cards") next.set("view", "cards");
     const query = next.toString();
     return query ? `/admin/students?${query}` : "/admin/students";
   };
@@ -150,6 +160,7 @@ export default async function StudentsPage({
           <form method="GET" action="/admin/students" className="relative w-full max-w-[17rem] md:ml-auto">
             {cohortParam ? <input type="hidden" name="cohort" value={cohortParam} /> : null}
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+            {view === "cards" ? <input type="hidden" name="view" value="cards" /> : null}
             <label className="sr-only" htmlFor="roster-q">
               Search by name, email or registration number
             </label>
@@ -167,6 +178,34 @@ export default async function StudentsPage({
               className="h-10 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-[13px] text-fg placeholder:text-muted-foreground focus:border-accent focus:outline-none"
             />
           </form>
+          <div
+            role="group"
+            aria-label="Roster layout"
+            className="hidden items-center gap-1 rounded-xl border border-border bg-surface p-1 lg:flex"
+          >
+            {(
+              [
+                { key: "table", label: "Table", icon: Table2 },
+                { key: "cards", label: "Cards", icon: LayoutGrid },
+              ] as const
+            ).map((option) => {
+              const Icon = option.icon;
+              const on = view === option.key;
+              return (
+                <Link
+                  key={option.key}
+                  href={filterHref({ view: option.key })}
+                  aria-pressed={on}
+                  className={`press inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold no-underline transition-colors ${
+                    on ? "bg-accent text-accent-contrast" : "text-muted-foreground hover:text-heading"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {option.label}
+                </Link>
+              );
+            })}
+          </div>
         </CardHeader>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -273,73 +312,28 @@ export default async function StudentsPage({
           />
         ) : (
           <>
-            {/* Grid above lg, stacked cards below — seven columns cannot survive 390px. */}
-            <div className="mt-4 hidden grid-cols-[minmax(0,2.2fr)_8.5rem_minmax(0,1.1fr)_7rem_6.5rem_minmax(0,1fr)_2.5rem] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>Student</span>
-              <span>Reg number</span>
-              <span>Cohort</span>
-              <span>Status</span>
-              <span>Attendance</span>
-              <span>Last activity</span>
-              <span>
-                <span className="sr-only">Open</span>
-              </span>
-            </div>
-            <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {roster.rows.map((row, index) => {
-                const tone = toneFor(row.regId || row.userId, index);
-                const href = `/admin/students/${encodeURIComponent(row.userId)}`;
-                return (
-                  <li key={row.userId}>
-                    <Link
-                      href={href}
-                      style={toneStyle(tone)}
-                      className="lift tint-card press block p-3.5 no-underline lg:grid lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span className="tint-chip inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold">
-                          {String(index + 1 + (roster.page - 1) * roster.pageSize).padStart(2, "0")}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-[13.5px] font-semibold">{row.fullName}</span>
-                          <span className="block truncate text-[11.5px]">{row.email}</span>
-                        </span>
-                      </span>
-                      <span className="mt-2 block text-[12px] font-semibold tracking-[0.03em] lg:mt-0">
-                        {row.regId ? (
-                          row.regId
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[11.5px] font-bold">
-                            <CircleExclamationPoint className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-                            Missing
-                          </span>
-                        )}
-                      </span>
-                      <span className="tint-muted mt-1 block truncate text-[12px] lg:mt-0">
-                        {row.cohortName}
-                      </span>
-                      <span className="mt-2 lg:mt-0">
-                        <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
-                      </span>
-                      <span className="mt-2 block text-[12px] font-semibold lg:mt-0">
-                        {row.attendancePercent === null
-                          ? "Not marked yet"
-                          : `${row.attendancePercent}%`}
-                      </span>
-                      <span className="tint-muted mt-1 block truncate text-[11.5px] lg:mt-0">
-                        Admitted {formatWat(row.admittedAt, { day: "numeric", month: "short" })} ·{" "}
-                        {relativeTime(row.admittedAt)}
-                      </span>
-                      <ArrowRight
-                        className="mt-2 h-4 w-4 shrink-0 lg:mt-0 lg:justify-self-end"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            {view === "cards" ? (
+              <RosterCards
+                rows={roster.rows}
+                page={roster.page}
+                pageSize={roster.pageSize}
+                className="mt-4"
+              />
+            ) : (
+              <>
+                {/* Table by default on wide screens; seven columns cannot survive 390px,
+                    so the same rows render as cards below lg. */}
+                <div className="mt-4 hidden lg:block">
+                  <RosterTable rows={roster.rows} page={roster.page} pageSize={roster.pageSize} />
+                </div>
+                <RosterCards
+                  rows={roster.rows}
+                  page={roster.page}
+                  pageSize={roster.pageSize}
+                  className="mt-4 lg:hidden"
+                />
+              </>
+            )}
           </>
         )}
 
@@ -382,13 +376,171 @@ export default async function StudentsPage({
   );
 }
 
+function RosterTable({ rows, page, pageSize }: { rows: RosterRow[]; page: number; pageSize: number }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border-soft">
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="border-b border-border bg-surface-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+            <th scope="col" className="w-12 px-3 py-2.5 font-bold">
+              #
+            </th>
+            <th scope="col" className="min-w-[14rem] px-3 py-2.5 font-bold">
+              Student
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-bold">
+              Reg number
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-bold">
+              Cohort
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-bold">
+              Status
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-bold">
+              Attendance
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-bold">
+              Last activity
+            </th>
+            <th scope="col" className="px-3 py-2.5">
+              <span className="sr-only">Open</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border-soft">
+          {rows.map((row, index) => {
+            const href = `/admin/students/${encodeURIComponent(row.userId)}`;
+            return (
+              <tr key={row.userId} className="transition-colors hover:bg-surface-2">
+                <td className="px-3 py-2.5">
+                  <span
+                    style={toneStyle(toneFor(row.regId || row.userId, index))}
+                    className="tint-chip inline-flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold"
+                  >
+                    {String(index + 1 + (page - 1) * pageSize).padStart(2, "0")}
+                  </span>
+                </td>
+                <td className="max-w-[22rem] px-3 py-2.5">
+                  <Link href={href} className="block min-w-0 no-underline">
+                    <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
+                      {row.fullName}
+                    </span>
+                    <span className="block truncate text-[11.5px] text-muted-foreground">{row.email}</span>
+                  </Link>
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-[12px] font-semibold tracking-[0.03em] text-heading">
+                  {row.regId ? (
+                    row.regId
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-danger">
+                      <CircleExclamationPoint className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                      Missing
+                    </span>
+                  )}
+                </td>
+                <td className="max-w-[14rem] truncate px-3 py-2.5 text-[12px] text-muted-foreground">
+                  {row.cohortName}
+                </td>
+                <td className="px-3 py-2.5">
+                  <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-[12px] font-semibold text-heading">
+                  {row.attendancePercent === null ? (
+                    <span className="font-normal text-muted-foreground">Not marked yet</span>
+                  ) : (
+                    `${row.attendancePercent}%`
+                  )}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-[11.5px] text-muted-foreground">
+                  Admitted {formatWat(row.admittedAt, { day: "numeric", month: "short" })} ·{" "}
+                  {relativeTime(row.admittedAt)}
+                </td>
+                <td className="px-3 py-2.5 text-right">
+                  <Link
+                    href={href}
+                    aria-label={`Open ${row.fullName}`}
+                    className="press inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground no-underline hover:bg-surface hover:text-heading"
+                  >
+                    <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RosterCards({
+  rows,
+  page,
+  pageSize,
+  className,
+}: {
+  rows: RosterRow[];
+  page: number;
+  pageSize: number;
+  className?: string;
+}) {
+  return (
+    <ul className={cn("space-y-2.5", className)}>
+      {rows.map((row, index) => {
+        const tone = toneFor(row.regId || row.userId, index);
+        const href = `/admin/students/${encodeURIComponent(row.userId)}`;
+        return (
+          <li key={row.userId}>
+            <Link
+              href={href}
+              style={toneStyle(tone)}
+              className="lift tint-card press block p-3.5 no-underline"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="tint-chip inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11.5px] font-bold">
+                  {String(index + 1 + (page - 1) * pageSize).padStart(2, "0")}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[13.5px] font-semibold">{row.fullName}</span>
+                  <span className="block truncate text-[11.5px]">{row.email}</span>
+                </span>
+              </span>
+              <span className="mt-2 block text-[12px] font-semibold tracking-[0.03em]">
+                {row.regId ? (
+                  row.regId
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11.5px] font-bold">
+                    <CircleExclamationPoint className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                    Missing
+                  </span>
+                )}
+              </span>
+              <span className="tint-muted mt-1 block truncate text-[12px]">{row.cohortName}</span>
+              <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
+                <span className="text-[12px] font-semibold">
+                  {row.attendancePercent === null ? "Not marked yet" : `${row.attendancePercent}% attendance`}
+                </span>
+              </span>
+              <span className="tint-muted mt-1.5 block truncate text-[11.5px]">
+                Admitted {formatWat(row.admittedAt, { day: "numeric", month: "short" })} ·{" "}
+                {relativeTime(row.admittedAt)}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
  * An invitation is not a student: there is no userId, no cohort row, nothing to
  * mark. It gets its own panel so the roster counts stay honest about who is
  * actually enrolled.
  */
-function InvitedPanel({ invited }: { invited: Awaited<ReturnType<typeof listRoster>>["invited"] }) {
-  if (invited.length === 0) {
+function InvitedPanel({ invited }: { invited: Awaited<ReturnType<typeof listRoster>>["invited"] }) {  if (invited.length === 0) {
     return (
       <Empty
         className="mt-4"
