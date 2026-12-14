@@ -86,7 +86,7 @@ type View = (typeof VIEWS)[number];
 
 const DAY = 86_400_000;
 
-/** Monday of the WAT week containing `date`, built from WAT parts so no UTC
+/** Monday of the UTC+1 week containing `date`, built from UTC+1 parts so no UTC
  * day-boundary can shift which week a Sunday-evening class belongs to. */
 function weekStartUtc(date: Date): Date {
   const key = watDayKey(date); // YYYY-MM-DD in Lagos
@@ -294,7 +294,7 @@ export default async function TimetablePage({
           value={ahead.length}
           foot={
             ahead[0]
-              ? `Next: ${formatWat(ahead[0].startsAt, { weekday: "short", day: "numeric", month: "short" })} WAT`
+              ? `Next: ${formatWat(ahead[0].startsAt, { weekday: "short", day: "numeric", month: "short" })} UTC+1`
               : "Nothing scheduled — reminders have no class to send for"
           }
           tone="leaf"
@@ -306,7 +306,7 @@ export default async function TimetablePage({
           foot={
             liveToday > 0
               ? "Check-in is open around each class start"
-              : "No class falls on today in West Africa Time"
+              : "No class falls on today in UTC+1"
           }
           tone="water"
           icon={Radio}
@@ -492,7 +492,7 @@ export default async function TimetablePage({
                                   month: "short",
                                 })}{" "}
                                 {formatWat(row.startsAt, { hour: "2-digit", minute: "2-digit" })}–
-                                {formatWat(row.endsAt, { hour: "2-digit", minute: "2-digit" })} WAT
+                                {formatWat(row.endsAt, { hour: "2-digit", minute: "2-digit" })} UTC+1
                               </span>
                             </Link>
                           </div>

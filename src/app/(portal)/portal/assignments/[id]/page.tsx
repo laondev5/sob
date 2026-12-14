@@ -47,7 +47,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
   const closed = row.state === "closed" || row.state === "unopened";
   const blockedReason =
     row.state === "unopened"
-      ? `Submissions open on ${formatWat(row.openAt, { day: "numeric", month: "long" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} WAT.`
+      ? `Submissions open on ${formatWat(row.openAt, { day: "numeric", month: "long" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} UTC+1.`
       : row.state === "closed"
         ? "The deadline and the two-day grace window have both passed. If you were ill or offline, write to your facilitator — only they can reopen it."
         : null;
@@ -89,7 +89,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
         <Stat
           label="Closes"
           value={formatWat(row.dueAt, { day: "numeric", month: "short" })}
-          foot={`${relativeTime(row.dueAt)} · ${formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} WAT`}
+          foot={`${relativeTime(row.dueAt)} · ${formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} UTC+1`}
           tone={row.state === "due_soon" || row.state === "grace" ? "clay" : "gold"}
           icon={Clock}
           emphasis
@@ -233,7 +233,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
             </CardHeader>
             <p className="text-[13px] font-semibold text-heading">
               {submission
-                ? `${formatWat(submission.submittedAt, { day: "numeric", month: "long", year: "numeric" })} · ${formatWat(submission.submittedAt, { hour: "2-digit", minute: "2-digit" })} WAT`
+                ? `${formatWat(submission.submittedAt, { day: "numeric", month: "long", year: "numeric" })} · ${formatWat(submission.submittedAt, { hour: "2-digit", minute: "2-digit" })} UTC+1`
                 : "Not yet"}
             </p>
             <p className="mt-1 text-[11.5px] text-muted-foreground">

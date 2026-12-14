@@ -8,7 +8,8 @@ keying and resizing:
                   to the edge is removed, which is what keeps the cream midrib
                   strokes inside the leaves — a plain colour key would erase them too.
   icon-plate.png  the icon exactly as supplied, cream plate and all: the app icon.
-  lockup.png      the full horizontal logo, cropped to its content.
+  lockup.png      the full horizontal logo, cropped to its content and stripped of
+                  the programme tagline the supplied artwork carries.
   src/app/icon.png, apple-icon.png, opengraph-image.png — Next picks these up as the
                   site icon, the touch icon and the social card without any metadata.
 
@@ -78,6 +79,39 @@ def flood_key_plate(image: Image.Image) -> Image.Image:
     return rgba
 
 
+def strip_tagline(image: Image.Image) -> Image.Image:
+    """Drop the "A PIGD PROGRAMME" rule and caption from the supplied lockup.
+
+    The office's artwork bakes a programme tagline under the wordmark, which
+    contradicts the school's standalone identity. The orange rule sits at a
+    predictable height on the right of the mark; erase everything right of the
+    leaves from that row down, leaving the three-leaf mark intact.
+    """
+    rgba = image.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    x0 = int(w * 0.37)
+    need = max(20, int(w * 0.02))
+    cut = None
+    for y in range(h):
+        hits = 0
+        for x in range(x0, w):
+            r, g, b, a = px[x, y]
+            if a > 128 and r > 200 and 90 < g < 160 and b < 90:
+                hits += 1
+                if hits >= need:
+                    cut = y
+                    break
+        if cut is not None:
+            break
+    if cut is None:
+        return rgba
+    for y in range(cut - 1, h):
+        for x in range(x0, w):
+            px[x, y] = (0, 0, 0, 0)
+    return rgba
+
+
 def trim(image: Image.Image, pad: int = 8) -> Image.Image:
     box = ImageChops.invert(image.split()[3]).getbbox()
     if not box:
@@ -106,7 +140,7 @@ def main():
     plate = trim(icon.convert("RGBA")).resize((512, 512), Image.LANCZOS)
     plate.save("public/brand/icon-plate.png")
 
-    word = trim(lockup.convert("RGBA"))
+    word = trim(strip_tagline(lockup.convert("RGBA")))
     word = word.resize((1200, round(word.height * 1200 / word.width)), Image.LANCZOS)
     word.save("public/brand/lockup.png")
 

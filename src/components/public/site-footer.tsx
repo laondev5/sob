@@ -31,7 +31,7 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
           <div>
             <BrandLockupOnDark height={40} className="max-w-full" />
             <p className="mt-3 max-w-[34ch] text-[13px] leading-relaxed">
-              A nine-month, live-online programme training Africa&rsquo;s next conservation
+              A nine-month, live-online programme training the next generation of conservation
               practitioners — from field craft to policy.
             </p>
           </div>
@@ -64,8 +64,8 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
                   {contactEmail}
                 </a>
               </li>
-              <li>Kaduna, Nigeria</li>
-              <li>Mon&ndash;Fri, 9:00&ndash;17:00 WAT</li>
+              <li>Online · open worldwide</li>
+              <li>Mon&ndash;Fri, 9:00&ndash;17:00 UTC+1</li>
             </ul>
           </div>
           <div>
@@ -81,7 +81,7 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 py-6 text-[12px]">
-          <span>&copy; {year} PIGD. All rights reserved.</span>
+          <span>&copy; {year} School of Biodiversity. All rights reserved.</span>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {LEGAL_LINKS.map((item) => (
               <li key={item.href}>
@@ -94,7 +94,7 @@ export function SiteFooter({ contactEmail }: { contactEmail: string }) {
               </li>
             ))}
           </ul>
-          <span className="sm:ml-auto">Filed in Africa/Lagos time (WAT).</span>
+          <span className="sm:ml-auto">All times are UTC+1.</span>
         </div>
       </div>
     </footer>

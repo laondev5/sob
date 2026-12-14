@@ -125,9 +125,9 @@ await db.collection("enrollments").updateOne(
 
 const sessions = db.collection("class_sessions");
 const upcoming = [
-  { title: "Foundations of Biodiversity", facilitator: "Dr. N. Adeyemi", offset: 55 },
-  { title: "Field Survey Methods", facilitator: "Prof. C. Eze", offset: 24 * 60 + 40 },
-  { title: "Conservation Policy in Nigeria", facilitator: "B. Lawal", offset: 3 * 24 * 60 + 30 },
+  { title: "Foundations of Biodiversity", facilitator: "Dr. Laila Haddad", offset: 55 },
+  { title: "Field Survey Methods", facilitator: "Prof. Carlos Alvarez", offset: 24 * 60 + 40 },
+  { title: "Conservation Policy & Governance", facilitator: "Dr. Anika Brandt", offset: 3 * 24 * 60 + 30 },
 ];
 for (const [index, item] of upcoming.entries()) {
   const startsAt = new Date(now.getTime() + item.offset * 60 * 1000);
@@ -157,12 +157,12 @@ const MODULES = [
     title: "Foundations of Biodiversity & Ecology",
     short: "Foundations",
     icon: "sprout",
-    facilitator: "Dr. Chinedu Okafor",
-    summary: "What biodiversity is, how ecosystems work and why Africa's living systems are under pressure.",
+    facilitator: "Dr. Mateo Silva",
+    summary: "What biodiversity is, how ecosystems work and why living systems everywhere are under pressure.",
     topics: [
       "What biodiversity is and why it matters",
       "Ecosystem structure and function",
-      "Threats and drivers of loss in Africa",
+      "Threats and drivers of loss worldwide",
       "Introduction to conservation practice",
     ],
     outcomes: [
@@ -176,7 +176,7 @@ const MODULES = [
     title: "Taxonomy & Systematics",
     short: "Taxonomy",
     icon: "bug",
-    facilitator: "Dr. Halima Sani",
+    facilitator: "Dr. Yuki Tanaka",
     summary: "Classification, identification keys, museum and herbarium practice, and the role of systematics in conservation.",
     topics: [
       "Principles of classification and nomenclature",
@@ -195,7 +195,7 @@ const MODULES = [
     title: "Conservation Genetics",
     short: "Genetics",
     icon: "dna",
-    facilitator: "Dr. Chinedu Okafor",
+    facilitator: "Dr. Mateo Silva",
     summary: "Genetic diversity, small populations, inbreeding and the use of molecular tools in conservation decisions.",
     topics: [
       "Genetic diversity and effective population size",
@@ -214,7 +214,7 @@ const MODULES = [
     title: "Ecosystems & Field Methods",
     short: "Field methods",
     icon: "trees",
-    facilitator: "Prof. Emeka Nwankwo",
+    facilitator: "Prof. Ingrid Lindqvist",
     summary: "Survey design, transects, quadrats, sampling and safe field practice.",
     topics: [
       "Survey design and sampling frameworks",
@@ -233,7 +233,7 @@ const MODULES = [
     title: "Wildlife Monitoring & Data",
     short: "Monitoring",
     icon: "binoculars",
-    facilitator: "Dr. Aisha Garba",
+    facilitator: "Dr. Elif Kaya",
     summary: "Camera traps, occupancy modelling, data quality and open data practice.",
     topics: [
       "Camera trapping and acoustic monitoring",
@@ -252,7 +252,7 @@ const MODULES = [
     title: "Community Conservation",
     short: "Community",
     icon: "users",
-    facilitator: "Mrs. Tolu Adebayo",
+    facilitator: "Ms. Hannah Weber",
     summary: "Participatory approaches, livelihoods, conflict resolution and benefit sharing.",
     topics: [
       "Stakeholder mapping and engagement",
@@ -271,10 +271,10 @@ const MODULES = [
     title: "Policy, Law & Ethics",
     short: "Policy",
     icon: "scale",
-    facilitator: "Barr. Ngozi Eze",
+    facilitator: "Adv. Sofia Marchetti",
     summary: "National and international frameworks, permitting, ethics and community rights.",
     topics: [
-      "Nigerian conservation law and institutions",
+      "National conservation law and institutions",
       "CBD, CITES and World Heritage",
       "Permits and research approvals",
       "Research and field ethics",
@@ -290,7 +290,7 @@ const MODULES = [
     title: "Climate Change & Biodiversity",
     short: "Climate",
     icon: "cloud-sun",
-    facilitator: "Dr. Musa Danjuma",
+    facilitator: "Dr. Tomás Herrera",
     summary: "Climate-biodiversity interactions, resilience, adaptation and restoration.",
     topics: [
       "Species distribution under climate pressure",
@@ -309,7 +309,7 @@ const MODULES = [
     title: "Capstone Project & Careers",
     short: "Capstone",
     icon: "award",
-    facilitator: "Prof. Emeka Nwankwo",
+    facilitator: "Prof. Ingrid Lindqvist",
     summary: "Deliver a conservation project, present your findings and prepare for the comprehensive final examination.",
     topics: [
       "Scoping a deliverable project",
@@ -342,15 +342,15 @@ const PUBLICATIONS = [
     excerpt:
       "The School of Biodiversity is accepting applications for its next nine-month cohort. Here is what to prepare and the dates that matter.",
     category: "announcement",
-    coverImage: "/media/climate-march.jpg",
-    coverAlt: "A community climate march, a frame from PIGD field footage",
+    coverImage: "/media/planting-community.jpg",
+    coverAlt: "Two people planting a sapling on a grassy bank beside a lake",
     author: "Admissions Office",
     tags: ["admissions", "cohort"],
     publishedAt: new Date(`${year - 1}-11-20T09:00:00.000Z`),
     body: [
       { type: "p", text: "Applications for the next cohort of the School of Biodiversity are open. The programme runs nine months, entirely online, with one live class each month delivered over Google Meet." },
       { type: "h2", text: "What to have ready" },
-      { type: "p", text: "A secondary school certificate (O’Level) or equivalent, a passport photograph and a short statement about why you want to join. The form takes about fifteen minutes and you can save a draft and return to it." },
+      { type: "p", text: "A secondary school certificate or its equivalent, a passport photograph and a short statement about why you want to join. The form takes about fifteen minutes and you can save a draft and return to it." },
       { type: "p", text: "Every application receives a reference number immediately, and a decision by email within ten working days." },
       { type: "quote", text: "We look for curiosity, commitment and a connection to the living world — not just a certificate." },
       { type: "h2", text: "Dates" },
@@ -358,18 +358,18 @@ const PUBLICATIONS = [
     ],
   },
   {
-    slug: "students-survey-afi-mountain-corridor",
-    title: "Students survey the Afi Mountain corridor",
+    slug: "students-survey-montane-forest-corridor",
+    title: "Students survey a montane forest corridor",
     excerpt:
-      "A field practicum weekend turned into a baseline dataset for one of the most important primate corridors in West Africa.",
+      "A field practicum weekend turned into a baseline dataset for one of the most important wildlife corridors in the tropics.",
     category: "field_notes",
-    coverImage: "/media/regrowth.jpg",
-    coverAlt: "New growth along the muddy bank of a Niger Delta creek",
+    coverImage: "/media/mangrove-channel.jpg",
+    coverAlt: "A still mangrove channel opening onto open water",
     author: "Field Practicum Team",
     tags: ["field", "monitoring"],
     publishedAt: new Date(`${year - 1}-11-12T09:00:00.000Z`),
     body: [
-      { type: "p", text: "Module four is where the classroom meets the forest. Students worked in teams along the Afi Mountain corridor, running line transects and setting camera traps in the same way a monitoring programme would." },
+      { type: "p", text: "Module four is where the classroom meets the forest. Students worked in teams through a montane forest corridor, running line transects and setting camera traps in the same way a monitoring programme would." },
       { type: "h2", text: "What the teams collected" },
       { type: "p", text: "Detection records, habitat notes and a data dictionary — the unglamorous part of field biology that decides whether a dataset is usable next year." },
       { type: "p", text: "The datasets stay with the corridor managers, and every student leaves with an analysis-ready file they can defend." },
@@ -377,18 +377,18 @@ const PUBLICATIONS = [
     ],
   },
   {
-    slug: "meet-dr-halima-sani",
-    title: "Meet the facilitators: Dr. Halima Sani",
+    slug: "meet-dr-yuki-tanaka",
+    title: "Meet the facilitators: Dr. Yuki Tanaka",
     excerpt:
       "Taxonomy and systematics with the scientist who has spent a decade putting names on species nobody had described.",
     category: "facilitators",
-    coverImage: "/media/waterway-poster.jpg",
-    coverAlt: "A mangrove islet in the Rivers State waterways",
+    coverImage: "/media/seedling-growth.jpg",
+    coverAlt: "A young conifer sapling on a forest floor",
     author: "Communications",
     tags: ["facilitators", "taxonomy"],
     publishedAt: new Date(`${year - 1}-11-04T09:00:00.000Z`),
     body: [
-      { type: "p", text: "Dr. Halima Sani teaches module two. Her work sits in the part of conservation that never makes headlines: describing what exists before anyone can argue for protecting it." },
+      { type: "p", text: "Dr. Yuki Tanaka teaches module two. Her work sits in the part of conservation that never makes headlines: describing what exists before anyone can argue for protecting it." },
       { type: "h2", text: "Why taxonomy still matters" },
       { type: "p", text: "Most conservation decisions quietly depend on identification being right. A mislabelled specimen moves an entire protection argument. Students leave the module able to key out a specimen, prepare a voucher and read a revision without being fooled." },
       { type: "p", text: "Her advice to applicants: bring a hand lens, a notebook and the patience to look twice." },
@@ -414,7 +414,7 @@ await db.collection("settings").updateOne(
     $set: {
       key: "programme",
       value: {
-        name: "PIGD School of Biodiversity",
+        name: "School of Biodiversity",
         timezone: "Africa/Lagos",
         checkInOpenMinutes: 10,
         checkInCloseMinutes: 15,

@@ -42,7 +42,7 @@ async function staff() {
   };
 }
 
-/** The programme runs in Lagos; the column is fixed rather than offered as a field. */
+/** The programme clock is UTC+1; the column is fixed rather than offered as a field. */
 const TIMEZONE = "Africa/Lagos";
 const DAY = 86_400_000;
 
@@ -80,7 +80,7 @@ const sessionInput = z.object({
     .optional(),
 });
 
-/** `2027-03-04` + `18:00` → the instant that is 18:00 in Lagos, not 18:00 UTC. */
+/** `2027-03-04` + `18:00` → the instant that is 18:00 in UTC+1, not 18:00 UTC. */
 function watInstant(date: string, clock: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   if (!/^\d{2}:\d{2}$/.test(clock)) return null;
@@ -340,8 +340,8 @@ async function announce(sessionId: string, session: SessionLike, kind: "schedule
         title: kind === "scheduled" ? `New class: ${session.title}` : `Class moved: ${session.title}`,
         body:
           kind === "scheduled"
-            ? `${session.facilitator} published “${session.title}” for ${when} WAT. Your calendar has the Meet link.`
-            : `“${session.title}” with ${session.facilitator} is now ${when} WAT. Check your calendar before you join.`,
+            ? `${session.facilitator} published “${session.title}” for ${when} UTC+1. Your calendar has the Meet link.`
+            : `“${session.title}” with ${session.facilitator} is now ${when} UTC+1. Check your calendar before you join.`,
         href: "/portal/calendar",
         dedupeKey: `class:${sessionId}:${kind}:${stamp}`,
       }),

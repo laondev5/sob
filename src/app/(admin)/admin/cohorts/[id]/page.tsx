@@ -167,7 +167,7 @@ export default async function CohortDetailPage({ params }: { params: Promise<{ i
             value={
               row.status === "draft"
                 ? "Not published — /apply redirects to the programme page"
-                : `${day(row.regOpenAt)} 00:00 → ${day(row.regCloseAt)} ${formatWat(new Date(row.regCloseAt), { hour: "2-digit", minute: "2-digit" })} WAT`
+                : `${day(row.regOpenAt)} 00:00 → ${day(row.regCloseAt)} ${formatWat(new Date(row.regCloseAt), { hour: "2-digit", minute: "2-digit" })} UTC+1`
             }
           />
           <Summary label="Registration ids" value={row.idFormat} mono />

@@ -30,7 +30,7 @@ export const applicationSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[0-9\s-]{9,18}$/, "Use your country code, e.g. +234 803 000 0000."),
+    .regex(/^\+?[0-9\s-]{9,18}$/, "Use your country code, e.g. +1 202 555 0100."),
   whatsapp: z
     .string()
     .trim()
@@ -112,9 +112,8 @@ export const uploadRequestSchema = z.object({
 });
 
 export const QUALIFICATIONS = [
-  "Senior School Certificate (O'Level)",
-  "Ordinary National Diploma (OND)",
-  "Higher National Diploma (HND)",
+  "Secondary school certificate",
+  "Diploma",
   "Bachelor's degree",
   "Postgraduate diploma",
   "Master's degree",

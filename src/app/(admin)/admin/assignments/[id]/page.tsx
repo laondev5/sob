@@ -197,7 +197,7 @@ export default async function AdminAssignmentDetailPage({
                     ? `, and ${ungraded} submission${ungraded === 1 ? "" : "s"} still carry no mark — those students count as zero on coursework until you return them.`
                     : ". Every submission is marked."
                 }`
-              : `Late work is accepted until ${formatWat(new Date(assignment.dueAt.getTime() + LATE_GRACE_MS), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} WAT and is recorded as late on the student's row rather than hidden.`}
+              : `Late work is accepted until ${formatWat(new Date(assignment.dueAt.getTime() + LATE_GRACE_MS), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} UTC+1 and is recorded as late on the student's row rather than hidden.`}
           </Note>
 
           {missing.length > 0 ? (
@@ -582,7 +582,7 @@ export default async function AdminAssignmentDetailPage({
               <Line label="Opened" value={formatWat(assignment.openAt, { day: "numeric", month: "long", year: "numeric" })} />
               <Line
                 label="Deadline"
-                value={`${formatWat(assignment.dueAt, { day: "numeric", month: "long" })} · ${formatWat(assignment.dueAt, { hour: "2-digit", minute: "2-digit" })} WAT`}
+                value={`${formatWat(assignment.dueAt, { day: "numeric", month: "long" })} · ${formatWat(assignment.dueAt, { hour: "2-digit", minute: "2-digit" })} UTC+1`}
               />
               <Line label="Late accepted until" value={formatWat(new Date(assignment.dueAt.getTime() + LATE_GRACE_MS), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} />
               <Line label="Worth" value={`${assignment.marks} marks · coursework component`} />

@@ -58,7 +58,7 @@ export type AssessmentSeed = {
   status: AssessmentDoc["status"];
 };
 
-/** A Date → the `YYYY-MM-DDTHH:mm` a datetime-local input needs, in WAT. */
+/** A Date → the `YYYY-MM-DDTHH:mm` a datetime-local input needs, in UTC+1. */
 export function toLocalInput(date: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Lagos",

@@ -284,7 +284,7 @@ export type StudentRecord = {
     status: string;
     submittedAt: Date;
     decidedAt: Date | null;
-    /** The passport and O'Level certificate the admission was decided on. */
+    /** The passport and school certificate the admission was decided on. */
     olevel: StudentDocumentRow;
     photo: StudentDocumentRow;
   } | null;

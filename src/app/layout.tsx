@@ -24,17 +24,18 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title: {
-    default: "PIGD School of Biodiversity",
-    template: "%s · PIGD School of Biodiversity",
+    default: "School of Biodiversity",
+    template: "%s · School of Biodiversity",
   },
   description:
-    "A nine-month, live-online programme in biodiversity research, conservation practice and policy — taught by the PIGD School of Biodiversity.",
+    "A nine-month, live-online programme in biodiversity research, conservation practice and policy — open to students in every country.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   openGraph: {
-    title: "PIGD School of Biodiversity",
-    description: "Nine months of live, expert-led training in biodiversity science and conservation.",
+    title: "School of Biodiversity",
+    description:
+      "Nine months of live, expert-led training in biodiversity science and conservation, open worldwide.",
     type: "website",
-    siteName: "PIGD School of Biodiversity",
+    siteName: "School of Biodiversity",
   },
 };
 

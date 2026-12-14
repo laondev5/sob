@@ -342,7 +342,7 @@ export function SubmissionForm({
           </button>
         )}
         <p className="min-w-0 text-[11.5px] text-muted-foreground">
-          Deadline {new Date(dueAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} WAT.
+          Deadline {new Date(dueAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} UTC+1.
           {alreadySubmitted
             ? " Sending again replaces the previous answer and resets the mark."
             : " Two days of grace after that, flagged as late."}

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Verify a certificate",
   description:
-    "Check that a PIGD School of Biodiversity certificate is genuine by serial number or verification link.",
+    "Check that a School of Biodiversity certificate is genuine by serial number or verification link.",
   alternates: { canonical: "/verify" },
 };
 

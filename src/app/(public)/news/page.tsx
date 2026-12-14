@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "News & publications",
-  description: "Announcements, field notes and research from the PIGD School of Biodiversity.",
+  description: "Announcements, field notes and research from the School of Biodiversity.",
 };
 
 type Props = { searchParams: Promise<{ q?: string; category?: string; page?: string }> };

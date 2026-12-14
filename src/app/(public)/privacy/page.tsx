@@ -57,7 +57,7 @@ export default async function PrivacyPage() {
         {
           h: "Who is responsible",
           p: [
-            `${settings.name}, part of PIGD, based in Kaduna, Nigeria, is the data controller for the information described here. That means we decide why and how it is processed, and we are the party to write to — not the companies listed under “Who else handles it”, which process data on our instructions.`,
+            `${settings.name} is the data controller for the information described here. That means we decide why and how it is processed, and we are the party to write to — not the companies listed under “Who else handles it”, which process data on our instructions.`,
           ],
         },
         {
@@ -69,7 +69,7 @@ export default async function PrivacyPage() {
             {
               term: "When you apply",
               detail:
-                "Your full name, email address, phone number, WhatsApp number (optional), country, city, date of birth, highest qualification, your written statement of purpose, your O'Level certificate and a passport-style photograph. We need these to assess the application, to reach you, and to print a correct name and date on a certificate if you are admitted.",
+                "Your full name, email address, phone number, WhatsApp number (optional), country, city, date of birth, highest qualification, your written statement of purpose, your secondary school certificate and a passport-style photograph. We need these to assess the application, to reach you, and to print a correct name and date on a certificate if you are admitted.",
             },
             {
               term: "When you sign in",
@@ -238,7 +238,7 @@ export default async function PrivacyPage() {
         {
           h: "Your rights",
           p: [
-            "Under the Nigeria Data Protection Act 2023 — and, for applicants outside Nigeria, your own law — you have the following rights over your own record. Write to us and we will confirm who you are before acting on any of them.",
+            "Under applicable data-protection law — including the law of your own country — you have the following rights over your own record. Write to us and we will confirm who you are before acting on any of them.",
           ],
           bullets: [
             "Access: a copy of what we hold about you, in a readable form.",
@@ -246,7 +246,7 @@ export default async function PrivacyPage() {
             "Deletion: remove your data, subject to the register exception described above.",
             "Objection and portability: object to a use we have not described here, or ask for your data in a form you can take elsewhere.",
             "Withdraw consent: stop the processing you agreed to. Withdrawing it after admission may mean we cannot deliver the programme, and we will tell you that before we act.",
-            "Complain: to us first, and then to the Nigeria Data Protection Commission or your own national authority.",
+            "Complain: to us first, and then to the data-protection authority in your own country.",
           ],
         },
         {
@@ -272,9 +272,9 @@ export default async function PrivacyPage() {
           ],
         },
         {
-          h: "Applicants outside Nigeria",
+          h: "International applicants",
           p: [
-            "The programme is open internationally, and the information you give us is stored on our server and with the processors named above, several of which operate outside Nigeria. If the law of your country requires a specific safeguard for that transfer, write to us and we will tell you exactly which of those systems hold your record and what we can offer.",
+            "The programme is open to students in every country, and the information you give us is stored on our server and with the processors named above, several of which operate in other jurisdictions. If the law of your country requires a specific safeguard for that transfer, write to us and we will tell you exactly which of those systems hold your record and what we can offer.",
           ],
         },
         {

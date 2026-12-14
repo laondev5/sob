@@ -12,7 +12,7 @@ const OFFSETS = [
 export const CHECKIN_OPEN_BEFORE_MS = 10 * 60 * 1000;
 
 function when(startsAt: Date) {
-  return `${formatWat(startsAt)} WAT`;
+  return `${formatWat(startsAt)} UTC+1`;
 }
 
 /**

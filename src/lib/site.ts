@@ -1,4 +1,4 @@
-export const SITE_NAME = "PIGD · School of Biodiversity";
+export const SITE_NAME = "School of Biodiversity";
 
 /**
  * One definition so no CTA can point at a route that does not exist. `/apply`

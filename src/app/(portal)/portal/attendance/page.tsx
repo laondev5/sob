@@ -130,7 +130,7 @@ export default async function AttendancePage() {
                       {row.title}
                     </span>
                     <span className="block truncate text-[11.5px] text-muted-foreground">
-                      {timeOf(row.startsAt)}–{timeOf(row.endsAt)} WAT · window closes{" "}
+                      {timeOf(row.startsAt)}–{timeOf(row.endsAt)} UTC+1 · window closes{" "}
                       {timeOf(window.closesAt)}
                       {window.state === "closing" ? " — closing now" : ""}
                     </span>
@@ -185,7 +185,7 @@ export default async function AttendancePage() {
                 </p>
                 <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-heading">{row.title}</p>
                 <p className="mt-1 text-[11.5px] text-muted-foreground">
-                  {timeOf(row.startsAt)}–{timeOf(row.endsAt)} WAT
+                  {timeOf(row.startsAt)}–{timeOf(row.endsAt)} UTC+1
                 </p>
                 <p className="tint-chip mt-3 inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
                   Check-in {timeOf(window.opensAt)}–{timeOf(window.closesAt)}

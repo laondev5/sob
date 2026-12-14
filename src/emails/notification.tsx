@@ -42,7 +42,7 @@ export function NotificationEmail({
               alt={LOGO_ALT}
               style={styles.logo}
             />
-            <Text style={styles.sub}>A PIGD programme · Nigeria</Text>
+            <Text style={styles.sub}>A global online school · open worldwide</Text>
           </Section>
           <Section style={styles.content}>
             <Text style={styles.to}>Hello {recipientName},</Text>
@@ -61,7 +61,7 @@ export function NotificationEmail({
           </Section>
           <Section style={styles.footer}>
             <Text style={styles.fine}>
-              PIGD · School of Biodiversity · pigds.org
+              School of Biodiversity · schoolofbiodiversity.pigds.org
             </Text>
           </Section>
         </Container>

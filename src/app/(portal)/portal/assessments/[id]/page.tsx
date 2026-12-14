@@ -150,7 +150,7 @@ export default async function AssessmentPage({
                     <span className="tint-solid inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[13px] font-semibold">
                       <LockKeyhole className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       {row.state === "scheduled"
-                        ? `Opens ${formatWat(row.openAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} WAT`
+                        ? `Opens ${formatWat(row.openAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} UTC+1`
                         : "This paper is closed"}
                     </span>
                   )}

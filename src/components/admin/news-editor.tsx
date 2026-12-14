@@ -580,7 +580,7 @@ export function NewsEditor({ initial }: { initial: PublicationDraft }) {
               />
               <FieldError>{errors.publishedAt}</FieldError>
               <span className="mt-1 block text-[11.5px] text-muted-foreground">
-                Programme time (WAT). A future date with “Published” queues it: it appears on /news once that moment
+                Programme time (UTC+1). A future date with “Published” queues it: it appears on /news once that moment
                 passes.
               </span>
             </label>

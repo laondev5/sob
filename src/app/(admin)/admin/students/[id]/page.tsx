@@ -266,7 +266,7 @@ export default async function StudentDetailPage({
         {application ? (
           <Card className="p-5">
             <CardHeader className="mb-4">
-              <CardTitle>Passport &amp; O&rsquo;Level certificate</CardTitle>
+              <CardTitle>Passport &amp; school certificate</CardTitle>
               <Badge tone="neutral">Private · links expire in 10 minutes</Badge>
             </CardHeader>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -277,7 +277,7 @@ export default async function StudentDetailPage({
                 image
               />
               <AdmissionDocument
-                title="O'Level certificate"
+                title="Secondary school certificate"
                 file={application.olevel}
                 url={olevelUrl}
               />

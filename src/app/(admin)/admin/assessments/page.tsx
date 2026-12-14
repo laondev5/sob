@@ -145,7 +145,7 @@ export default async function AdminAssessmentsPage({
           value={openNow.length}
           foot={
             openNow.length > 0
-              ? `Closing soonest ${day(new Date(Math.min(...openNow.map((row) => row.closeAt.getTime()))))} WAT`
+              ? `Closing soonest ${day(new Date(Math.min(...openNow.map((row) => row.closeAt.getTime()))))} UTC+1`
               : "No student can start a paper at this moment"
           }
           tone={openNow.length > 0 ? "gold" : "clay"}
@@ -268,7 +268,7 @@ export default async function AdminAssessmentsPage({
             <div className="mt-4 hidden grid-cols-[minmax(0,1.8fr)_7rem_minmax(0,1.2fr)_6.5rem_6rem_minmax(0,9rem)] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
               <span>Paper</span>
               <span>Counts for</span>
-              <span>Window (WAT)</span>
+              <span>Window (UTC+1)</span>
               <span>Bank</span>
               <span>Attempts</span>
               <span>Status</span>

@@ -7,7 +7,7 @@ import { toneStyle, type Tone } from "@/components/ui/tint";
 import { cn } from "@/lib/utils";
 
 export type CalendarMark = {
-  /** Local programme date, `YYYY-MM-DD`, already resolved to West Africa Time
+  /** Local programme date, `YYYY-MM-DD`, already resolved to UTC+1
    * by the server. The grid never re-derives it from a Date, so a browser in
    * another timezone cannot move a class to the day before. */
   date: string;

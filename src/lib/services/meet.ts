@@ -241,8 +241,8 @@ function descriptionFor(session: MeetSession) {
     minute: "2-digit",
   }).format(session.startsAt);
   return [
-    `${session.title} — PIGD School of Biodiversity, facilitated by ${session.facilitator}.`,
-    `Scheduled for ${when} WAT.`,
+    `${session.title} — School of Biodiversity, facilitated by ${session.facilitator}.`,
+    `Scheduled for ${when} UTC+1.`,
     "Students join from the class calendar in the portal, where attendance is taken.",
   ].join("\n");
 }

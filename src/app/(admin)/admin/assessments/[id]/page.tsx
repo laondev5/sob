@@ -144,7 +144,7 @@ export default async function AdminAssessmentDetailPage({
           <p className="eyebrow">{KIND_LABEL[row.kind] ?? row.kind}</p>
           <h1 className="mt-1.5 break-words text-[1.5rem] leading-tight">{row.title}</h1>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-            {day(row.openAt)} {clock(row.openAt)} → {day(row.closeAt)} {clock(row.closeAt)} WAT ·{" "}
+            {day(row.openAt)} {clock(row.openAt)} → {day(row.closeAt)} {clock(row.closeAt)} UTC+1 ·{" "}
             {row.durationMinutes} minutes on the clock · pass at {row.passMark}% · marks released{" "}
             {day(row.publishResultsAt)}.{" "}
             {row.shuffle
@@ -247,11 +247,11 @@ export default async function AdminAssessmentDetailPage({
             </p>
             <dl className="mt-4 space-y-1.5 border-t border-border-soft pt-3 text-[12px]">
               {[
-                ["Window opens", `${day(row.openAt)} · ${clock(row.openAt)} WAT`],
-                ["Window closes", `${day(row.closeAt)} · ${clock(row.closeAt)} WAT`],
+                ["Window opens", `${day(row.openAt)} · ${clock(row.openAt)} UTC+1`],
+                ["Window closes", `${day(row.closeAt)} · ${clock(row.closeAt)} UTC+1`],
                 ["Time allowed", `${row.durationMinutes} minutes`],
                 ["Pass mark", `${row.passMark}%`],
-                ["Marks released", `${day(row.publishResultsAt)} · ${clock(row.publishResultsAt)} WAT`],
+                ["Marks released", `${day(row.publishResultsAt)} · ${clock(row.publishResultsAt)} UTC+1`],
                 ["Created by", row.createdBy],
               ].map(([label, value]) => (
                 <div key={label} className="flex items-baseline justify-between gap-3">
@@ -322,7 +322,7 @@ export default async function AdminAssessmentDetailPage({
             title="No student has sat this paper"
             hint={
               row.openAt > now
-                ? `The window opens on ${day(row.openAt)} at ${clock(row.openAt)} WAT. Reminders go out automatically one day and one hour before.`
+                ? `The window opens on ${day(row.openAt)} at ${clock(row.openAt)} UTC+1. Reminders go out automatically one day and one hour before.`
                 : "Once the window is open the portal lists the paper and the first attempt appears here the moment someone starts it."
             }
           />
@@ -400,7 +400,7 @@ export default async function AdminAssessmentDetailPage({
       {row.status === "scheduled" && row.openAt > now ? (
         <Note tone="info" icon={<CalendarClock className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />}>
           Scheduled and listed to students, but the door stays shut until {day(row.openAt)}{" "}
-          {clock(row.openAt)} WAT. Fill the bank now — there is no reason for anyone to meet an empty paper.
+          {clock(row.openAt)} UTC+1. Fill the bank now — there is no reason for anyone to meet an empty paper.
         </Note>
       ) : null}
 

@@ -98,7 +98,8 @@ function parseWindow(window: string): number {
  * that can reach this app (both listeners sit on loopback) and it overwrites
  * `x-forwarded-for` rather than appending to whatever the browser sent, so the
  * first entry is the visitor's real address — which matters because a shared
- * bucket would let one person on an ISP NAT exhaust the limit for Nigeria. */
+ * bucket would let one person on an ISP NAT exhaust the limit for everyone
+ * behind that address. */
 export function clientKey(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || "unknown";

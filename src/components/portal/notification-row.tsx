@@ -15,7 +15,7 @@ export function NotificationRow({ item }: { item: NotificationListItem }) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
-  })} WAT`;
+  })} UTC+1`;
 
   function open() {
     if (!item.read) {

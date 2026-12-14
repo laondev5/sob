@@ -52,11 +52,11 @@ export const PROGRAMME_FIELDS: ProgrammeSettingField[] = [
   {
     key: "timezone",
     label: "Programme timezone",
-    hint: "Label only. All formatting is pinned to Africa/Lagos in code, so changing this does not move a class time.",
+    hint: "Label only. All formatting is pinned to UTC+1 in code, so changing this does not move a class time.",
     kind: "timezone",
     consumers: [
-      { code: "src/lib/utils.ts · formatWat()", effect: "Every date the portal prints (hard-coded WAT)." },
-      { code: "src/lib/jobs/tick.ts", effect: "Cron jobs are evaluated in Africa/Lagos regardless." },
+      { code: "src/lib/utils.ts · formatWat()", effect: "Every date the portal prints (hard-coded UTC+1)." },
+      { code: "src/lib/jobs/tick.ts", effect: "Cron jobs are evaluated in UTC+1 regardless." },
     ],
   },
   {

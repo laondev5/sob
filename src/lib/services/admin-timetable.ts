@@ -29,7 +29,7 @@ export const MAX_WEEK_ROWS = 40;
 
 /* ── Week arithmetic ────────────────────────────────────────────────────── */
 
-/** The parts of a WAT calendar day, built with `formatToParts` so the shape never
+/** The parts of a UTC+1 calendar day, built with `formatToParts` so the shape never
  * depends on how a locale happens to print a date. */
 function watParts(date: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -62,7 +62,7 @@ function midnightWat(dayOffset: number, now = new Date()): Date {
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-/** Monday 00:00 WAT of the week containing `now`, shifted by `weekOffset` weeks. */
+/** Monday 00:00 UTC+1 of the week containing `now`, shifted by `weekOffset` weeks. */
 export function weekStart(weekOffset = 0, now = new Date()): Date {
   const base = midnightWat(0, now);
   const label = new Intl.DateTimeFormat("en-GB", {
@@ -79,7 +79,7 @@ export function weekEnd(weekOffset = 0, now = new Date()): Date {
   return new Date(weekStart(weekOffset, now).getTime() + 7 * DAY);
 }
 
-/** Seven WAT midnights starting at the week's Monday — the agenda strip. */
+/** Seven UTC+1 midnights starting at the week's Monday — the agenda strip. */
 export function weekDays(weekOffset = 0, now = new Date()): Date[] {
   const start = weekStart(weekOffset, now);
   return Array.from({ length: 7 }, (_, index) => new Date(start.getTime() + index * DAY));

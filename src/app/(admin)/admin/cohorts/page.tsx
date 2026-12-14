@@ -239,7 +239,7 @@ function CohortRow({ row, canWrite }: { row: CohortView; canWrite: boolean }) {
             ) : (
               <>
                 {dayShort(row.regOpenAt)} → {dayShort(row.regCloseAt)},{" "}
-                {formatWat(new Date(row.regCloseAt), { hour: "2-digit", minute: "2-digit" })} WAT
+                {formatWat(new Date(row.regCloseAt), { hour: "2-digit", minute: "2-digit" })} UTC+1
               </>
             )}
           </span>

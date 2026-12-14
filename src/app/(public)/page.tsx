@@ -4,7 +4,11 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  Globe2,
+  GraduationCap,
   Mail,
+  Sprout,
+  Users,
 } from "lucide-react";
 import { ProgrammeAssistant } from "@/components/ai/programme-assistant";
 import { Art } from "@/components/illustration";
@@ -52,18 +56,12 @@ const HERO_FACTS = [
 ];
 
 /**
- * The four faces beside the hero's closing line. They are crops of one stock
- * photograph of five women in aso-oke, which is why they are four different
- * people rather than four crops of the same person — and why the line under
- * them claims nine years of field work, not a student body that does not exist
- * yet. The credit line in the fieldwork section covers them too.
+ * The four tiles beside the hero's closing line. Icons rather than faces: the
+ * school recruits from every country, so a row of portraits would pick a
+ * nationality the copy deliberately does not, and the first cohort has not
+ * graduated for a photograph of its students to exist.
  */
-const AVATARS = [
-  "/media/avatar-1.jpg",
-  "/media/avatar-2.jpg",
-  "/media/avatar-3.jpg",
-  "/media/avatar-4.jpg",
-];
+const PROOF_ICONS = [Globe2, Users, Sprout, GraduationCap];
 
 /**
  * The mission cards. These are the three things an applicant can hold us to,
@@ -73,8 +71,8 @@ const AVATARS = [
  * is actually in the frame rather than what the sentence next to it is arguing.
  * That matters more than usual on this page: the School of Biodiversity has
  * never run, so there is no photograph of it to take, and a picture of a
- * mangrove creek is an illustration of a place we work, not evidence of a
- * classroom we have. The credit line under the section says so.
+ * mangrove creek is an illustration of the kind of place the syllabus studies,
+ * not evidence of a classroom we have. The credit line under the section says so.
  *
  * The `portrait-*` files are crops of the stock frames, not the stock frames,
  * and they are cut at 4:5 because that is the ratio the card’s photo band uses.
@@ -119,7 +117,7 @@ const STACK = [
     alt: "Mangrove roots arching over a calm creek bank",
     kicker: "The field",
     title: "This is the classroom",
-    body: "Creeks, mangrove banks and secondary growth — the habitats PIGD has worked in Rivers State since 2014. Your survey sites are chosen near where you already live.",
+    body: "Creeks, mangrove banks and secondary growth — the habitats this syllabus is built around. Your survey sites are chosen near where you already live.",
     /* The shape belongs with the picture, not the component, because what a
        frame can survive depends on what is in it. A square is also the only
        box that makes the narrow card as tall as the wide one next to it: the
@@ -142,10 +140,10 @@ const STACK = [
     tone: "water" as Tone,
   },
   {
-    photo: "/media/landscape-chief.jpg",
-    alt: "A community leader in ceremonial dress walking with people beside him",
+    photo: "/media/community-planting.jpg",
+    alt: "Two people planting a sapling together in open ground",
     kicker: "Where we work",
-    title: "Community first, from Nigeria outward",
+    title: "Community first, wherever you work",
     body: "Every module ends in something a community can use — a baseline, a map, a plan. That is how the school stays useful and not merely academic.",
     /* Full width, so the picture sits beside the copy rather than above it, and
        takes 46% of the card: the paragraph is capped at a readable measure, and
@@ -157,7 +155,7 @@ const STACK = [
 
 const PILLARS = [
   { title: "Field-ready skills", body: "Survey methods, monitoring and data you can use on day one.", tone: "leaf" as Tone },
-  { title: "Conservation science", body: "Ecology, genetics and taxonomy grounded in African ecosystems.", tone: "clay" as Tone },
+  { title: "Conservation science", body: "Ecology, genetics and taxonomy grounded in ecosystems worldwide.", tone: "clay" as Tone },
   { title: "People & policy", body: "Community-led conservation and the law that protects it.", tone: "water" as Tone },
   { title: "Career pathway", body: "A capstone, a portfolio and a network that outlasts the course.", tone: "gold" as Tone },
 ];
@@ -170,7 +168,7 @@ const STEPS = [
 ];
 
 const ELIGIBILITY = [
-  "A secondary school certificate (O’Level) or equivalent.",
+  "A secondary school certificate or its equivalent.",
   "A stable enough connection for one online class a month.",
   "A passport photograph and a valid email address.",
   "Nine months of commitment — one class, one module, every month.",
@@ -191,7 +189,7 @@ const FAQ = [
   },
   {
     q: "Is there a certificate at the end?",
-    a: "Yes — a PIGD certificate with a unique verification number that any employer can check on our public verification page.",
+    a: "Yes — a School of Biodiversity certificate with a unique verification number that any employer can check on our public verification page.",
   },
 ];
 
@@ -223,7 +221,8 @@ export default async function LandingPage() {
           its left side, so the copy has contrast without the picture being
           boxed into a card. The scrim is a pseudo-element rather than a wrapper
           div, and `--landing-still` is what a reduced-motion reader gets in
-          place of the video. This is stock rainforest, not PIGD's own footage. */}
+          place of the video. The loop is licensed stock footage, not a film of a
+          place this school runs. */}
       <section
         className="landing-hero snap"
         style={{ ["--landing-still" as string]: "url(/media/forest-poster.jpg)" }}
@@ -244,14 +243,14 @@ export default async function LandingPage() {
           <div className="landing-copy">
             <span className="rise inline-flex items-center gap-2 rounded-full border border-[color:rgb(246_243_233/0.22)] bg-[color:rgb(6_26_20/0.42)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[color:var(--cream)] backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--c-leaf)]" aria-hidden="true" />
-              PIGD · School of Biodiversity
+              School of Biodiversity
             </span>
             <h1 className="rise display-hero mt-5" style={{ animationDelay: "0.07s" }}>
               Learn to protect the living world.
             </h1>
             <p className="lead rise mt-4 max-w-[46ch]" style={{ animationDelay: "0.14s" }}>
               A nine-month, live-online school in biodiversity science and conservation practice —
-              taught by the people who work the field.
+              taught by the people who work the field, open to students in every country.
             </p>
 
             <div
@@ -268,14 +267,14 @@ export default async function LandingPage() {
             </div>
 
             <div className="landing-proof rise" style={{ animationDelay: "0.28s" }}>
-              <div className="landing-avatars">
-                {AVATARS.map((src) => (
-                  <span key={src}>
-                    <Image src={src} alt="" fill sizes="34px" />
+              <div className="landing-avatars" aria-hidden="true">
+                {PROOF_ICONS.map((Icon, index) => (
+                  <span key={index}>
+                    <Icon strokeWidth={1.8} />
                   </span>
                 ))}
               </div>
-              <p>Built on PIGD&rsquo;s field work in Nigeria and Africa.</p>
+              <p>Open to learners in every country and region.</p>
             </div>
 
             {cohort?.regCloseAt && applicationsOpen ? (
@@ -361,7 +360,7 @@ export default async function LandingPage() {
           <Reveal>
             <span className="eyebrow eyebrow-line">About the school</span>
             <h2 className="display-2 mt-3.5">
-              A school for people who will keep Africa&rsquo;s ecosystems alive.
+              A school for people who will keep the living world alive.
             </h2>
             <p className="lead mt-4">
               Rigorous science, real field craft, and the policy and community literacy that makes
@@ -465,28 +464,23 @@ export default async function LandingPage() {
               </Reveal>
             ))}
           </BentoGrid>
+          <p className="mt-4 text-[11.5px] text-muted-foreground">
+            Photographs are licensed stock from Pexels — the school has not yet been filmed.
+          </p>
         </div>
       </section>
 
       {/* ----------------------------------------------------------- video band
-          The one place on the page that asks for a decision, laid over the
-          creek. The deadline and the address are the only two facts here,
-          because a countdown someone can act on is the point of the band. */}
+          The one place on the page that asks for a decision, laid over a
+          wetland at dawn. The deadline and the address are the only two facts
+          here, because a countdown someone can act on is the point of the band.
+          A still rather than a loop: the footage this used to carry was filmed
+          in a single region, and no stock loop matches a scene the school has
+          not filmed. */}
       <section
         className="video-band snap"
-        style={{ ["--band-still" as string]: "url(/media/creek-poster.jpg)" }}
+        style={{ ["--band-still" as string]: "url(/media/wetland-dawn.jpg)" }}
       >
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/media/creek-poster.jpg"
-          aria-hidden="true"
-        >
-          <source src="/media/creek-loop.mp4" type="video/mp4" />
-        </video>
         <div className="wrap grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div className="max-w-[46ch]">
             <span className="eyebrow text-[color:var(--gold-100)]">The next cohort</span>

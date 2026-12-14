@@ -125,7 +125,7 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
                         </span>
                         <span className="block truncate text-[11.5px] text-muted-foreground">
                           {formatWat(item.startsAt, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
-                          {time(item.startsAt)}–{time(item.endsAt)} WAT · {item.facilitator}
+                          {time(item.startsAt)}–{time(item.endsAt)} UTC+1 · {item.facilitator}
                         </span>
                       </span>
                       <span className="shrink-0">
@@ -159,7 +159,7 @@ export default async function ModulePage({ params }: { params: Promise<{ id: str
                   Next class{" "}
                   <b className="text-heading">
                     {formatWat(row.nextClassAt, { weekday: "long", day: "numeric", month: "long" })} at{" "}
-                    {time(row.nextClassAt)} WAT
+                    {time(row.nextClassAt)} UTC+1
                   </b>{" "}
                   — check-in opens fifteen minutes before.
                 </span>

@@ -1094,31 +1094,31 @@
   gap: 12px 14px;
   margin-top: 26px;
 }
-/* Four faces cut from one of the stock group photographs, so the avatars are
-   real people in real cloth rather than generated heads. The ring is what makes
+/* Four icon tiles beside the hero's closing line — globe, people, seedling,
+   graduation cap. Icons rather than faces because the school recruits from
+   every country and has no cohort to photograph yet. The ring is what makes
    the overlap read as separate circles on a moving background. */
 .landing-avatars {
   display: flex;
   flex: 0 0 auto;
 }
 .landing-avatars span {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
-  overflow: hidden;
   border-radius: 50%;
   border: 2px solid rgb(246 243 233 / 0.86);
   background: var(--forest-900);
+  color: var(--cream, #f6f3e9);
 }
 .landing-avatars span + span {
   margin-left: -11px;
 }
-/* Explicit, because Next 16.5 leaves a `fill` image at the CSS initial value,
-   `fill`, which stretches whatever it is given. These files are square today,
-   so nothing looks wrong — and the first non-square portrait the office sends
-   would arrive as an egg. */
-.landing-avatars img {
-  object-fit: cover;
+.landing-avatars svg {
+  width: 17px;
+  height: 17px;
 }
 .landing-proof p {
   margin: 0;
@@ -1234,16 +1234,8 @@
   isolation: isolate;
   overflow: hidden;
   padding-block: clamp(52px, 10svh, 112px);
-  background: var(--forest-950);
+  background: var(--band-still) center / cover no-repeat var(--forest-950);
   color: #f6f3e9;
-}
-.video-band video {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .video-band::after {
   content: "";
@@ -1264,14 +1256,6 @@
 }
 .video-band p {
   color: rgb(246 243 233 / 0.88);
-}
-@media (prefers-reduced-motion: reduce) {
-  .video-band video {
-    display: none;
-  }
-  .video-band {
-    background: var(--band-still) center / cover no-repeat var(--forest-950);
-  }
 }
 
 /* The credit line that sits under any section whose pictures are stock. It is

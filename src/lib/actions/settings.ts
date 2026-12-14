@@ -43,7 +43,7 @@ export const saveSettingsAction = actionClient
     try {
       new Intl.DateTimeFormat("en-GB", { timeZone: parsedInput.timezone }).format(new Date());
     } catch {
-      return fail("invalid_timezone", `“${parsedInput.timezone}” is not a timezone the server can use. Try Africa/Lagos.`);
+      return fail("invalid_timezone", `“${parsedInput.timezone}” is not a timezone the server can use. Try UTC or a region such as Europe/London.`);
     }
 
     const next: ProgrammeSetting = {

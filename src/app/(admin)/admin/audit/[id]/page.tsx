@@ -93,7 +93,7 @@ export default async function AdminAuditDetailPage({
           <Fact
             icon={CalendarClock}
             label="Written at"
-            value={`${formatWat(row.createdAt, { weekday: "short", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} WAT`}
+            value={`${formatWat(row.createdAt, { weekday: "short", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} UTC+1`}
             mono={false}
           />
         </dl>

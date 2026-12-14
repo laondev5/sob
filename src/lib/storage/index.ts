@@ -111,7 +111,7 @@ export function isValidKey(key: string) {
 
 /**
  * Uploads go browser → bucket. Sending the file through the Node process would
- * put every O'Level PDF in memory on the same box that serves the site, and a
+ * put every certificate PDF in memory on the same box that serves the site, and a
  * burst of applicants on the last day of registration would take it down.
  *
  * In dev there is no bucket, so the same shape is returned pointing at our own

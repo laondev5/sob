@@ -107,7 +107,7 @@ export function ProfileIdentity({
 
         <ul className="min-w-0 divide-y divide-border-soft">
           <IdentityRow file={passport} title="Passport photograph" />
-          <IdentityRow file={olevel} title="O'Level certificate" />
+          <IdentityRow file={olevel} title="Secondary school certificate" />
         </ul>
       </div>
 

@@ -421,7 +421,9 @@ Specialist briefs live in `.qoder/agents/`:
       anywhere, including the dev news covers. What replaced them is PIGD's own footage, pulled
       from their YouTube channel with `yt-dlp` and cut in `ffmpeg`:
       `public/media/waterway-loop.mp4` (19.8 s, 1280×720, 1.0 MB, silent, a seam-free boomerang of
-      a mangrove-islet pan from the Azubie-Okujagu film) behind the hero, plus four stills. The
+      a mangrove-islet pan from the Azubie-Okujagu film) behind the hero, plus four stills. (**That
+      footage was removed by the global rebrand of 14 Dec 2026** — see that bullet; only the `forest`
+      hero loop and licensed stock stills remain.) The
       stills from the 480p uploads are soft at large sizes and that is the source, not the pipeline
       — a sharper brochure needs stills the office shoots, or the master files, not a re-encode.
       How each piece holds up:
@@ -460,7 +462,9 @@ Specialist briefs live in `.qoder/agents/`:
         work, on two channels (`@primeinitiativeforgreendev1162`, `@pigdgreen`: World Water Day,
         VOTE4CLIMATE, LCOY Nigeria, the Ogbogoro fishermen film). That is what the page now uses, and
         the credit line under the stack says so in those words. Any "programme showreel" would have
-        to be shot.
+        to be shot. **Superseded 14 Dec 2026:** the regional footage is gone and the page credits
+        licensed Pexels stock instead; the conclusion above — nothing about the programme has ever
+        been filmed — still stands.
       Proved in a real headless browser at 390, 834 and 1440: the video decoded and ran
       (`currentTime` 18.13 → 18.81 in 0.9 s, `readyState` 4, `paused: false`), three cards measured
       pinned at 96/112/128 with identical 570×356 frames and the middle picture on the right, and the
@@ -578,7 +582,10 @@ Specialist briefs live in `.qoder/agents/`:
         and licensed Pexels stock (`field-creek` 39027002, `livelihood-net` 2131904,
         `landscape-chief` 34735506, the portraits, `science-lab`, and both hero loops). A blanket
         "all stock" over a Niger Delta creek is as false as "our fieldwork" over a stock canoe, so
-        `/programme` now names which of its three phase pictures is which.
+        `/programme` now names which of its three phase pictures is which. **Superseded 14 Dec
+        2026:** the field-film stills are deleted, and every picture on `/programme` and the landing
+        deck is now licensed stock with a visible credit — which is why the per-frame split no
+        longer exists.
 - [x] **`pnpm db:seed` is re-runnable.** It matched the fixture student on `userId`, but the seed
       email moved from `pigd.org` to `pigds.org` after the first run, so the lookup missed the row
       that was already there and the insert died on `uniq_reg` — which also meant everything after
@@ -655,6 +662,41 @@ Specialist briefs live in `.qoder/agents/`:
       `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE` and refuses to capture, so do not waste a turn on it.
       The rest of the design gate (portal and admin, light + dark) is still owed, and the Google
       OAuth flow has never run against real credentials.
+- [x] **Global rebrand: the school is not presented as a national initiative** (14 Dec 2026,
+      owner's call). Every user-visible reference to Nigeria, Kaduna, PIGD and West Africa Time is
+      gone from `src/`; the school now reads as an independent, internationally accessible
+      institution. What changed and what deliberately did not:
+      * **Copy and metadata** — site name stays "School of Biodiversity" but every description,
+        title and JSON-LD entry dropped "Nigeria"/"Rivers State"/"Kaduna"; `/apply`, `/programme`,
+        `/terms`, `/privacy`, `/track`, `/verify`, the auth panel, both mail templates and the
+        assistant's grounding prompt now speak of students "in every country" and state there is no
+        nationality or residency requirement. `/privacy` gained an "International applicants"
+        section and `/terms` names "the jurisdiction in which the school's operator is established"
+        instead of a country, so the legal pages stay coherent without naming one.
+      * **Qualifications were regional, now neutral** — WAEC/NECO/GCE and OND/HND/O'Level left the
+        application form, its review panel, the admissions email and both legal pages; they read
+        "secondary school certificate", "diploma", "bachelor's degree" and so on.
+        `src/lib/validation/application.ts` and the wizard's consent copy carry the same change.
+      * **Time labels print UTC+1, the timezone stays `Africa/Lagos`.** Every visible "WAT" is now
+        "UTC+1" across portal, admin, emails and the assistant prompt; the IANA identifier, the cron
+        evaluation and `formatWat()` are untouched, because the schedule is a real place's clock, not
+        copy.
+      * **The footer's "Kaduna, Nigeria · © PIGD" is gone**, the sidebar's two-line wordmark is the
+        school's name, and all PIGD/"A PIGD PROGRAMME" branding is out — including the supplied
+        logo's baked tagline, which `scripts/brand-assets.py` now strips (`strip_tagline()`), so the
+        lockup is 1200×403 and `brand.tsx` matches.
+      * **All region-specific imagery is deleted** — the PIGD field stills, both lo-fi loops and the
+        four avatar photographs are removed from `public/media/`. `/programme`'s hero and phase
+        pictures and the landing hero/deck now use licensed Pexels stock that tells the story
+        (mangrove channel, wetland dawn, seedling, community planting), each with an honest credit
+        line; the hero proof row that used to show `avatar-*.jpg` is now icon tiles, per the owner's
+        ask.
+      * **Scripts and seeds** — `scripts/seed.ts` facilitators, session topics and news items were
+        renamed to internationally neutral people and places so a seeded environment no longer
+        contradicts the brand.
+      * **Still true internally:** the database, deployment and timezone remain where they are; this
+        was a presentation change, not a relocation, and the assistant is still grounded on the
+        programme's own public data only.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

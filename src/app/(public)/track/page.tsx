@@ -7,7 +7,7 @@ import { TrackForm } from "@/components/apply/track-form";
 
 export const metadata: Metadata = {
   title: "Track your application",
-  description: "Check where your PIGD School of Biodiversity application has reached.",
+  description: "Check where your School of Biodiversity application has reached.",
 };
 
 export default async function TrackPage({

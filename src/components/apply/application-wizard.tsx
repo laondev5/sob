@@ -282,12 +282,12 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
               <div className="mt-5 space-y-4">
                 {step === 1 ? (
                   <>
-                    <Text name="fullName" label="Full name" hint="Exactly as it appears on your O'Level certificate." register={register} error={errors.fullName?.message} />
+                    <Text name="fullName" label="Full name" hint="Exactly as it appears on your certificate." register={register} error={errors.fullName?.message} />
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Text name="email" label="Email address" type="email" autoComplete="email" register={register} error={errors.email?.message} />
-                      <Text name="phone" label="Phone" placeholder="+234 803 000 0000" register={register} error={errors.phone?.message} />
+                      <Text name="phone" label="Phone" placeholder="+1 202 555 0100" register={register} error={errors.phone?.message} />
                     </div>
-                    <Text name="whatsapp" label="WhatsApp number" hint="Optional — we use it only for class reminders." placeholder="+234 803 000 0000" register={register} error={errors.whatsapp?.message} />
+                    <Text name="whatsapp" label="WhatsApp number" hint="Optional — we use it only for class reminders." placeholder="+1 202 555 0100" register={register} error={errors.whatsapp?.message} />
                   </>
                 ) : null}
 
@@ -339,7 +339,7 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FileField
                       name="olevel"
-                      label="O'Level certificate"
+                      label="Secondary school certificate"
                       kind="olevel"
                       hint="PDF or a clear photo of the certificate or result slip"
                       applicantToken={applicantToken}
@@ -362,7 +362,7 @@ export function ApplicationWizard({ closesOn }: { closesOn: string }) {
                   <Review
                     values={values}
                     documents={[
-                      { label: "O'Level certificate", doc: olvel },
+                      { label: "Secondary school certificate", doc: olvel },
                       { label: "Passport photograph", doc: photo },
                     ]}
                     applicantToken={applicantToken}
@@ -516,8 +516,8 @@ function Review({
           {...(register("consent") as object)}
         />
         <span className="min-w-0 text-[12.5px] leading-relaxed text-fg">
-          I confirm the details above are accurate and I give PIGD permission to process this
-          application and the documents attached to it.
+          I confirm the details above are accurate and I give the School of Biodiversity permission
+          to process this application and the documents attached to it.
         </span>
       </label>
       {/* Outside the <label> deliberately: a link inside a label activates the control it

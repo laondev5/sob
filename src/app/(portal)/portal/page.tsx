@@ -77,7 +77,7 @@ export default async function PortalOverviewPage() {
     date: watDayKey(item.startsAt),
     label: item.title,
     tone: toneFor(String(item.modulePosition)),
-    detail: `${timeOf(item.startsAt)}–${timeOf(item.endsAt)} WAT · ${item.facilitator}`,
+    detail: `${timeOf(item.startsAt)}–${timeOf(item.endsAt)} UTC+1 · ${item.facilitator}`,
   }));
 
   return (
@@ -97,7 +97,7 @@ export default async function PortalOverviewPage() {
                 <>
                   Your next online class is{" "}
                   <b className="text-heading">{formatWat(next.startsAt, { weekday: "short", day: "numeric", month: "short" })}</b>{" "}
-                  at <b className="text-heading">{timeOf(next.startsAt)} WAT</b> · {lead(next.startsAt.getTime(), now)}
+                  at <b className="text-heading">{timeOf(next.startsAt)} UTC+1</b> · {lead(next.startsAt.getTime(), now)}
                 </>
               ) : cohort ? (
                 <>
@@ -167,7 +167,7 @@ export default async function PortalOverviewPage() {
           <Stat
             label="Next online class"
             value={next ? timeOf(next.startsAt) : "—"}
-            foot={next ? `${lead(next.startsAt.getTime(), now)} · ${next.timezone}` : "Nothing scheduled"}
+            foot={next ? `${lead(next.startsAt.getTime(), now)} · UTC+1` : "Nothing scheduled"}
             tone="gold"
             icon={Video}
           />
@@ -243,7 +243,7 @@ export default async function PortalOverviewPage() {
                     </p>
                     <p className="mt-1 text-[11.5px] text-[#f7f4ea]/80">
                       {formatWat(item.startsAt, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
-                      {timeOf(item.startsAt)}–{timeOf(item.endsAt)} WAT
+                      {timeOf(item.startsAt)}–{timeOf(item.endsAt)} UTC+1
                     </p>
                     <div className="mt-3 flex items-center gap-2 border-t border-[#fbf9f2]/15 pt-3">
                       <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fbf9f2]/18 text-[10.5px] font-bold text-[#fbf9f2]">

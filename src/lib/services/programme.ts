@@ -83,7 +83,7 @@ export type ProgrammeSetting = {
 };
 
 const SETTING_FALLBACK: ProgrammeSetting = {
-  name: "PIGD School of Biodiversity",
+  name: "School of Biodiversity",
   timezone: "Africa/Lagos",
   contactEmail: DEFAULT_CONTACT_EMAIL,
   checkInOpenMinutes: 10,

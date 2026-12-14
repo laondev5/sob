@@ -40,7 +40,7 @@ function Shell({ preview, greeting, title, children, fine, signature, footer }: 
         <Container style={styles.container}>
           <Section style={styles.header}>
             <Img src={LOGO_ON_DARK} width={168} alt={LOGO_ALT} style={styles.logo} />
-            <Text style={styles.sub}>A PIGD programme · Nigeria</Text>
+            <Text style={styles.sub}>A global online school · open worldwide</Text>
           </Section>
           <Section style={styles.content}>
             <Text style={styles.to}>{greeting}</Text>
@@ -63,7 +63,7 @@ function Shell({ preview, greeting, title, children, fine, signature, footer }: 
           </Section>
           <Section style={styles.footer}>
             <Text style={styles.fine}>
-              {footer ?? "PIGD · School of Biodiversity · pigds.org"}
+              {footer ?? "School of Biodiversity · schoolofbiodiversity.pigds.org"}
             </Text>
           </Section>
         </Container>
@@ -136,7 +136,7 @@ export function AdmissionEmail({
   // full name the sentence above already says in words.
   const cohortCode = /^Cohort\s+(.+)$/i.exec(cohortName)?.[1] ?? cohortName;
   const details: [string, React.ReactNode][] = [
-    ["Programme", "School of Biodiversity, a PIGD programme"],
+    ["Programme", "School of Biodiversity"],
     ["Cohort", cohortCode],
     ["Student registration number", <strong key="reg">{regId}</strong>],
     ["Classes begin", startsOn],
@@ -163,10 +163,10 @@ export function AdmissionEmail({
           <Text style={styles.signatureName}>Admissions Team</Text>
           <Text style={styles.signatureOrg}>School of Biodiversity</Text>
           <Text style={styles.signatureOrg}>
-            A programme of the Prime Initiative for Green Development (PIGD)
+            A nine-month, live-online school in biodiversity science and conservation practice
           </Text>
           <Text style={styles.signatureOrg}>
-            <Contact /> | pigds.org
+            <Contact /> | schoolofbiodiversity.pigds.org
           </Text>
         </Section>
       }

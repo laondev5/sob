@@ -15,14 +15,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Apply to the School of Biodiversity",
   description:
-    "Apply for a place on the PIGD School of Biodiversity. Nine months, live online, one class a month.",
+    "Apply for a place on the School of Biodiversity. Nine months, live online, one class a month — open to students in every country.",
 };
 
 const ELIGIBILITY = [
   {
     icon: Upload,
-    title: "An O'Level certificate",
-    body: "WAEC, NECO, GCE or an equivalent. A clear photograph of the original is accepted — we verify later.",
+    title: "A secondary school certificate",
+    body: "A school-leaving certificate or its equivalent. A clear photograph of the original is accepted — we verify later.",
     tone: "text-chroma-leaf",
     chip: "bg-chroma-leaf-soft",
   },

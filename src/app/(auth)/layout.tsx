@@ -44,11 +44,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             applicant stares at before they have been accepted. What is true is the
             organisation behind the school, so that is what the panel says. */}
         <p className="max-w-[46ch] font-display text-[1.35rem] leading-snug lg:text-[1.55rem]">
-          The School of Biodiversity is PIGD&rsquo;s work since 2014, turned into a syllabus.
+          A nine-month school for conservation practitioners, open to students in every country.
         </p>
         <p className="mt-3 max-w-[46ch] text-[12.5px] leading-relaxed text-forest-panel-muted">
-          Prime Initiative for Green Development — environmental justice with communities across
-          Nigeria.
+          Taught online by people who work the field — one class a month, nine months, one cohort
+          community.
         </p>
 
         <dl className="flex flex-wrap gap-7">

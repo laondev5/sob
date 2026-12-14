@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * Hand-drawn SVG illustrations, not emoji and not raster.
  *
  * Three reasons this matters: an emoji renders in whatever the OS font
- * supplies, so the "illustration" differs between a Kaduna Android and a Lagos
+ * supplies, so the "illustration" differs between an Android phone and a
  * MacBook and cannot be recoloured; a raster illustration needs a second asset
  * for dark mode and a network round-trip on first paint; and both go soft when
  * someone scales text to 200%. Inline SVG inherits `currentColor`, scales

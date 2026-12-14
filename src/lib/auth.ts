@@ -37,7 +37,7 @@ async function devLoopbackOrigin(request?: Request): Promise<string[]> {
 }
 
 export const auth = betterAuth({
-  appName: "PIGD School of Biodiversity",
+  appName: "School of Biodiversity",
   baseURL: BASE_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: devLoopbackOrigin,
@@ -65,7 +65,7 @@ export const auth = betterAuth({
       await sendEmail({
         to: user.email,
         userId: user.id,
-        subject: "Reset your password — PIGD School of Biodiversity",
+        subject: "Reset your password — School of Biodiversity",
         template: "password_reset",
         payload: { requestedAt: new Date().toISOString() },
         react: PasswordResetEmail({
@@ -116,7 +116,7 @@ export const auth = betterAuth({
       sendMagicLink: async ({ email, url }) => {
         await sendEmail({
           to: email,
-          subject: "Your sign-in link — PIGD School of Biodiversity",
+          subject: "Your sign-in link — School of Biodiversity",
           template: "magic_link",
           react: MagicLinkEmail({ url, email }),
         });

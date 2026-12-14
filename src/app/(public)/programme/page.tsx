@@ -39,7 +39,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Programme & curriculum",
   description:
-    "Nine months, nine modules, one online class each month — the full PIGD School of Biodiversity curriculum and assessment structure.",
+    "Nine months, nine modules, one online class each month — the full School of Biodiversity curriculum and assessment structure, open to students everywhere.",
 };
 
 const ICONS = {
@@ -66,15 +66,12 @@ const ASSESSMENTS = [
  * sentences are the ones that were already on this page; only the layout and
  * the photographs are new.
  *
- * The pictures are frames from PIGD's field films and the licensed stills the
- * landing page already credits, chosen so each one shows what its phase is
- * actually about: regrowth for the science, the water for the practice, people
- * for the application. They are cut at 16/9 because that is the shape these
- * panoramic frames were shot in — `regrowth.jpg` is 1400×574 and
- * `climate-march.jpg` is 1400×786, so a 16/9 band throws away at most a
- * quarter of the width and nothing of the subject. A 4/3 box would have eaten
- * half of each composition, which is the distortion the owner rejected on the
- * landing page.
+ * The pictures are licensed stock — the school has never run, so there is no
+ * photograph of its own work — chosen so each one shows what its phase is
+ * actually about: new growth for the science, the water for the practice,
+ * people putting it to work for the application. They are cut at 16/9 because
+ * the frames are landscape and a 4/3 box would eat half of each composition,
+ * which is the distortion the owner rejected on the landing page.
  */
 const PHASES: {
   tag: string;
@@ -88,8 +85,8 @@ const PHASES: {
     tag: "Months 1–3",
     title: "Foundations",
     body: "Ecology, taxonomy and the genetic basis of conservation. The first assessment closes in month 3.",
-    photo: "/media/regrowth.jpg",
-    alt: "New growth along the muddy bank of a Niger Delta creek",
+    photo: "/media/seedling-growth.jpg",
+    alt: "A young conifer sapling catching the light on a forest floor",
     tone: "leaf",
   },
   {
@@ -104,18 +101,18 @@ const PHASES: {
     tag: "Months 7–9",
     title: "Application",
     body: "Policy, climate change and a capstone project, ending with the comprehensive final examination.",
-    photo: "/media/climate-march.jpg",
-    alt: "A community climate march, a frame from PIGD field footage",
+    photo: "/media/planting-community.jpg",
+    alt: "Two people planting a sapling on a grassy bank beside a lake",
     tone: "clay",
   },
 ];
 
-/** The band behind the headline. A mangrove islet in the Rivers State
- *  waterways, from PIGD's own footage — the habitat the syllabus is built on,
- *  and the only thing on this page that is a photograph of somewhere we work
- *  rather than of a classroom that has not happened yet. */
-const HERO_IMAGE = "/media/waterway-poster.jpg";
-const HERO_ALT = "A mangrove islet in the Rivers State waterways";
+/** The band behind the headline: a still mangrove channel opening onto open
+ *  water. Licensed stock — the habitat the syllabus is built on, and the only
+ *  photograph on this page of a place rather than of a classroom that has not
+ *  happened yet. */
+const HERO_IMAGE = "/media/mangrove-channel.jpg";
+const HERO_ALT = "A still mangrove channel opening onto open water";
 
 export default async function ProgrammePage({
   searchParams,
@@ -177,7 +174,7 @@ export default async function ProgrammePage({
               <p className="lead mt-3.5">
                 One online class each month, {modules.length || 9} modules,{" "}
                 {assessmentCount === 1 ? "one assessment" : `${assessmentCount} assessments`} and a
-                capstone project. Built for working professionals and graduates across Africa.
+                capstone project. Built for working professionals and graduates in every country.
               </p>
             </div>
             <div className="rise flex flex-wrap gap-2.5" style={{ animationDelay: "0.14s" }}>
@@ -217,7 +214,7 @@ export default async function ProgrammePage({
           </AnimatedList>
 
           <p className="mt-5 text-[11.5px] text-[color:rgb(246_243_233/0.55)]">
-            {HERO_ALT} — a frame from PIGD&rsquo;s field footage.
+            {HERO_ALT} — a licensed stock photograph.
           </p>
         </div>
       </section>

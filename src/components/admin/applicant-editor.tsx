@@ -236,7 +236,7 @@ export function ApplicantEditor({
       <div className="grid gap-4 sm:grid-cols-2">
         <FileField
           name="admin-olevel"
-          label="O'Level certificate"
+          label="Secondary school certificate"
           kind="olevel"
           hint="Optional at the counter — it can be attached before or after saving."
           applicantToken={applicantToken}

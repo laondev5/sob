@@ -20,7 +20,7 @@ import { reportAction } from "@/lib/toast";
  */
 const formSchema = z.object({
   name: z.string().trim().min(3, "The programme needs a name of at least three characters.").max(120),
-  timezone: z.string().trim().min(3, "Name a timezone, e.g. Africa/Lagos.").max(60),
+  timezone: z.string().trim().min(3, "Name a timezone, e.g. UTC.").max(60),
   contactEmail: z
     .string()
     .trim()

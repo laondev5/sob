@@ -114,7 +114,7 @@ export function formatBytes(bytes: number) {
 /**
  * Only ever called with the session's own user id. Files are listed by
  * `uploadedBy`, the one field that records who actually attached them, so a
- * student cannot be handed a classmate's O'Level certificate because they share
+ * student cannot be handed a classmate's certificate because they share
  * a cohort.
  */
 async function ownedFiles(userId: string): Promise<ProfileFile[]> {
@@ -206,7 +206,7 @@ export type ProfileIdentity = {
 async function identityFiles(doc: ApplicationDoc): Promise<ProfileIdentity> {
   const [passport, olevel] = await Promise.all([
     identityFile(doc.photo, "Passport photograph"),
-    identityFile(doc.olevel, "O'Level certificate"),
+    identityFile(doc.olevel, "Secondary school certificate"),
   ]);
   return { passport, olevel };
 }
@@ -221,7 +221,7 @@ export type ProfileData = {
   application: ProfileApplication | null;
   /** True when the application row was matched by the account's email rather than by a direct link. */
   applicationGuessed: boolean;
-  /** The passport and O'Level certificate the application was admitted on. */
+  /** The passport and school certificate the application was admitted on. */
   identity: ProfileIdentity | null;
   files: ProfileFile[];
   certificate: ReturnType<typeof certificateCard> | null;

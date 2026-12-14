@@ -181,7 +181,7 @@ export function BentoCard({
 
         {/* The registry slides this link in on hover. Two reasons that does not
             work here: hover does not exist on a phone, which is how most
-            applicants reach a Nigerian programme page on a shared connection, and
+            applicants reach a programme page on a shared connection, and
             the facilitator's name is information a prospective student is
             choosing on — not a decoration that may be withheld. It is always
             shown; the hover moves the arrow and lifts the card instead. */}

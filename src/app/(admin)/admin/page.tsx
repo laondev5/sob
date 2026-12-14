@@ -196,7 +196,7 @@ export default async function AdminOverviewPage() {
                         month: "short",
                         hour: "2-digit",
                         minute: "2-digit",
-                      })} WAT`
+                      })} UTC+1`
                     : "No run has reported in yet — the cron worker still needs deploying"}
                 </span>
               </span>

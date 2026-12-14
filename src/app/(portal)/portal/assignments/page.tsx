@@ -227,7 +227,7 @@ export default async function AssignmentsPage({
                       </span>
                       <span className="mt-1 block truncate text-[11.5px] font-semibold">
                         Due {formatWat(row.dueAt, { weekday: "short", day: "numeric", month: "short" })} at{" "}
-                        {formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} WAT · {timeUntil(row.dueAt)}
+                        {formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} UTC+1 · {timeUntil(row.dueAt)}
                       </span>
                       {row.submission && (
                         <span className="tint-muted mt-1 block truncate text-[11.5px]">

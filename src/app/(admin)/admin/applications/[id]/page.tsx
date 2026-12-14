@@ -154,7 +154,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           </CardHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <Document
-              title="O'Level certificate"
+              title="Secondary school certificate"
               storageKey={application.olevel.key}
               mime={application.olevel.mime}
               filename={application.olevel.filename}

@@ -63,10 +63,10 @@ export default async function TermsPage() {
             "One application per person per cohort. Applying twice does not increase your chances; the register is deduplicated on the email address you apply with, and a second application is treated as a note against the first.",
           ],
           bullets: [
-            "The information you give must be accurate and your own. Your O'Level certificate must be a genuine document issued to you.",
+            "The information you give must be accurate and your own. The school certificate you upload must be a genuine document issued to you.",
             "You may save a draft and come back. A draft lives in your own browser until you submit it, so clearing your browser data before submitting loses it.",
             "Applying is free. No fee is collected anywhere on this platform today; if that ever changes, the fee and the refund rules will be published on the programme page before anyone is asked for money.",
-            "The application window you see on the form is the window recorded for your cohort, in West Africa Time. A deadline without a clock on it is not a deadline, so ours carries one.",
+            "The application window you see on the form is the window recorded for your cohort, in UTC+1. A deadline without a clock on it is not a deadline, so ours carries one.",
             "Submission is not admission. You are admitted when the panel says so and you have activated the account we invite you to.",
           ],
         },
@@ -82,7 +82,7 @@ export default async function TermsPage() {
         {
           h: "The programme and its dates",
           p: [
-            "The programme runs nine months, in nine modules, with one online class a month and an assessment at the end of each quarter. The dates published for your cohort are what you are admitted against. We may move a class, substitute a facilitator or reorder modules when the programme needs it; what we will not change without notice is the qualification, the assessment rules or the certificate. Every date on the platform is shown in West Africa Time.",
+            "The programme runs nine months, in nine modules, with one online class a month and an assessment at the end of each quarter. The dates published for your cohort are what you are admitted against. We may move a class, substitute a facilitator or reorder modules when the programme needs it; what we will not change without notice is the qualification, the assessment rules or the certificate. Every date on the platform is shown in UTC+1.",
             "A class may be cancelled or rescheduled. The portal is the authoritative notice: we deliberately do not send Google Calendar invitations to students, so “I did not get an invite” is not a defence to a missed class — check the portal.",
           ],
         },
@@ -124,7 +124,7 @@ export default async function TermsPage() {
         {
           h: "Course materials and ownership",
           p: [
-            "The slides, readings, recordings, question papers and assessment briefs belong to PIGD and to the people who wrote them. You get a personal, non-transferable licence to use them for your own study during the programme, and that licence ends when your enrolment does. Work you submit belongs to you; we keep a copy because we have to mark it and because your result depends on it. Third-party readings remain the property of their rights-holders and are shared for teaching.",
+            "The slides, readings, recordings, question papers and assessment briefs belong to the School of Biodiversity and to the people who wrote them. You get a personal, non-transferable licence to use them for your own study during the programme, and that licence ends when your enrolment does. Work you submit belongs to you; we keep a copy because we have to mark it and because your result depends on it. Third-party readings remain the property of their rights-holders and are shared for teaching.",
           ],
         },
         {
@@ -144,13 +144,13 @@ export default async function TermsPage() {
           h: "What we do not promise",
           p: [
             "This programme is education. It does not by itself license you to practise, admit you to any register, guarantee employment or an income, or serve as an immigration or academic credential anywhere other than where an institution chooses to recognise it. Grading reflects the academic judgement of the panel.",
-            "To the extent Nigerian law allows, the platform is provided as it is, and we are not liable for indirect or consequential loss arising from its use. Nothing here excludes a liability that cannot lawfully be excluded, and no clause in these terms limits your rights under the Nigeria Data Protection Act 2023.",
+            "To the extent the law allows, the platform is provided as it is, and we are not liable for indirect or consequential loss arising from its use. Nothing here excludes a liability that cannot lawfully be excluded, and no clause in these terms limits a data-protection right the law gives you.",
           ],
         },
         {
           h: "Governing law",
           p: [
-            "These terms are governed by the laws of the Federal Republic of Nigeria, and the courts of Nigeria have jurisdiction. Before anyone goes anywhere, write to us: most disputes about a grade, a deadline or a missed class are settled by a person looking at the record.",
+            "These terms are governed by the law of the jurisdiction in which the school's operator is established, and its courts have jurisdiction. Before anyone goes anywhere, write to us: most disputes about a grade, a deadline or a missed class are settled by a person looking at the record.",
           ],
         },
         {

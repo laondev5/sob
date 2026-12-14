@@ -23,8 +23,8 @@ import { reportAction, successToast, warnToast } from "@/lib/toast";
  * the student announcement all stay on the server side of the wire.
  *
  * Fields mirror `sessionSchema` (validation/academic.ts) exactly. Dates are
- * entered as a WAT date + time pair and sent back as `YYYY-MM-DDTHH:mm`, which
- * is the shape the action converts into the Lagos instant — the same contract
+ * entered as a UTC+1 date + time pair and sent back as `YYYY-MM-DDTHH:mm`, which
+ * is the shape the action converts into the programme instant — the same contract
  * the action's own `splitStamp`/`watInstant` pair implements.
  */
 
@@ -75,7 +75,7 @@ export type SessionDraft = {
   modulePosition: number;
   title: string;
   facilitator: string;
-  /** ISO instants; split back into a WAT date+time pair for the inputs. */
+  /** ISO instants; split back into a UTC+1 date+time pair for the inputs. */
   startsAt: string;
   endsAt: string;
   status: SessionStatus;
@@ -83,7 +83,7 @@ export type SessionDraft = {
   meetUrl: string;
 };
 
-/** The WAT calendar day/time an ISO instant lands on — Lagos is UTC+1 year-round. */
+/** The UTC+1 calendar day/time an ISO instant lands on — the programme clock has no DST. */
 function watParts(iso: string): { date: string; time: string } {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return { date: "", time: "" };
@@ -226,7 +226,7 @@ export function SessionEditor({
             {initial?.id ? `Edit class ${String(draft.modulePosition).padStart(2, "0")}` : "New class"}
           </h2>
           <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
-            Times are West Africa Time. Saving notifies the cohort when the class is scheduled or live.
+            Times are UTC+1. Saving notifies the cohort when the class is scheduled or live.
           </p>
         </div>
         <button
@@ -275,7 +275,7 @@ export function SessionEditor({
           id="s-facilitator"
           value={draft.facilitator}
           onChange={(event) => set("facilitator", event.target.value)}
-          placeholder="Dr Amara Okonkwo"
+          placeholder="Dr Priya Raman"
           maxLength={120}
           aria-invalid={Boolean(errors.facilitator)}
         />
@@ -284,7 +284,7 @@ export function SessionEditor({
 
       <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
         <div>
-          <Label htmlFor="s-start-date">Starts (WAT)</Label>
+          <Label htmlFor="s-start-date">Starts (UTC+1)</Label>
           <div className="grid grid-cols-2 gap-2">
             <Input
               id="s-start-date"
@@ -304,7 +304,7 @@ export function SessionEditor({
           <FieldError>{errors.startDate || errors.startTime}</FieldError>
         </div>
         <div>
-          <Label htmlFor="s-end-date">Ends (WAT)</Label>
+          <Label htmlFor="s-end-date">Ends (UTC+1)</Label>
           <div className="grid grid-cols-2 gap-2">
             <Input
               id="s-end-date"

@@ -32,7 +32,7 @@ function jpegPngSniff() {
 
 export const FILE_RULES: Record<FileKind, FileRule> = {
   olevel: {
-    label: "O'Level certificate",
+    label: "Secondary school certificate",
     maxBytes: 8 * 1024 * 1024,
     mimes: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
     sniffs: [PDF, jpegPngSniff()],

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * The real PIGD School of Biodiversity logo, cut from the artwork the office supplied
+ * The real School of Biodiversity logo, cut from the artwork the office supplied
  * — `scripts/brand-assets.py` regenerates `public/brand/*` from their files. Nothing
  * here redraws the mark; it is the artwork itself.
  *
@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
  */
 
 const LOCKUP_W = 1200;
-const LOCKUP_H = 476;
-const LOCKUP_ALT = "School of Biodiversity — a PIGD programme";
+const LOCKUP_H = 403;
+const LOCKUP_ALT = "School of Biodiversity";
 
 /** The three-leaf mark on its own, for light and dark surfaces alike. */
 export function BrandMark({

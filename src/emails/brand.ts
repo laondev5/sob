@@ -16,4 +16,4 @@ export const LOGO_ON_DARK = `${base}/brand/lockup-knockout.png`;
 /** Forest artwork, for paper. */
 export const LOGO_ON_LIGHT = `${base}/brand/lockup.png`;
 
-export const LOGO_ALT = "School of Biodiversity — a PIGD programme";
+export const LOGO_ALT = "School of Biodiversity";

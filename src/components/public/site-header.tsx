@@ -19,8 +19,8 @@ export function SiteHeader() {
     <header className="site-header sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="wrap flex h-[68px] items-center gap-4">
         <Link href="/" className="flex min-w-0 items-center" aria-label="School of Biodiversity — home">
-          {/* The lockup already carries the name and the PIGD line, so nothing is
-              typeset beside it — one logo, not a logo and a label saying the same. */}
+          {/* The lockup already carries the name, so nothing is typeset beside it —
+              one logo, not a logo and a label saying the same. */}
           <BrandLockup height={46} priority />
         </Link>
 

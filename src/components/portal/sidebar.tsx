@@ -39,10 +39,10 @@ export function PortalSidebar({
         <BrandPlate size={40} className="rounded-2xl" />
         <span className="min-w-0">
           <span className="block font-display text-[15.5px] font-semibold leading-none text-[var(--sidebar-active-bg)]">
-            PIGD
+            School of
           </span>
           <span className="mt-1 block truncate text-[11px] text-[var(--sidebar-muted)]">
-            School of Biodiversity
+            Biodiversity
           </span>
         </span>
       </div>

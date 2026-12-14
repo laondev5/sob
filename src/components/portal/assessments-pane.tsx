@@ -193,8 +193,8 @@ export async function AssessmentsPane({ scope, state }: { scope: Scope; state?: 
                       </span>
                       <span className="mt-1 block truncate text-[11.5px] font-semibold">
                         {row.state === "scheduled"
-                          ? `Opens ${formatWat(row.openAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} WAT`
-                          : `Closes ${formatWat(row.closeAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.closeAt, { hour: "2-digit", minute: "2-digit" })} WAT · ${timeUntil(row.closeAt)}`}
+                          ? `Opens ${formatWat(row.openAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.openAt, { hour: "2-digit", minute: "2-digit" })} UTC+1`
+                          : `Closes ${formatWat(row.closeAt, { weekday: "short", day: "numeric", month: "short" })} at ${formatWat(row.closeAt, { hour: "2-digit", minute: "2-digit" })} UTC+1 · ${timeUntil(row.closeAt)}`}
                       </span>
                       <span className="tint-muted mt-1 block truncate text-[11.5px]">
                         {showScore

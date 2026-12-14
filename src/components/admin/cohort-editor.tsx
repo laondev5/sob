@@ -396,7 +396,7 @@ export function CohortEditor({
           />
           <FieldError>{errors.endsAt}</FieldError>
           <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
-            A calendar day, read as the last day of the programme in Lagos time.
+            A calendar day, read as the last day of the programme in UTC+1.
           </p>
         </div>
       </div>
@@ -453,7 +453,7 @@ export function CohortEditor({
             >
               <CalendarClock className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
               <span className="min-w-0">
-                A deadline always carries a clock. The default is 23:59 in Lagos, which is what
+                A deadline always carries a clock. The default is 23:59 in UTC+1, which is what
                 “closes on the 15th” means to the person reading it.
               </span>
             </p>
@@ -461,7 +461,7 @@ export function CohortEditor({
         </div>
 
         <p className="mt-3 text-[12.5px] font-semibold text-heading">
-          {dayText(state.regOpenAt)} 00:00 → {dayText(state.regCloseDay)} {state.regCloseTime || "…"} WAT
+          {dayText(state.regOpenAt)} 00:00 → {dayText(state.regCloseDay)} {state.regCloseTime || "…"} UTC+1
         </p>
         {closesAfterStart ? (
           <Note

@@ -75,7 +75,7 @@ export default async function PortalCalendarPage() {
         <Stat
           label="Next class"
           value={next ? formatWat(next.startsAt, { day: "numeric", month: "short" }) : "—"}
-          foot={next ? `${timeRange(next.startsAt, next.endsAt)} WAT` : "Nothing scheduled"}
+          foot={next ? `${timeRange(next.startsAt, next.endsAt)} UTC+1` : "Nothing scheduled"}
         />
         <Stat
           label="Held so far"
@@ -131,7 +131,7 @@ export default async function PortalCalendarPage() {
                         {item.title}
                       </span>
                       <span className="block truncate text-[12px] text-muted-foreground">
-                        {item.facilitator} · {timeRange(item.startsAt, item.endsAt)} WAT
+                        {item.facilitator} · {timeRange(item.startsAt, item.endsAt)} UTC+1
                       </span>
                     </span>
                     {cancelled ? (

@@ -263,7 +263,7 @@ export default async function AdminModuleDetailPage({
                       </span>
                       <span className="block truncate text-[11.5px] text-muted-foreground">
                         {formatWat(item.startsAt, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
-                        {time(item.startsAt)}–{time(item.endsAt)} WAT · {item.facilitator}
+                        {time(item.startsAt)}–{time(item.endsAt)} UTC+1 · {item.facilitator}
                       </span>
                     </span>
                     <Badge tone={CLASS_TONE[item.status]}>
