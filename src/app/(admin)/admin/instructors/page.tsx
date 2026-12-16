@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   BookOpen,
   CalendarClock,
   CircleCheck,
@@ -41,18 +40,6 @@ function InstructorBadges({ row }: { row: InstructorAdminRow }) {
       {row.courses === 0 ? <Badge tone="warn">No month assigned</Badge> : null}
       {row.mustChangePassword ? <Badge tone="gold">Password change pending</Badge> : null}
     </>
-  );
-}
-
-function OpenWorkspaceLink({ id }: { id: string }) {
-  return (
-    <Link
-      href={`/instructor?as=${id}`}
-      className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
-    >
-      Open their workspace
-      <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-    </Link>
   );
 }
 
@@ -217,13 +204,11 @@ export default async function AdminInstructorsPage({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <InstructorRowActions
-                          instructor={{ id: row.id, name: row.name, email: row.email }}
-                          canDelete={canDelete}
-                        />
-                      </div>
-                      <OpenWorkspaceLink id={row.id} />
+                      <InstructorRowActions
+                        instructor={{ id: row.id, name: row.name, email: row.email }}
+                        canDelete={canDelete}
+                        workspaceHref={`/instructor?as=${row.id}`}
+                      />
                     </div>
                   </div>
                 </div>
@@ -293,12 +278,12 @@ export default async function AdminInstructorsPage({
                 {
                   className: "text-right",
                   node: (
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end">
                       <InstructorRowActions
                         instructor={{ id: row.id, name: row.name, email: row.email }}
                         canDelete={canDelete}
+                        workspaceHref={`/instructor?as=${row.id}`}
                       />
-                      <OpenWorkspaceLink id={row.id} />
                     </div>
                   ),
                 },

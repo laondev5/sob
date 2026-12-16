@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ChevronDown,
   CircleExclamationPoint,
   CircleX,
   LoaderCircle,
@@ -74,6 +75,124 @@ function validate(draft: ModuleDraft): Partial<Record<keyof ModuleDraft, string>
     if (!issues[key]) issues[key] = issue.message;
   }
   return issues;
+}
+
+/**
+ * Searchable combobox for the facilitator field. Typing filters the instructor
+ * list; clicking an option fills in the name and assigns the account. Typing a
+ * name that does not match any instructor clears the assignment — the facilitator
+ * is still saved as free text.
+ */
+function InstructorCombobox({
+  value,
+  instructorId,
+  options,
+  onChange,
+}: {
+  value: string;
+  instructorId: string;
+  options: InstructorOption[];
+  onChange: (name: string, instructorId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const filtered = useMemo(() => {
+    const needle = query.toLowerCase();
+    if (!needle) return options;
+    return options.filter(
+      (p) => p.name.toLowerCase().includes(needle) || p.email.toLowerCase().includes(needle),
+    );
+  }, [query, options]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedName = instructorId ? options.find((p) => p.id === instructorId)?.name : null;
+  const displayValue = open ? query : (value || "");
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <div className="relative">
+        <input
+          id="m-facilitator"
+          type="text"
+          value={displayValue}
+          onChange={(event) => {
+            const text = event.target.value;
+            setQuery(text);
+            setOpen(true);
+            const match = options.find(
+              (p) => p.name.toLowerCase() === text.toLowerCase(),
+            );
+            onChange(text, match?.id ?? "");
+          }}
+          onFocus={() => {
+            setQuery("");
+            setOpen(true);
+          }}
+          placeholder="Type to search instructors, or enter a name"
+          maxLength={120}
+          className="h-11 w-full rounded-xl border border-border bg-surface px-3 pr-9 text-[14px] text-foreground outline-none transition focus:border-leaf focus:ring-3 focus:ring-accent/20"
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+        />
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </div>
+      {open ? (
+        <ul
+          role="listbox"
+          className="absolute z-30 mt-1 max-h-52 w-full overflow-auto rounded-xl border border-border bg-surface p-1 shadow-lg"
+        >
+          {filtered.length === 0 ? (
+            <li className="px-3 py-2 text-[12.5px] text-muted-foreground">
+              No matching instructor — type a custom name above
+            </li>
+          ) : (
+            filtered.map((person) => (
+              <li
+                key={person.id}
+                role="option"
+                aria-selected={person.id === instructorId}
+                onClick={() => {
+                  onChange(person.name, person.id);
+                  setQuery("");
+                  setOpen(false);
+                }}
+                className={`cursor-pointer rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                  person.id === instructorId
+                    ? "bg-accent/10 text-heading"
+                    : "text-foreground hover:bg-surface-2"
+                }`}
+              >
+                <span className="block font-semibold">{person.name}</span>
+                <span className="block text-[11.5px] text-muted-foreground">{person.email}</span>
+              </li>
+            ))
+          )}
+        </ul>
+      ) : null}
+      {selectedName && !open ? (
+        <p className="mt-1 text-[11px] text-leaf">
+          Linked to instructor account: {selectedName}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function ModuleEditor({
@@ -248,13 +367,25 @@ export function ModuleEditor({
         </div>
         <div>
           <Label htmlFor="m-facilitator">Facilitator</Label>
-          <Input
-            id="m-facilitator"
-            value={draft.facilitator}
-            onChange={(event) => set("facilitator", event.target.value)}
-            placeholder="Dr Amara Okonkwo"
-            maxLength={120}
-          />
+          {instructorOptions && instructorOptions.length > 0 ? (
+            <InstructorCombobox
+              value={draft.facilitator}
+              instructorId={draft.instructorId}
+              options={instructorOptions}
+              onChange={(name, id) => {
+                set("facilitator", name);
+                set("instructorId", id);
+              }}
+            />
+          ) : (
+            <Input
+              id="m-facilitator"
+              value={draft.facilitator}
+              onChange={(event) => set("facilitator", event.target.value)}
+              placeholder="Dr Amara Okonkwo"
+              maxLength={120}
+            />
+          )}
           <FieldError>{errors.facilitator}</FieldError>
         </div>
       </div>
@@ -275,31 +406,12 @@ export function ModuleEditor({
 
       <IconPicker value={draft.icon} onChange={(icon) => set("icon", icon)} />
 
-      {instructorOptions ? (
-        <div className="mt-3.5">
-          <Label htmlFor="m-instructor">Assigned instructor</Label>
-          <select
-            id="m-instructor"
-            value={draft.instructorId}
-            onChange={(event) => set("instructorId", event.target.value)}
-            className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-[14px] text-foreground outline-none transition focus:border-leaf focus:ring-3 focus:ring-accent/20"
-          >
-            <option value="">Unassigned — programme office only</option>
-            {instructorOptions.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name} · {person.email}
-              </option>
-            ))}
-            {draft.instructorId && !instructorOptions.some((person) => person.id === draft.instructorId) ? (
-              <option value={draft.instructorId}>Current instructor account</option>
-            ) : null}
-          </select>
-          <p className="mt-1 text-[11.5px] text-muted-foreground">
-            The assigned instructor can edit this month, its materials and its classes from the
-            instructor workspace.
-          </p>
-          <FieldError>{errors.instructorId}</FieldError>
-        </div>
+      {instructorOptions && instructorOptions.length > 0 ? (
+        <p className="mt-2 text-[11.5px] text-muted-foreground">
+          {draft.instructorId
+            ? `Assigned to ${instructorOptions.find((p) => p.id === draft.instructorId)?.name ?? "an instructor"} — they can edit this month from the instructor workspace.`
+            : "Pick an instructor from the list above to give them edit access, or type a custom facilitator name."}
+        </p>
       ) : null}
 
       <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
@@ -476,26 +588,39 @@ export function NewMonthButton({
   nextPosition: number;
   instructorOptions?: InstructorOption[];
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  if (open) {
-    return (
-      <ModuleEditor
-        initial={{ cohortId, ...EMPTY, position: nextPosition }}
-        nextPosition={nextPosition}
-        instructorOptions={instructorOptions}
-        onCancel={() => setOpen(false)}
-      />
-    );
-  }
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className="press inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast"
-    >
-      <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-      Add a month
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="press inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-[13.5px] font-semibold text-accent-contrast"
+      >
+        <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        Add a month
+      </button>
+      <dialog
+        ref={dialogRef}
+        onClose={() => setOpen(false)}
+        className="w-full max-w-[42rem] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+      >
+        <ModuleEditor
+          initial={{ cohortId, ...EMPTY, position: nextPosition }}
+          nextPosition={nextPosition}
+          instructorOptions={instructorOptions}
+          onCancel={() => setOpen(false)}
+        />
+      </dialog>
+    </>
   );
 }
 
@@ -506,25 +631,38 @@ export function EditModuleButton({
   draft: ModuleDraft;
   instructorOptions?: InstructorOption[];
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  if (open) {
-    return (
-      <ModuleEditor
-        initial={draft}
-        nextPosition={draft.position}
-        instructorOptions={instructorOptions}
-        onCancel={() => setOpen(false)}
-      />
-    );
-  }
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[12.5px] font-semibold text-heading transition-colors hover:border-accent"
-    >
-      <Pencil className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-      Edit month
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[12.5px] font-semibold text-heading transition-colors hover:border-accent"
+      >
+        <Pencil className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+        Edit month
+      </button>
+      <dialog
+        ref={dialogRef}
+        onClose={() => setOpen(false)}
+        className="w-full max-w-[42rem] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+      >
+        <ModuleEditor
+          initial={draft}
+          nextPosition={draft.position}
+          instructorOptions={instructorOptions}
+          onCancel={() => setOpen(false)}
+        />
+      </dialog>
+    </>
   );
 }
