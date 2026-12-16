@@ -394,14 +394,15 @@ Specialist briefs live in `.qoder/agents/`:
       described as down. `describePasswordError`/`describeSignInError` check `status === 429` first,
       and `auth-error.test.ts` asserts it using the captured response body. Still owed: one real
       email delivered, and the pages clicked through in a browser.
-- [ ] **Production database has no programme data** — 0 cohorts, modules, students, publications, and
-      no `settings` document with `key: "programme"`, so `/programme` shows defaults, the newsroom is
-      empty and `programmeContext()` has nothing to ground the assistant on. Most of it is admin work
-      in the UI: modules (`/admin/modules`), news (`/admin/news`) and settings (`/admin/settings`) all
-      have working forms, and so does the cohort (`/admin/cohorts`). `pnpm db:cohort` is deliberately
-      blocked on real dates: the application window is printed on `/apply` and quoted to applicants,
-      so a guessed deadline is a wrong promise to strangers, not a placeholder. Students arrive
-      through admissions, not data entry.
+- [ ] **Production database has the syllabus but still no cohort, students or news** (16 Dec 2026:
+      `pnpm db:curriculum` applied the nine shared-syllabus modules through the SSH tunnel — 9 created,
+      re-run updated 9, `/programme` renders them live). Still 0 cohorts, students, publications and no
+      `settings` document with `key: "programme"`, so `/apply` answers `?note=no-cohort` and the
+      newsroom is empty. Most of the rest is admin work in the UI: news (`/admin/news`) and settings
+      (`/admin/settings`) have working forms, and so does the cohort (`/admin/cohorts`). `pnpm db:cohort`
+      is deliberately blocked on real dates: the application window is printed on `/apply` and quoted
+      to applicants, so a guessed deadline is a wrong promise to strangers, not a placeholder. Students
+      arrive through admissions, not data entry.
 - [x] **`/admin/cohorts` manages cohorts.** List with per-cohort counts, a create form, an edit page
       with the delete guard, and a delete that only a super admin can run and only on a cohort nothing
       points at. `pnpm db:cohort` still exists and still refuses to guess dates, but it is no longer
