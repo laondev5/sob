@@ -9,7 +9,7 @@ import {
   UserPlus,
   Video,
 } from "lucide-react";
-import { InstructorCreateForm, InstructorRowActions } from "@/components/admin/instructor-manager";
+import { InstructorCreateDialog, InstructorRowActions } from "@/components/admin/instructor-manager";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Note } from "@/components/ui/empty";
@@ -101,20 +101,7 @@ export default async function AdminInstructorsPage() {
         />
       </div>
 
-      {canWrite ? (
-        <Card className="min-w-0 p-5">
-          <CardHeader className="mb-3">
-            <CardTitle>Create an instructor account</CardTitle>
-            <Badge tone="neutral">admin</Badge>
-          </CardHeader>
-          <p className="mb-3 text-[12px] leading-relaxed text-muted-foreground">
-            The account signs in at <code className="font-mono">/instructor/sign-in</code> and lands on the
-            instructor dashboard. Assign months to it from the curriculum editor — when editing any month,
-            pick this person under “Instructor”.
-          </p>
-          <InstructorCreateForm />
-        </Card>
-      ) : (
+      {canWrite ? null : (
         <Note tone="info" icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}>
           Reviewers can see the teaching roster but only an admin or super admin can create or edit
           instructor accounts.
@@ -123,17 +110,20 @@ export default async function AdminInstructorsPage() {
 
       <Card className="min-w-0 p-5">
         <CardHeader className="mb-3">
-          <CardTitle>Instructor accounts</CardTitle>
-          <span className="text-[12px] text-muted-foreground">
-            {rows.length} {rows.length === 1 ? "account" : "accounts"}
-          </span>
+          <div className="min-w-0">
+            <CardTitle>Instructor accounts</CardTitle>
+            <p className="mt-1 text-[12px] text-muted-foreground">
+              {rows.length} {rows.length === 1 ? "account" : "accounts"}
+            </p>
+          </div>
+          {canWrite ? <InstructorCreateDialog /> : null}
         </CardHeader>
 
         {rows.length === 0 ? (
           <Empty
             icon={<UserPlus />}
             title="No instructor accounts yet"
-            hint="Create one above. Until then, the programme team can still teach any month themselves — every staff account has the instructor workspace — and instructors can be added at any time."
+            hint="Use New instructor above to give a teacher their own sign-in. Until then, the programme team can still teach any month themselves — every staff account has the instructor workspace — and instructors can be added at any time."
             action={
               <Link
                 href="/instructor"
