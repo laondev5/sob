@@ -12,7 +12,9 @@ import { INSTRUCTOR_GOOGLE_NOTICE } from "@/components/instructor/notices";
 import { ScopeBar } from "@/components/instructor/scope-bar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
+import { pageOf, paginate } from "@/lib/pagination";
 import type { ClassSessionDoc } from "@/lib/db/types";
 import { googleConnection } from "@/lib/services/google";
 import {
@@ -69,11 +71,13 @@ function timeRange(startsAt: Date, endsAt: Date) {
 export default async function InstructorCalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; month?: string; google?: string }>;
+  searchParams: Promise<{ as?: string; month?: string; google?: string; layout?: string; page?: string }>;
 }) {
   const session = await requireTeaching();
   const params = await searchParams;
   const scope = await teachingScope(session, params.as);
+  const layout = viewOf(params.layout);
+  const LIST_PAGE_SIZE = 15;
   const now = new Date();
 
   const current = parseMonth(params.month) ?? (() => {
@@ -96,6 +100,20 @@ export default async function InstructorCalendarPage({
   const targetHost = scope.actingAs ? hosts.find((host) => host.id === scope.ownerId) ?? null : null;
   const notice = params.google ? INSTRUCTOR_GOOGLE_NOTICE[params.google] ?? null : null;
   const nextClass = classes.find((row) => row.startsAt >= now && row.status !== "cancelled") ?? null;
+
+  const paged = paginate(classes, pageOf(params.page), LIST_PAGE_SIZE);
+
+  const hrefFor = (over: { layout?: ViewMode; page?: number | null }) => {
+    const next = new URLSearchParams();
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
+    if (scope.actingAs) next.set("as", scope.ownerId);
+    if (params.month) next.set("month", params.month);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    return query ? `/instructor/calendar?${query}` : "/instructor/calendar";
+  };
 
   const monthPrefix = `${current.year}-${pad(current.month)}`;
   const byDay = new Map<string, ClassSessionDoc[]>();
@@ -277,8 +295,11 @@ export default async function InstructorCalendarPage({
       </Card>
 
       <Card className="min-w-0 p-5">
-        <CardHeader className="mb-3">
+        <CardHeader className="mb-3 flex-wrap gap-3">
           <CardTitle>Classes in {formatWat(from, { month: "long" })}</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Classes layout" />
+          </div>
           <Link
             href={withAs("/instructor/courses", scope)}
             className="text-[12.5px] font-semibold text-accent-strong hover:underline"
@@ -310,9 +331,9 @@ export default async function InstructorCalendarPage({
               </div>
             }
           />
-        ) : (
+        ) : layout === "cards" ? (
           <ul className="divide-y divide-border-soft">
-            {classes.map((row) => {
+            {paged.rows.map((row) => {
               const course = courseForClass(courses, row);
               const past = row.startsAt < now;
               const cancelled = row.status === "cancelled";
@@ -382,6 +403,107 @@ export default async function InstructorCalendarPage({
               );
             })}
           </ul>
+        ) : (
+          <>
+            <DataTable
+              label="Classes this month"
+              columns={[
+                { label: "Date" },
+                { label: "Class", className: "min-w-[12rem]" },
+                { label: "Time (UTC+1)" },
+                { label: "Status" },
+                { label: "Actions", className: "text-right" },
+              ]}
+              rows={paged.rows.map((row) => {
+                const course = courseForClass(courses, row);
+                const past = row.startsAt < now;
+                const cancelled = row.status === "cancelled";
+                return {
+                  cells: [
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px] text-heading">
+                          <span className="block font-semibold">
+                            {formatWat(row.startsAt, { weekday: "short", day: "numeric", month: "short" })}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="block min-w-0">
+                          <span className="block truncate text-[13px] font-semibold text-heading">{row.title}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {row.facilitator}
+                            {course ? ` · ${String(course.position).padStart(2, "0")} ${course.title}` : ""}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px] text-muted-foreground">
+                          {formatWat(row.startsAt, { hour: "2-digit", minute: "2-digit" })}–
+                          {formatWat(row.endsAt, { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      ),
+                    },
+                    {
+                      node: cancelled ? (
+                        <Badge tone="danger">Cancelled</Badge>
+                      ) : row.status === "live" ? (
+                        <Badge tone="warn">Live now</Badge>
+                      ) : past ? (
+                        <Badge tone="neutral">Held</Badge>
+                      ) : (
+                        <Badge tone="gold">Upcoming</Badge>
+                      ),
+                    },
+                    {
+                      className: "text-right",
+                      node: (
+                        <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {!cancelled && row.meetUrl.trim() ? (
+                            <a
+                              href={row.meetUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                            >
+                              <Video className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
+                              Meet
+                            </a>
+                          ) : !cancelled ? (
+                            <MeetLinkButton
+                              sessionId={String(row._id)}
+                              title={row.title}
+                              hasRoom={Boolean(row.meetEventId?.trim())}
+                              hostUserId={scope.actingAs ? scope.ownerId : undefined}
+                            />
+                          ) : null}
+                          {course ? (
+                            <Link
+                              href={withAs(`/instructor/courses/${course.id}`, scope)}
+                              className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                            >
+                              Course
+                            </Link>
+                          ) : null}
+                        </span>
+                      ),
+                    },
+                  ],
+                };
+              })}
+            />
+            <Pager
+              page={paged.page}
+              pages={paged.pages}
+              total={paged.total}
+              noun={paged.total === 1 ? "class" : "classes"}
+              hrefFor={(next) => hrefFor({ page: next })}
+            />
+          </>
         )}
       </Card>
     </div>

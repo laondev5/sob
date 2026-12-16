@@ -12,6 +12,7 @@ import {
 import { Art, Sparkle } from "@/components/illustration";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle, type Tone } from "@/components/ui/tint";
@@ -53,13 +54,14 @@ type QueueRow = {
 export default async function AdminAssignmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; q?: string; state?: string; page?: string }>;
+  searchParams: Promise<{ cohort?: string; q?: string; state?: string; page?: string; view?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
   const now = new Date();
 
   const q = params.q?.trim() ?? "";
+  const view = viewOf(params.view);
   const page = Math.max(1, Number(params.page ?? "1") || 1);
   const queue: Queue = QUEUES.some((item) => item.key === params.state)
     ? (params.state as Queue)
@@ -114,16 +116,20 @@ export default async function AdminAssignmentsPage({
   ).length;
   const totalWaiting = waiting.reduce((sum, row) => sum + row.submitted, 0);
 
-  const href = (over: Partial<{ cohort: string | null; q: string | null; state: Queue | null; page: number | null }>) => {
+  const href = (
+    over: Partial<{ cohort: string | null; q: string | null; state: Queue | null; page: number | null; view: ViewMode }>,
+  ) => {
     const next = new URLSearchParams();
     const cohortParam = over.cohort !== undefined ? over.cohort : String(cohortId);
     const nextQ = over.q !== undefined ? over.q : q;
     const nextState = over.state !== undefined ? over.state : queue;
     const nextPage = over.page !== undefined ? over.page : safePage;
+    const nextView = over.view !== undefined ? over.view : view;
     if (cohortParam) next.set("cohort", cohortParam);
     if (nextQ) next.set("q", nextQ);
     if (nextState && nextState !== "waiting") next.set("state", nextState);
     if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    if (nextView === "cards") next.set("view", "cards");
     const query = next.toString();
     return query ? `/admin/assignments?${query}` : "/admin/assignments";
   };
@@ -207,6 +213,9 @@ export default async function AdminAssignmentsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Marking queue</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={view} hrefFor={(next) => href({ view: next, page: null })} label="Marking queue layout" />
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {QUEUES.map((chip) => {
               const active = chip.key === queue;
@@ -231,6 +240,7 @@ export default async function AdminAssignmentsPage({
         <form className="mb-4 flex flex-wrap items-center gap-2" action="/admin/assignments" method="get">
           <input type="hidden" name="cohort" value={String(cohortId)} />
           {queue !== "waiting" ? <input type="hidden" name="state" value={queue} /> : null}
+          {view === "cards" ? <input type="hidden" name="view" value="cards" /> : null}
           <label className="sr-only" htmlFor="q">
             Search assignment titles in {cohortName}
           </label>
@@ -317,122 +327,150 @@ export default async function AdminAssignmentsPage({
                   : "Marks are returned to each student as you save them, so nothing waits on a release date. Recompute results when the paper is settled."
             }
           />
+        ) : view === "cards" ? (
+          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {rows.map((row, index) => {
+              const tone: Tone =
+                row.submitted === 0
+                  ? "clay"
+                  : row.submitted - row.graded > 0
+                    ? "gold"
+                    : "moss";
+              const toMark = row.submitted - row.graded;
+              return (
+                <li key={row.id}>
+                  <Link
+                    href={`/admin/assignments/${row.id}`}
+                    style={toneStyle(toneFor(row.id, index))}
+                    className="lift tint-card press block p-3.5 no-underline"
+                  >
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="min-w-0 truncate text-[13.5px] font-semibold text-heading">
+                          {row.title}
+                        </span>
+                        {row.modulePosition ? (
+                          <span className="tint-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold">
+                            M{String(row.modulePosition).padStart(2, "0")}
+                          </span>
+                        ) : null}
+                        {row.status === "closed" ? <Badge tone="neutral">Closed</Badge> : null}
+                      </span>
+                      <span className="tint-muted mt-1 block truncate text-[11.5px]">
+                        {row.cohortName} · {row.marks} marks
+                        {row.late > 0 ? ` · ${row.late} flagged late` : ""}
+                      </span>
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="tint-muted text-[11.5px] font-semibold">
+                        {formatWat(row.dueAt, { day: "numeric", month: "short" })}
+                        <span className="font-normal"> · {relativeTime(row.dueAt)}</span>
+                      </span>
+                      <span className="text-[12.5px] font-semibold text-heading">
+                        {row.submitted}/{row.enrolled} in
+                        <span className="tint-muted font-normal"> · {Math.max(0, row.enrolled - row.submitted)} missing</span>
+                      </span>
+                      <span
+                        className={`${
+                          toMark > 0 ? "tint-solid" : "tint-chip"
+                        } inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold`}
+                      >
+                        {toMark > 0 ? `${toMark} to mark` : "Marked"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
-          <>
-            <p className="mt-4 text-[12px] text-muted-foreground">
-              {visible.length} paper{visible.length === 1 ? "" : "s"} in this view · page {safePage} of{" "}
-              {pages}
-            </p>
-
-            {/* Grid on wide screens, stacked cards from 320px up. */}
-            <div className="hidden grid-cols-[minmax(0,2fr)_7rem_minmax(0,1fr)_6rem_2.5rem] gap-3 mt-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>Assignment</span>
-              <span>Deadline</span>
-              <span>Collected</span>
-              <span>To mark</span>
-              <span className="lg:justify-self-end">Open</span>
-            </div>
-            <ul className="mt-3 space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {rows.map((row, index) => {
-                const tone: Tone =
-                  row.submitted === 0
-                    ? "clay"
-                    : row.submitted - row.graded > 0
-                      ? "gold"
-                      : "moss";
-                const toMark = row.submitted - row.graded;
-                return (
-                  <li key={row.id}>
-                    <Link
-                      href={`/admin/assignments/${row.id}`}
-                      style={toneStyle(toneFor(row.id, index))}
-                      className="lift tint-card press block p-3.5 no-underline lg:grid lg:grid-cols-[minmax(0,2fr)_7rem_minmax(0,1fr)_6rem_2.5rem] lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
-                    >
-                      <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="min-w-0 truncate text-[13.5px] font-semibold text-heading">
+          <DataTable
+            className="mt-4"
+            label="Marking queue"
+            columns={[
+              { label: "Assignment", className: "min-w-[14rem]" },
+              { label: "Deadline" },
+              { label: "Collected" },
+              { label: "To mark" },
+              { label: <span className="sr-only">Open</span>, className: "text-right" },
+            ]}
+            rows={rows.map((row) => {
+              const toMark = row.submitted - row.graded;
+              return {
+                cells: [
+                  {
+                    node: (
+                      <Link href={`/admin/assignments/${row.id}`} className="block min-w-0 no-underline">
+                        <span className="flex max-w-[22rem] items-center gap-2">
+                          <span className="min-w-0 truncate text-[13px] font-semibold text-heading hover:underline">
                             {row.title}
                           </span>
                           {row.modulePosition ? (
-                            <span className="tint-chip shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold">
+                            <span className="shrink-0 rounded-full bg-neutral-soft px-2 py-0.5 text-[10.5px] font-bold text-muted-foreground">
                               M{String(row.modulePosition).padStart(2, "0")}
                             </span>
                           ) : null}
-                          {row.status === "closed" ? (
-                            <Badge tone="neutral">Closed</Badge>
-                          ) : null}
+                          {row.status === "closed" ? <Badge tone="neutral">Closed</Badge> : null}
                         </span>
-                        <span className="tint-muted mt-1 block truncate text-[11.5px]">
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
                           {row.cohortName} · {row.marks} marks
                           {row.late > 0 ? ` · ${row.late} flagged late` : ""}
                         </span>
-                      </span>
-                      <span className="tint-muted mt-2 block text-[11.5px] font-semibold lg:mt-0">
+                      </Link>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] font-semibold text-heading">
                         {formatWat(row.dueAt, { day: "numeric", month: "short" })}
-                        <span className="block font-normal">{relativeTime(row.dueAt)}</span>
+                        <span className="block text-[11px] font-normal text-muted-foreground">
+                          {relativeTime(row.dueAt)}
+                        </span>
                       </span>
-                      <span className="mt-2 block text-[12.5px] font-semibold text-heading lg:mt-0">
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12.5px] font-semibold text-heading">
                         {row.submitted}/{row.enrolled} in
-                        <span className="tint-muted block text-[11px] font-normal">
+                        <span className="block text-[11px] font-normal text-muted-foreground">
                           {Math.max(0, row.enrolled - row.submitted)} missing
                         </span>
                       </span>
-                      <span className="mt-2 lg:mt-0">
-                        <span
-                          className={`${
-                            toMark > 0 ? "tint-solid" : "tint-chip"
-                          } inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold`}
-                        >
-                          {toMark > 0 ? `${toMark} to mark` : "Marked"}
-                        </span>
-                      </span>
-                      <ArrowRight
-                        className="mt-2 h-4 w-4 shrink-0 lg:mt-0 lg:justify-self-end"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {pages > 1 ? (
-              <nav
-                className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-                aria-label="Pagination"
-              >
-                <p className="text-[12px] text-muted-foreground">
-                  Page {safePage} of {pages} · {visible.length} papers
-                </p>
-                <div className="flex gap-2">
-                  <Link
-                    href={href({ page: Math.max(1, safePage - 1) })}
-                    aria-disabled={safePage === 1}
-                    className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                      safePage === 1
-                        ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                        : "border-border text-heading hover:border-accent"
-                    }`}
-                  >
-                    Previous
-                  </Link>
-                  <Link
-                    href={href({ page: Math.min(pages, safePage + 1) })}
-                    aria-disabled={safePage === pages}
-                    className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                      safePage === pages
-                        ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                        : "border-border text-heading hover:border-accent"
-                    }`}
-                  >
-                    Next
-                  </Link>
-                </div>
-              </nav>
-            ) : null}
-          </>
+                    ),
+                  },
+                  {
+                    node: (
+                      <Badge tone={toMark > 0 ? "warn" : "success"}>
+                        {toMark > 0 ? `${toMark} to mark` : "Marked"}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: (
+                      <Link
+                        href={`/admin/assignments/${row.id}`}
+                        className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                      >
+                        Open
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      </Link>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         )}
+
+        <Pager
+          page={safePage}
+          pages={pages}
+          total={visible.length}
+          noun={visible.length === 1 ? "paper" : "papers"}
+          hrefFor={(next) => href({ page: next })}
+        />
       </Card>
     </div>
   );

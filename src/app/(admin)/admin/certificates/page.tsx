@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { BadgeCheck, Check, PenLine, ScrollText, ShieldX, UserRoundX } from "lucide-react";
 import { Art } from "@/components/illustration";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
@@ -9,6 +11,7 @@ import {
   IssueCertificatesButton,
   RevokeCertificateButton,
 } from "@/components/admin/certificate-actions";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 import { listCohorts, resolveCohortId } from "@/lib/services/admin-cohorts";
 import { listCertificates } from "@/lib/services/certificates";
@@ -25,13 +28,16 @@ const FILTERS = [
   { key: "revoked", label: "Withdrawn" },
 ] as const;
 
+const PAGE_SIZE = 15;
+
 export default async function AdminCertificatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; view?: string }>;
+  searchParams: Promise<{ cohort?: string; view?: string; layout?: string; page?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
+  const layout = viewOf(params.layout);
   const [cohorts, cohortId] = [await listCohorts(), await resolveCohortId(params.cohort)];
   const view = FILTERS.some((item) => item.key === params.view) ? params.view! : "all";
 
@@ -69,13 +75,18 @@ export default async function AdminCertificatesPage({
      issue, however much the office would like to hand one out. */
   const waiting = results.filter((row) => row.published && row.view.certificateEligible && !heldBy.has(row.regId));
   const visible = view === "issued" ? issued : view === "revoked" ? revoked : certs;
+  const paged = paginate(visible, pageOf(params.page), PAGE_SIZE);
   const serialFormat = cohort?.certSerialFormat ?? "SOB/CERT/{year}/{seq:4}";
 
-  const hrefFor = (over: { view?: string | null }) => {
+  const hrefFor = (over: { view?: string | null; layout?: ViewMode; page?: number | null }) => {
     const next = new URLSearchParams();
     next.set("cohort", cohortId.toHexString());
     const wanted = over.view !== undefined ? over.view : view === "all" ? null : view;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : pageOf(params.page);
     if (wanted && wanted !== "all") next.set("view", wanted);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
     return `/admin/certificates?${next.toString()}`;
   };
 
@@ -151,14 +162,21 @@ export default async function AdminCertificatesPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Register of serials</CardTitle>
-          <div className="flex flex-wrap gap-1.5 md:ml-auto">
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle
+              view={layout}
+              hrefFor={(next) => hrefFor({ layout: next, page: null })}
+              label="Serials layout"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((chip) => {
               const active = chip.key === view;
               const count = chip.key === "issued" ? issued.length : chip.key === "revoked" ? revoked.length : certs.length;
               return (
                 <Link
                   key={chip.key}
-                  href={hrefFor({ view: active ? null : chip.key })}
+                  href={hrefFor({ view: active ? null : chip.key, page: null })}
                   aria-pressed={active}
                   className={`press inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     active
@@ -184,7 +202,7 @@ export default async function AdminCertificatesPage({
               return (
                 <Link
                   key={String(row._id)}
-                  href={`/admin/certificates?cohort=${String(row._id)}`}
+                  href={`/admin/certificates?cohort=${String(row._id)}${layout === "cards" ? "&layout=cards" : ""}`}
                   aria-current={active ? "true" : undefined}
                   className={`press inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     active
@@ -217,92 +235,166 @@ export default async function AdminCertificatesPage({
                   : "A serial needs a published result at or above the pass mark with the final exam actually sat. Marks alone are not enough."
             }
           />
+        ) : layout === "cards" ? (
+          <ul className="grid gap-2.5 sm:grid-cols-2">
+            {paged.rows.map((row, index) => {
+              const tone = toneFor(row.serial, index);
+              const dead = row.status === "revoked";
+              return (
+                <li key={row.id} style={toneStyle(tone)} className="tint-card p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="tint-chip min-w-0 truncate text-[12.5px] font-bold tracking-[0.02em]">
+                      {row.serial}
+                    </span>
+                    {dead ? (
+                      <span className="tint-solid shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold">
+                        Withdrawn
+                      </span>
+                    ) : null}
+                    <Link
+                      href={row.verifyHref}
+                      className="press tint-chip ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11.5px] font-semibold no-underline"
+                    >
+                      <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                      {dead ? "Refusal" : "Proof"}
+                      <span className="sr-only"> page for certificate {row.serial}</span>
+                    </Link>
+                  </div>
+                  <p className="tint-muted mt-1 truncate text-[11.5px]">{row.regId}</p>
+                  <p className="mt-1.5 truncate text-[12.5px] font-semibold">{row.holderName}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {row.award ? (
+                      <span className="tint-chip inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold">
+                        {row.award}
+                      </span>
+                    ) : (
+                      <span className="tint-muted text-[11.5px]">No award class</span>
+                    )}
+                    <span className="tint-muted text-[11.5px]">
+                      {formatWat(row.issuedAt, { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                      {relativeTime(row.issuedAt)}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {dead ? (
+                      <span className="tint-muted block max-w-[18rem] text-[11px] leading-snug">
+                        Record kept so printed copies still resolve
+                      </span>
+                    ) : (
+                      <>
+                        <Link
+                          href={`/admin/certificates/${row.id}`}
+                          className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                        >
+                          <PenLine className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                          Edit
+                          <span className="sr-only"> certificate {row.serial}</span>
+                        </Link>
+                        <RevokeCertificateButton id={row.id} serial={row.serial} />
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
-          <>
-            <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_6rem_7.5rem_9rem_minmax(0,1fr)] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>Serial</span>
-              <span>Holder</span>
-              <span>Award</span>
-              <span>Issued</span>
-              <span>Verification</span>
-              <span>Action</span>
-            </div>
-            <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {visible.map((row, index) => {
-                const tone = toneFor(row.serial, index);
-                const dead = row.status === "revoked";
-                return (
-                  <li
-                    key={row.id}
-                    style={toneStyle(tone)}
-                    className="tint-card grid gap-2 p-3.5 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_6rem_7.5rem_9rem_minmax(0,1fr)]"
-                  >
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2">
-                        <span className="tint-chip min-w-0 truncate text-[12.5px] font-bold tracking-[0.02em]">
+          <DataTable
+            label="Register of certificate serials"
+            columns={[
+              { label: "Serial", className: "min-w-[11rem]" },
+              { label: "Holder", className: "min-w-[10rem]" },
+              { label: "Award" },
+              { label: "Issued" },
+              { label: "Verification" },
+              { label: "Action", className: "text-right" },
+            ]}
+            rows={paged.rows.map((row) => {
+              const dead = row.status === "revoked";
+              return {
+                cells: [
+                  {
+                    node: (
+                      <span className="min-w-0">
+                        <span className="block max-w-[14rem] truncate text-[12.5px] font-bold tracking-[0.02em] text-heading">
                           {row.serial}
                         </span>
-                        {dead ? (
-                          <span className="tint-solid shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold">
-                            Withdrawn
-                          </span>
-                        ) : null}
+                        <span className="block truncate text-[11.5px] text-muted-foreground">{row.regId}</span>
                       </span>
-                      <span className="tint-muted mt-1 block truncate text-[11.5px]">{row.regId}</span>
-                    </span>
-                    <span className="min-w-0 truncate text-[12.5px] font-semibold">
-                      {row.holderName}
-                    </span>
-                    <span className="lg:justify-self-start">
-                      {row.award ? (
-                        <span className="tint-chip inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold">
-                          {row.award}
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="min-w-0">
+                        <span className="block max-w-[14rem] truncate text-[12.5px] font-semibold text-heading">
+                          {row.holderName}
                         </span>
-                      ) : (
-                        <span className="tint-muted text-[11.5px]">No award class</span>
-                      )}
-                    </span>
-                    <span className="tint-muted order-last block text-[11.5px] sm:order-none">
-                      {formatWat(row.issuedAt, { day: "numeric", month: "short", year: "numeric" })}
-                      <span className="block text-[10.5px]">{relativeTime(row.issuedAt)}</span>
-                    </span>
-                    <span className="order-first justify-self-end sm:order-none sm:justify-self-auto lg:justify-self-start">
+                        {dead ? <Badge tone="danger" className="mt-1">Withdrawn</Badge> : null}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: row.award ? (
+                      <span className="inline-flex rounded-full bg-neutral-soft px-2 py-0.5 text-[11px] font-bold text-heading">
+                        {row.award}
+                      </span>
+                    ) : (
+                      <span className="text-[11.5px] text-muted-foreground">No award class</span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-heading">
+                        {formatWat(row.issuedAt, { day: "numeric", month: "short", year: "numeric" })}
+                        <span className="block text-[11px] text-muted-foreground">{relativeTime(row.issuedAt)}</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
                       <Link
                         href={row.verifyHref}
-                        className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading transition-colors hover:border-accent"
+                        className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
                       >
                         <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
                         {dead ? "Refusal" : "Proof"}
                         <span className="sr-only"> page for certificate {row.serial}</span>
                       </Link>
-                    </span>
-                    <span className="sm:justify-self-end">
-                      <span className="flex flex-wrap items-center justify-end gap-1.5">
-                        {dead ? (
-                          <span className="tint-muted block max-w-[14rem] text-[11px] leading-snug">
-                            Record kept so printed copies still resolve
-                          </span>
-                        ) : (
-                          <>
-                            <Link
-                              href={`/admin/certificates/${row.id}`}
-                              className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading transition-colors hover:border-accent"
-                            >
-                              <PenLine className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-                              Edit
-                              <span className="sr-only"> certificate {row.serial}</span>
-                            </Link>
-                            <RevokeCertificateButton id={row.id} serial={row.serial} />
-                          </>
-                        )}
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: dead ? (
+                      <span className="inline-block max-w-[14rem] text-right text-[11px] leading-snug text-muted-foreground">
+                        Record kept so printed copies still resolve
                       </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                    ) : (
+                      <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/certificates/${row.id}`}
+                          className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                        >
+                          <PenLine className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                          Edit
+                          <span className="sr-only"> certificate {row.serial}</span>
+                        </Link>
+                        <RevokeCertificateButton id={row.id} serial={row.serial} />
+                      </span>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         )}
+
+        <Pager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun={paged.total === 1 ? "serial" : "serials"}
+          hrefFor={(next) => hrefFor({ page: next })}
+        />
       </Card>
 
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3.5 text-[12px] leading-relaxed text-muted-foreground">

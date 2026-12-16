@@ -10,6 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneStyle, type Tone } from "@/components/ui/tint";
@@ -87,10 +88,12 @@ export default async function AdminAuditPage({
     from?: string;
     to?: string;
     page?: string;
+    view?: string;
   }>;
 }) {
   await requireStaff();
   const params = await searchParams;
+  const view = viewOf(params.view);
 
   /* Whitelist against the service's own constants: an invented action or
      entity in the URL narrows nothing and must not reach the query. */
@@ -137,10 +140,19 @@ export default async function AdminAuditPage({
 
   /* Every filter lives in the URL, so back/forward restores the exact view. */
   const href = (
-    over: Partial<{ action: string; entity: string; actor: string; q: string; from: string; to: string; page: number }>,
+    over: Partial<{
+      action: string;
+      entity: string;
+      actor: string;
+      q: string;
+      from: string;
+      to: string;
+      page: number;
+      view: ViewMode;
+    }>,
   ) => {
     const next = new URLSearchParams();
-    const values = { action, entity, actor, q, from: params.from ?? "", to: params.to ?? "", page, ...over };
+    const values = { action, entity, actor, q, from: params.from ?? "", to: params.to ?? "", page, view, ...over };
     if (values.action) next.set("action", values.action);
     if (values.entity) next.set("entity", values.entity);
     if (values.actor) next.set("actor", values.actor);
@@ -148,6 +160,7 @@ export default async function AdminAuditPage({
     if (values.from) next.set("from", values.from);
     if (values.to) next.set("to", values.to);
     if (values.page > 1) next.set("page", String(values.page));
+    if (values.view === "cards") next.set("view", "cards");
     const query = next.toString();
     return query ? `/admin/audit?${query}` : "/admin/audit";
   };
@@ -192,6 +205,9 @@ export default async function AdminAuditPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Audit trail</CardTitle>
+          <div className="ml-auto">
+            <ViewToggle view={view} hrefFor={(next) => href({ view: next, page: 1 })} label="Audit trail layout" />
+          </div>
         </CardHeader>
 
         {/* One GET form carries every control — search, entity, actor, dates —
@@ -199,6 +215,7 @@ export default async function AdminAuditPage({
             needed. Action chips live outside it and rebuild the query. */}
         <form method="GET" action="/admin/audit">
           {action ? <input type="hidden" name="action" value={action} /> : null}
+          {view === "cards" ? <input type="hidden" name="view" value="cards" /> : null}
           {params.page && Number(params.page) > 1 ? (
             <input type="hidden" name="page" value={params.page} />
           ) : null}
@@ -415,61 +432,100 @@ export default async function AdminAuditPage({
               </Link>
             }
           />
+        ) : view === "cards" ? (
+          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {rows.map((row) => (
+              <AuditRowItem key={row.id} row={row} />
+            ))}
+          </ul>
         ) : (
-          <>
-            {/* Grid above lg, stacked cards below — six columns cannot survive 390px. */}
-            <div className="mt-4 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_9rem_2.5rem] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>Who</span>
-              <span>Action</span>
-              <span>Entity</span>
-              <span>Changed</span>
-              <span>When</span>
-              <span>
-                <span className="sr-only">Open</span>
-              </span>
-            </div>
-            <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {rows.map((row) => (
-                <AuditRowItem key={row.id} row={row} />
-              ))}
-            </ul>
-          </>
+          <DataTable
+            className="mt-4"
+            label="Audit trail"
+            columns={[
+              { label: "Who", className: "min-w-[11rem]" },
+              { label: "Action" },
+              { label: "Entity" },
+              { label: "Changed", className: "min-w-[10rem]" },
+              { label: "When" },
+              { label: <span className="sr-only">Open</span>, className: "text-right" },
+            ]}
+            rows={rows.map((row) => {
+              const tone = actionTone(row.action);
+              return {
+                cells: [
+                  {
+                    node: (
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          style={toneStyle(tone)}
+                          className="tint-chip inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg overflow-hidden"
+                        >
+                          <span className="truncate px-1 text-[10.5px] font-bold">{initialsFrom(row.actorEmail)}</span>
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block max-w-[14rem] truncate text-[12.5px] font-semibold text-heading">
+                            {row.actorEmail}
+                          </span>
+                          <span className="block truncate text-[11px] text-muted-foreground">{row.actorRole}</span>
+                        </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span
+                        style={toneStyle(tone)}
+                        className="tint-solid inline-flex max-w-full min-w-0 truncate rounded-full px-2.5 py-0.5 text-[11.5px] font-bold"
+                      >
+                        {row.action}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="block max-w-[10rem] truncate text-[12px] text-fg">
+                        {row.entity}
+                        <span className="ml-1 font-mono text-[11px] text-muted-foreground">{shortId(row.entityId)}</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: <span className="block max-w-[14rem] truncate text-[12px] text-fg">{summarize(row)}</span>,
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-heading">
+                        {formatWat(row.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        <span className="block text-[11px] text-muted-foreground">{relativeTime(row.createdAt)}</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: (
+                      <Link
+                        href={`/admin/audit/${encodeURIComponent(row.id)}`}
+                        aria-label={`Open audit entry ${row.action}`}
+                        className="press inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-heading no-underline hover:border-accent"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      </Link>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         )}
 
-        {list.pages > 1 ? (
-          <nav
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-            aria-label="Pagination"
-          >
-            <p className="text-[12px] text-muted-foreground">
-              Page {list.page} of {list.pages} · {list.total.toLocaleString()} entries
-            </p>
-            <div className="flex gap-2">
-              <Link
-                href={href({ page: Math.max(1, list.page - 1) })}
-                aria-disabled={list.page === 1}
-                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                  list.page === 1
-                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                    : "border-border text-heading hover:border-accent"
-                }`}
-              >
-                Previous
-              </Link>
-              <Link
-                href={href({ page: Math.min(list.pages, list.page + 1) })}
-                aria-disabled={list.page === list.pages}
-                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                  list.page === list.pages
-                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                    : "border-border text-heading hover:border-accent"
-                }`}
-              >
-                Next
-              </Link>
-            </div>
-          </nav>
-        ) : null}
+        <Pager
+          page={list.page}
+          pages={list.pages}
+          total={list.total}
+          noun={list.total === 1 ? "entry" : "entries"}
+          hrefFor={(next) => href({ page: next })}
+        />
       </Card>
 
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3.5 text-[12px] leading-relaxed text-muted-foreground">
@@ -496,7 +552,7 @@ function AuditRowItem({ row }: { row: AuditRow }) {
       <Link
         href={`/admin/audit/${encodeURIComponent(row.id)}`}
         style={toneStyle(tone)}
-        className="lift tint-card press block p-3.5 no-underline lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_9rem_2.5rem] lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
+        className="lift tint-card press block p-3.5 no-underline"
       >
         <span className="flex min-w-0 items-center gap-3">
           <span className="tint-chip inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl">
@@ -506,24 +562,22 @@ function AuditRowItem({ row }: { row: AuditRow }) {
             <span className="block truncate text-[13px] font-semibold">{row.actorEmail}</span>
             <span className="tint-muted block truncate text-[11.5px]">{row.actorRole}</span>
           </span>
+          <ArrowRight className="ml-auto h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
         </span>
-        <span className="mt-2 lg:mt-0">
+        <span className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="tint-solid inline-flex max-w-full min-w-0 truncate rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">
             {row.action}
           </span>
-        </span>
-        <span className="tint-muted mt-2 block truncate text-[12px] lg:mt-0">
-          {row.entity}
-          <span className="ml-1 font-mono text-[11px] opacity-80">{shortId(row.entityId)}</span>
-        </span>
-        <span className="mt-2 block truncate text-[11.5px] lg:mt-0">{changed}</span>
-        <span className="tint-muted mt-2 block text-[11.5px] lg:mt-0">
-          <span className="block truncate">
-            {formatWat(row.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          <span className="tint-muted inline-flex min-w-0 truncate text-[12px]">
+            {row.entity}
+            <span className="ml-1 font-mono text-[11px] opacity-80">{shortId(row.entityId)}</span>
           </span>
-          <span className="block truncate">{relativeTime(row.createdAt)}</span>
         </span>
-        <ArrowRight className="mt-2 h-4 w-4 shrink-0 lg:mt-0 lg:justify-self-end" strokeWidth={2} aria-hidden="true" />
+        <span className="mt-2 block truncate text-[11.5px]">{changed}</span>
+        <span className="tint-muted mt-2 block text-[11.5px]">
+          {formatWat(row.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} ·{" "}
+          {relativeTime(row.createdAt)}
+        </span>
       </Link>
     </li>
   );

@@ -16,10 +16,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
 import { GradingRow } from "@/components/admin/grading-row";
 import { Stat } from "@/components/ui/stat";
 import { toneSoft, toneStyle, type Tone } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 import { assignmentRoster, LATE_GRACE_MS } from "@/lib/services/assignments";
 import { collections } from "@/lib/db/collections";
@@ -45,11 +47,12 @@ export default async function AdminAssignmentDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ state?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ state?: string; q?: string; page?: string; layout?: string }>;
 }) {
   await requireStaff();
   const { id } = await params;
   const query = await searchParams;
+  const layout = viewOf(query.layout);
 
   const roster = await assignmentRoster(id);
   if (!roster?.assignment) {
@@ -68,7 +71,6 @@ export default async function AdminAssignmentDetailPage({
 
   const state: State = STATES.includes(query.state as State) ? (query.state as State) : "all";
   const q = query.q?.trim() ?? "";
-  const page = Math.max(1, Number(query.page ?? "1") || 1);
 
   const now = new Date();
   const graceClosed = now.getTime() > assignment.dueAt.getTime() + LATE_GRACE_MS;
@@ -86,9 +88,10 @@ export default async function AdminAssignmentDetailPage({
     );
   });
 
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, pages);
-  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const paged = paginate(filtered, pageOf(query.page), PAGE_SIZE);
+  const safePage = paged.page;
+  const pages = paged.pages;
+  const rows = paged.rows;
 
   const ungraded = roster.rows.filter((row) => row.status !== "graded").length;
   const lateCount = roster.rows.filter((row) => row.status === "late").length;
@@ -126,14 +129,18 @@ export default async function AdminAssignmentDetailPage({
     if (mod) moduleLabel = `Module ${String(mod.position).padStart(2, "0")} · ${mod.title}`;
   }
 
-  const href = (over: Partial<{ state: State | null; q: string | null; page: number | null }>) => {
+  const href = (
+    over: Partial<{ state: State | null; q: string | null; page: number | null; layout: ViewMode }>,
+  ) => {
     const next = new URLSearchParams();
     const nextState = over.state !== undefined ? over.state : state;
     const nextQ = over.q !== undefined ? over.q : q;
     const nextPage = over.page !== undefined ? over.page : safePage;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
     if (nextState && nextState !== "all") next.set("state", nextState);
     if (nextQ) next.set("q", nextQ);
     if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    if (nextLayout === "cards") next.set("layout", "cards");
     const search = next.toString();
     return search ? `/admin/assignments/${id}?${search}` : `/admin/assignments/${id}`;
   };
@@ -259,6 +266,13 @@ export default async function AdminAssignmentDetailPage({
         <Card className="min-w-0 p-5">
           <CardHeader className="mb-4 flex-wrap gap-3">
             <CardTitle>Submissions</CardTitle>
+            <div className="md:ml-auto flex flex-wrap items-center gap-2">
+              <ViewToggle
+                view={layout}
+                hrefFor={(next) => href({ layout: next, page: null })}
+                label="Submissions layout"
+              />
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {[
                 { key: "all", label: "Everyone" },
@@ -287,6 +301,7 @@ export default async function AdminAssignmentDetailPage({
 
           <form className="mb-4 flex flex-wrap items-center gap-2" action={`/admin/assignments/${id}`} method="get">
             {state !== "all" ? <input type="hidden" name="state" value={state} /> : null}
+            {layout === "cards" ? <input type="hidden" name="layout" value="cards" /> : null}
             <label className="sr-only" htmlFor="student">
               Search submissions by name, registration id or email
             </label>
@@ -332,181 +347,259 @@ export default async function AdminAssignmentDetailPage({
                     : "Everything in this filter has been dealt with."
               }
             />
-          ) : (
-            <>
-              {/* Grid on wide screens, stacked cards from 320px up. */}
-              <div className="hidden grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_6.5rem_5.5rem_minmax(0,1fr)] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-                <span>Student</span>
-                <span>Sent</span>
-                <span>Mark</span>
-                <span>Status</span>
-                <span>Grade</span>
-              </div>
-              <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-                {rows.map((row) => {
-                  const tone: Tone =
-                    row.status === "graded"
-                      ? "moss"
-                      : row.status === "late"
-                        ? "berry"
-                        : "gold";
-                  return (
-                    <li key={row.id}>
-                      {/* The row is a cream surface so the embedded grade form's inputs keep the
-                          page's own token colours; the tint drives only its border and chip. */}
-                      <div style={toneStyle(tone)} className="rounded-2xl border-l-4 border-y border-r border-[color:var(--tint)] bg-surface p-3.5 lg:py-2.5">
-                        <div className="lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_6.5rem_5.5rem_minmax(0,1fr)] lg:items-center lg:gap-3">
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <span
-                              className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${toneSoft(tone)}`}
-                              aria-hidden="true"
-                            >
-                              {initials(row.name || row.regId)}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-[13.5px] font-semibold text-heading">
-                                {row.name}
-                              </span>
-                              <span className="block truncate text-[11.5px] text-muted-foreground">
-                                {row.regId || "no reg id"}
-                                {row.email ? ` · ${row.email}` : ""}
-                              </span>
-                            </span>
-                          </div>
-                          <div className="mt-1.5 min-w-0 text-[11.5px] text-muted-foreground lg:mt-0">
-                            <p className="truncate text-heading">
-                              {formatWat(row.submittedAt, { day: "numeric", month: "short" })} ·{" "}
-                              {relativeTime(row.submittedAt)}
-                            </p>
-                            <p className="truncate">{row.wordCount} words</p>
-                          </div>
-                          <p className="mt-1.5 text-[13px] font-bold tabular-nums text-heading lg:mt-0">
-                            {row.mark === null ? "—" : `${row.mark}/${assignment.marks}`}
-                          </p>
-                          <div className="mt-1.5 lg:mt-0">
-                            <Badge
-                              tone={
-                                row.status === "graded"
-                                  ? "success"
-                                  : row.status === "late"
-                                    ? "danger"
-                                    : "warn"
-                              }
-                            >
-                              {STATE_LABEL[row.status] ?? row.status}
-                            </Badge>
-                          </div>
-                          <div className="mt-1.5 lg:mt-0 lg:justify-self-end">
-                            <GradingRow
-                              submissionId={row.id}
-                              studentLabel={row.name}
-                              marks={assignment.marks}
-                              initialMark={row.mark}
-                              initialFeedback={row.feedback}
-                              alreadyGraded={row.status === "graded"}
-                            />
-                          </div>
-                        </div>
-
-                        {row.feedback ? (
-                          <p className="mt-2 break-words text-[11.5px] italic leading-relaxed text-muted-foreground">
-                            Feedback already sent:{" "}
-                            {row.feedback.length > 240 ? `${row.feedback.slice(0, 240).trimEnd()}…` : row.feedback}
-                          </p>
-                        ) : null}
-
-                        {bodyById.get(row.id)?.trim() ? (
-                          <details className="mt-2.5 border-t border-border-soft pt-2.5">
-                            <summary className="press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading transition-colors hover:border-accent">
-                              <FileText className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-                              Read the answer ({row.wordCount} words)
-                            </summary>
-                            <p className="mt-2 max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-2 p-3 text-[12.5px] leading-relaxed text-fg">
-                              {bodyById.get(row.id)}
-                            </p>
-                          </details>
-                        ) : null}
-
-                        {row.uploads.length > 0 ? (
-                          <ul className="mt-2.5 space-y-1.5 border-t border-border-soft pt-2.5">
-                            {row.uploads.map((file) => (
-                              <li key={file.key} className="flex min-w-0 items-center gap-2.5">
-                                <Paperclip
-                                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                                  strokeWidth={1.9}
-                                  aria-hidden="true"
-                                />
-                                <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold text-heading">
-                                  {file.filename}
-                                </span>
-                                <span className="shrink-0 text-[10.5px] text-muted-foreground">
-                                  {file.sizeLabel}
-                                </span>
-                                <a
-                                  href={file.href}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={`press inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold no-underline transition-colors ${
-                                    file.href
-                                      ? "border-border bg-surface text-heading hover:border-accent"
-                                      : "pointer-events-none border-border bg-surface-2 text-muted-foreground"
-                                  }`}
-                                  aria-disabled={file.href ? undefined : true}
-                                >
-                                  {file.href ? (
-                                    <Download className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                                  ) : (
-                                    <Lock className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                                  )}
-                                  {file.href ? "Open" : "Unavailable"}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
+          ) : layout === "cards" ? (
+            <ul className="grid gap-2.5">
+              {rows.map((row) => {
+                const tone: Tone =
+                  row.status === "graded"
+                    ? "moss"
+                    : row.status === "late"
+                      ? "berry"
+                      : "gold";
+                return (
+                  <li key={row.id}>
+                    {/* The row is a cream surface so the embedded grade form's inputs keep the
+                        page's own token colours; the tint drives only its border and chip. */}
+                    <div style={toneStyle(tone)} className="rounded-2xl border-l-4 border-y border-r border-[color:var(--tint)] bg-surface p-3.5">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span
+                          className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${toneSoft(tone)}`}
+                          aria-hidden="true"
+                        >
+                          {initials(row.name || row.regId)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13.5px] font-semibold text-heading">
+                            {row.name}
+                          </span>
+                          <span className="block truncate text-[11.5px] text-muted-foreground">
+                            {row.regId || "no reg id"}
+                            {row.email ? ` · ${row.email}` : ""}
+                          </span>
+                        </span>
+                        <Badge
+                          tone={
+                            row.status === "graded"
+                              ? "success"
+                              : row.status === "late"
+                                ? "danger"
+                                : "warn"
+                          }
+                        >
+                          {STATE_LABEL[row.status] ?? row.status}
+                        </Badge>
                       </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
+                        <span>
+                          {formatWat(row.submittedAt, { day: "numeric", month: "short" })} ·{" "}
+                          {relativeTime(row.submittedAt)}
+                        </span>
+                        <span>{row.wordCount} words</span>
+                        <span className="font-bold tabular-nums text-heading">
+                          {row.mark === null ? "—" : `${row.mark}/${assignment.marks}`}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <GradingRow
+                          submissionId={row.id}
+                          studentLabel={row.name}
+                          marks={assignment.marks}
+                          initialMark={row.mark}
+                          initialFeedback={row.feedback}
+                          alreadyGraded={row.status === "graded"}
+                        />
+                      </div>
 
-              {pages > 1 ? (
-                <nav
-                  className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-                  aria-label="Pagination"
-                >
-                  <p className="text-[12px] text-muted-foreground">
-                    Page {safePage} of {pages} · {filtered.length} submission
-                    {filtered.length === 1 ? "" : "s"}
-                  </p>
-                  <div className="flex gap-2">
-                    <Link
-                      href={href({ page: Math.max(1, safePage - 1) })}
-                      aria-disabled={safePage === 1}
-                      className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                        safePage === 1
-                          ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                          : "border-border text-heading hover:border-accent"
-                      }`}
-                    >
-                      Previous
-                    </Link>
-                    <Link
-                      href={href({ page: Math.min(pages, safePage + 1) })}
-                      aria-disabled={safePage === pages}
-                      className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                        safePage === pages
-                          ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                          : "border-border text-heading hover:border-accent"
-                      }`}
-                    >
-                      Next
-                    </Link>
-                  </div>
-                </nav>
-              ) : null}
-            </>
+                      {row.feedback ? (
+                        <p className="mt-2 break-words text-[11.5px] italic leading-relaxed text-muted-foreground">
+                          Feedback already sent:{" "}
+                          {row.feedback.length > 240 ? `${row.feedback.slice(0, 240).trimEnd()}…` : row.feedback}
+                        </p>
+                      ) : null}
+
+                      {bodyById.get(row.id)?.trim() ? (
+                        <details className="mt-2.5 border-t border-border-soft pt-2.5">
+                          <summary className="press inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading transition-colors hover:border-accent">
+                            <FileText className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                            Read the answer ({row.wordCount} words)
+                          </summary>
+                          <p className="mt-2 max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface-2 p-3 text-[12.5px] leading-relaxed text-fg">
+                            {bodyById.get(row.id)}
+                          </p>
+                        </details>
+                      ) : null}
+
+                      {row.uploads.length > 0 ? (
+                        <ul className="mt-2.5 space-y-1.5 border-t border-border-soft pt-2.5">
+                          {row.uploads.map((file) => (
+                            <li key={file.key} className="flex min-w-0 items-center gap-2.5">
+                              <Paperclip
+                                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                                strokeWidth={1.9}
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold text-heading">
+                                {file.filename}
+                              </span>
+                              <span className="shrink-0 text-[10.5px] text-muted-foreground">
+                                {file.sizeLabel}
+                              </span>
+                              <a
+                                href={file.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`press inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold no-underline transition-colors ${
+                                  file.href
+                                    ? "border-border bg-surface text-heading hover:border-accent"
+                                    : "pointer-events-none border-border bg-surface-2 text-muted-foreground"
+                                }`}
+                                aria-disabled={file.href ? undefined : true}
+                              >
+                                {file.href ? (
+                                  <Download className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                                ) : (
+                                  <Lock className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                                )}
+                                {file.href ? "Open" : "Unavailable"}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <DataTable
+              label="Submissions for this assignment"
+              columns={[
+                { label: "Student", className: "min-w-[13rem]" },
+                { label: "Sent" },
+                { label: "Mark" },
+                { label: "Status" },
+                { label: "Grade", className: "min-w-[11rem] text-right" },
+              ]}
+              rows={rows.map((row) => {
+                const body = bodyById.get(row.id)?.trim();
+                return {
+                  cells: [
+                    {
+                      node: (
+                        <span className="flex min-w-0 items-start gap-2.5">
+                          <span
+                            className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-soft text-[11px] font-bold text-heading"
+                            aria-hidden="true"
+                          >
+                            {initials(row.name || row.regId)}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block max-w-[14rem] truncate text-[13px] font-semibold text-heading">
+                              {row.name}
+                            </span>
+                            <span className="block max-w-[16rem] truncate text-[11.5px] text-muted-foreground">
+                              {row.regId || "no reg id"}
+                              {row.email ? ` · ${row.email}` : ""}
+                            </span>
+                            {body || row.uploads.length > 0 ? (
+                              <details className="mt-1">
+                                <summary className="cursor-pointer text-[11px] font-semibold text-accent-strong">
+                                  {body ? `Read answer (${row.wordCount} w)` : "Files"}
+                                  {row.uploads.length > 0 ? ` · ${row.uploads.length} file${row.uploads.length === 1 ? "" : "s"}` : ""}
+                                </summary>
+                                {body ? (
+                                  <p className="mt-1.5 max-h-[14rem] max-w-[26rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-2.5 text-[11.5px] leading-relaxed text-fg">
+                                    {body}
+                                  </p>
+                                ) : null}
+                                {row.uploads.length > 0 ? (
+                                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {row.uploads.map((file) => (
+                                      <a
+                                        key={file.key}
+                                        href={file.href ?? undefined}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`inline-flex max-w-[14rem] items-center gap-1 truncate rounded-lg border px-2 py-1 text-[11px] font-semibold no-underline ${
+                                          file.href
+                                            ? "border-border bg-surface text-heading hover:border-accent"
+                                            : "pointer-events-none border-border bg-surface-2 text-muted-foreground"
+                                        }`}
+                                        aria-disabled={file.href ? undefined : true}
+                                      >
+                                        <Paperclip className="h-3 w-3 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                                        <span className="truncate">{file.filename}</span>
+                                      </a>
+                                    ))}
+                                  </span>
+                                ) : null}
+                              </details>
+                            ) : null}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px] text-heading">
+                          {formatWat(row.submittedAt, { day: "numeric", month: "short" })}
+                          <span className="block text-[11px] text-muted-foreground">
+                            {relativeTime(row.submittedAt)} · {row.wordCount} words
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[13px] font-bold tabular-nums text-heading">
+                          {row.mark === null ? "—" : `${row.mark}/${assignment.marks}`}
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <Badge
+                          tone={
+                            row.status === "graded"
+                              ? "success"
+                              : row.status === "late"
+                                ? "danger"
+                                : "warn"
+                          }
+                        >
+                          {STATE_LABEL[row.status] ?? row.status}
+                        </Badge>
+                      ),
+                    },
+                    {
+                      className: "text-right",
+                      node: (
+                        <div className="flex justify-end">
+                          <GradingRow
+                            submissionId={row.id}
+                            studentLabel={row.name}
+                            marks={assignment.marks}
+                            initialMark={row.mark}
+                            initialFeedback={row.feedback}
+                            alreadyGraded={row.status === "graded"}
+                          />
+                        </div>
+                      ),
+                    },
+                  ],
+                };
+              })}
+            />
           )}
+
+          <Pager
+            page={safePage}
+            pages={pages}
+            total={paged.total}
+            noun={paged.total === 1 ? "submission" : "submissions"}
+            hrefFor={(next) => href({ page: next })}
+          />
         </Card>
 
         <aside className="min-w-0 space-y-5">

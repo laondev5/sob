@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, CircleCheck, ClipboardCheck, Clock, FileText, Inbox, SquarePen } from "lucide-react";
 import { AssessmentsPane } from "@/components/portal/assessments-pane";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStudent } from "@/lib/session";
 import { listAssignments } from "@/lib/services/assignments";
 import { studentScope } from "@/lib/services/students";
@@ -35,13 +38,15 @@ const FILTERS = [
 export default async function AssignmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; tab?: string }>;
+  searchParams: Promise<{ state?: string; tab?: string; layout?: string; page?: string }>;
 }) {
   const session = await requireStudent();
   const params = await searchParams;
   const scope = await studentScope(session.user.id);
   const now = new Date();
   const tab = params.tab === "assessments" ? "assessments" : "assignments";
+  const layout = viewOf(params.layout);
+  const PAGE_SIZE = 10;
 
   if (!scope) {
     return (
@@ -109,6 +114,20 @@ export default async function AssignmentsPage({
         ? rows.filter((row) => ["open", "due_soon", "grace"].includes(row.state))
         : rows.filter((row) => row.state === active);
 
+  const paged = paginate(visible, pageOf(params.page), PAGE_SIZE);
+
+  const hrefFor = (over: { state?: string | null; layout?: ViewMode; page?: number | null }) => {
+    const next = new URLSearchParams();
+    const nextState = over.state !== undefined ? over.state : active === "all" ? null : active;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
+    if (nextState && nextState !== "all") next.set("state", nextState);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    return query ? `/portal/assignments?${query}` : "/portal/assignments";
+  };
+
   const marksEarned = rows.reduce((sum, row) => sum + (row.submission?.mark ?? 0), 0);
   const marksPossible = rows
     .filter((row) => row.submission?.mark != null)
@@ -155,10 +174,12 @@ export default async function AssignmentsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Assignment desk</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Assignments layout" />
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((chip) => {
               const on = chip.key === active;
-              const href = chip.key === "all" ? "/portal/assignments" : `/portal/assignments?state=${chip.key}`;
               const count =
                 chip.key === "all"
                   ? counts.all
@@ -168,7 +189,7 @@ export default async function AssignmentsPage({
               return (
                 <Link
                   key={chip.key}
-                  href={on ? "/portal/assignments" : href}
+                  href={on ? hrefFor({ state: null, page: 1 }) : hrefFor({ state: chip.key, page: 1 })}
                   aria-pressed={on}
                   className={`press inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     on
@@ -194,9 +215,9 @@ export default async function AssignmentsPage({
                 : "Everything you have submitted stays listed under Submitted, and anything your facilitator returns appears under Marked."
             }
           />
-        ) : (
+        ) : layout === "cards" ? (
           <ul className="space-y-3">
-            {visible.map((row, index) => {
+            {paged.rows.map((row, index) => {
               const tone = toneFor(row.id, index);
               const over = row.dueAt.getTime() < now.getTime();
               return (
@@ -243,6 +264,113 @@ export default async function AssignmentsPage({
               );
             })}
           </ul>
+        ) : (
+          <>
+            <DataTable
+              label="Assignments"
+              columns={[
+                { label: "Assignment", className: "min-w-[12rem]" },
+                { label: "Module" },
+                { label: "Due" },
+                { label: "Status" },
+                { label: "Mark" },
+                { label: "Open", className: "text-right" },
+              ]}
+              rows={paged.rows.map((row) => {
+                const over = row.dueAt.getTime() < now.getTime();
+                return {
+                  cells: [
+                    {
+                      node: (
+                        <Link
+                          href={`/portal/assignments/${row.id}`}
+                          className="block min-w-0 no-underline"
+                        >
+                          <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
+                            {row.title}
+                          </span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {row.marks} marks · {row.maxUploads > 0 ? `up to ${row.maxUploads} files` : "text only"}
+                          </span>
+                        </Link>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="block min-w-0">
+                          <span className="block truncate text-[12px]">{row.moduleTitle ?? "Programme-wide"}</span>
+                          {row.modulePosition ? (
+                            <span className="block text-[11px] text-muted-foreground">
+                              Month {String(row.modulePosition).padStart(2, "0")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px] text-heading">
+                          <span className="block">
+                            {formatWat(row.dueAt, { day: "numeric", month: "short" })}
+                          </span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            {formatWat(row.dueAt, { hour: "2-digit", minute: "2-digit" })} UTC+1
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={row.state === "graded" ? "success" : row.state === "closed" || over ? "neutral" : "warn"}>
+                            {STATE_LABEL[row.state] ?? row.state}
+                          </Badge>
+                          {over && !row.submission ? (
+                            <Badge tone="danger">Late</Badge>
+                          ) : null}
+                        </span>
+                      ),
+                    },
+                    {
+                      node: row.submission ? (
+                        <span className="whitespace-nowrap text-[12px] text-heading">
+                          {row.submission.mark != null ? (
+                            <span className="font-bold tabular-nums">
+                              {row.submission.mark}/{row.marks}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              {row.submission.wordCount} words
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-[11.5px] text-muted-foreground">—</span>
+                      ),
+                    },
+                    {
+                      className: "text-right",
+                      node: (
+                        <Link
+                          href={`/portal/assignments/${row.id}`}
+                          className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                        >
+                          Open
+                        </Link>
+                      ),
+                    },
+                  ],
+                };
+              })}
+            />
+            <Pager
+              page={paged.page}
+              pages={paged.pages}
+              total={paged.total}
+              noun={paged.total === 1 ? "assignment" : "assignments"}
+              hrefFor={(next) => hrefFor({ page: next })}
+            />
+          </>
         )}
       </Card>
     </div>

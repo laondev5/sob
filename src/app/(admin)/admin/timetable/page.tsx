@@ -16,9 +16,11 @@ import { MeetLinkButton } from "@/components/admin/meet-link";
 import { SessionRoster, type RosterRowInput } from "@/components/admin/session-roster";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneStyle } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 import { listCohorts, resolveCohortId } from "@/lib/services/admin-cohorts";
 import { sessionRoster } from "@/lib/services/attendance";
@@ -116,10 +118,12 @@ function parseWeek(value: string | undefined, base: Date): { offset: number; val
 export default async function TimetablePage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; view?: string; week?: string; session?: string; google?: string }>;
+  searchParams: Promise<{ cohort?: string; view?: string; week?: string; session?: string; google?: string; layout?: string; page?: string }>;
 }) {
   const staff = await requireStaff();
   const params = await searchParams;
+  const layout = viewOf(params.layout);
+  const TERM_PAGE_SIZE = 20;
 
   const cohortId = await resolveCohortId(params.cohort?.trim());
   if (!cohortId) {
@@ -208,6 +212,9 @@ export default async function TimetablePage({
           return at >= start && at < start + 7 * DAY;
         });
 
+  const paged = paginate(visible, pageOf(params.page), TERM_PAGE_SIZE);
+  const pageRows = paged.rows;
+
   const nextPosition =
     classes.reduce((max, row) => Math.max(max, row.modulePosition), 0) === 24
       ? 1
@@ -217,7 +224,7 @@ export default async function TimetablePage({
           return 1;
         })();
 
-  const href = (over: Partial<{ cohort: string | null; view: View | null; week: string | null; session: string | null }>) => {
+  const href = (over: Partial<{ cohort: string | null; view: View | null; week: string | null; session: string | null; layout: ViewMode; page: number | null }>) => {
     const next = new URLSearchParams();
     // `resolveCohortId` falls back to the current cohort, so a chip that clears
     // the parameter keeps landing on a real cohort — never an unscoped list.
@@ -225,10 +232,14 @@ export default async function TimetablePage({
     const nextView = over.view !== undefined ? over.view : view;
     const nextWeek = over.week !== undefined ? over.week : params.week ?? null;
     const nextSession = over.session !== undefined ? over.session : params.session ?? null;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : pageOf(params.page);
     if (cohort) next.set("cohort", cohort);
     if (nextView && nextView !== "week") next.set("view", nextView);
     if (nextWeek) next.set("week", nextWeek);
     if (nextSession) next.set("session", nextSession);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
     const query = next.toString();
     return query ? `/admin/timetable?${query}` : "/admin/timetable";
   };
@@ -353,13 +364,16 @@ export default async function TimetablePage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Class list</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => href({ layout: next, page: 1 })} label="Timetable layout" />
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {VIEWS.map((option) => {
               const active = option === view;
               return (
                 <Link
                   key={option}
-                  href={href({ view: active ? null : option, week: null })}
+                  href={href({ view: active ? null : option, week: null, page: 1 })}
                   aria-current={active ? "true" : undefined}
                   className={`press inline-flex h-8 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     active
@@ -406,7 +420,7 @@ export default async function TimetablePage({
         {view === "week" ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Link
-              href={href({ week: isoWeekStart(currentWeekBase, weekOffset - 1), session: null })}
+              href={href({ week: isoWeekStart(currentWeekBase, weekOffset - 1), session: null, page: 1 })}
               className="press inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent"
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -418,7 +432,7 @@ export default async function TimetablePage({
               {!weekValid && params.week ? " · that link was malformed, showing this week" : ""}
             </p>
             <Link
-              href={href({ week: isoWeekStart(currentWeekBase, weekOffset + 1), session: null })}
+              href={href({ week: isoWeekStart(currentWeekBase, weekOffset + 1), session: null, page: 1 })}
               className="press inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent"
             >
               Next week
@@ -426,7 +440,7 @@ export default async function TimetablePage({
             </Link>
             {weekOffset !== 0 ? (
               <Link
-                href={href({ week: null, session: null })}
+                href={href({ week: null, session: null, page: 1 })}
                 className="text-[12px] font-semibold text-accent-strong hover:underline"
               >
                 Jump to today
@@ -477,112 +491,227 @@ export default async function TimetablePage({
                 title="No class lands in this week"
                 hint="Move to another week, switch to the full term view, or publish a class for this week."
               />
+            ) : layout === "cards" ? (
+              <>
+                <ul className="mt-3 space-y-2.5">
+                  {pageRows.map((row) => {
+                    const id = String(row._id);
+                    const open = selectedId === id;
+                    const marked = markedBySession.get(id) ?? 0;
+                    const present = presentBySession.get(id) ?? 0;
+                    const tone =
+                      row.status === "cancelled"
+                        ? "clay"
+                        : row.status === "live"
+                          ? "berry"
+                          : row.startsAt > now
+                            ? "leaf"
+                            : "moss";
+                    return (
+                      <li key={id}>
+                        <div style={toneStyle(tone)} className="tint-card p-3.5">
+                          <div className="flex flex-wrap items-start gap-x-3 gap-y-2.5">
+                            <span className="tint-chip inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[12px] font-bold">
+                              {String(row.modulePosition).padStart(2, "0")}
+                            </span>
+                            <div className="min-w-0 flex-1 basis-[12rem]">
+                              <Link
+                                href={href({ session: open ? null : id })}
+                                scroll={false}
+                                aria-expanded={open}
+                                aria-controls={`roster-${id}`}
+                                className="block min-w-0 no-underline"
+                              >
+                                <span className="block truncate text-[13.5px] font-semibold text-heading">
+                                  {row.title}
+                                </span>
+                                <span className="tint-muted block truncate text-[11.5px]">
+                                  {row.facilitator} ·{" "}
+                                  {formatWat(row.startsAt, {
+                                    weekday: "short",
+                                    day: "numeric",
+                                    month: "short",
+                                  })}{" "}
+                                  {formatWat(row.startsAt, { hour: "2-digit", minute: "2-digit" })}–
+                                  {formatWat(row.endsAt, { hour: "2-digit", minute: "2-digit" })} UTC+1
+                                </span>
+                              </Link>
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                              <Badge tone={SESSION_TONE[row.status]}>{row.status}</Badge>
+                              {row.meetUrl.trim() ? (
+                                <a
+                                  href={row.meetUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                                >
+                                  <Video className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                                  Meet
+                                  <ExternalLink className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                                </a>
+                              ) : row.status !== "cancelled" ? (
+                                <MeetLinkButton
+                                  sessionId={id}
+                                  title={row.title}
+                                  hasRoom={Boolean(row.meetEventId?.trim())}
+                                />
+                              ) : null}
+                              <span className="tint-muted inline-flex h-8 items-center gap-1 rounded-lg px-1 text-[11.5px] font-semibold">
+                                <ListChecks className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                                {marked} marked{present > 0 ? ` · ${present} in` : ""}
+                              </span>
+                            </div>
+                          </div>
+
+                          {open ? (
+                            <div id={`roster-${id}`} className="mt-3.5 border-t border-[color:var(--tint)]/20 pt-3.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                                <p className="min-w-0 text-[12px] font-semibold text-heading">
+                                  Attendance sheet
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <EditSessionButton
+                                    draft={draftFor(row)}
+                                    hostOptions={hostOptions}
+                                    defaultHostId={staff.user.id}
+                                  />
+                                  {row.status !== "cancelled" && row.status !== "completed" ? (
+                                    <MeetLinkButton
+                                      sessionId={id}
+                                      title={row.title}
+                                      hasRoom={Boolean(row.meetEventId?.trim())}
+                                    />
+                                  ) : null}
+                                  {row.status !== "cancelled" ? (
+                                    <CancelSessionButton sessionId={id} title={row.title} />
+                                  ) : null}
+                                </div>
+                              </div>
+                              <div className="mt-2">
+                                <SessionRoster cohortId={String(row.cohortId)} sessionId={id} rows={rosterRows} />
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Pager
+                  page={paged.page}
+                  pages={paged.pages}
+                  total={paged.total}
+                  noun={paged.total === 1 ? "class" : "classes"}
+                  hrefFor={(next) => href({ page: next })}
+                />
+              </>
             ) : (
-              <ul className="mt-3 space-y-2.5">
-                {visible.map((row) => {
-                  const id = String(row._id);
-                  const open = selectedId === id;
-                  const marked = markedBySession.get(id) ?? 0;
-                  const present = presentBySession.get(id) ?? 0;
-                  const tone =
-                    row.status === "cancelled"
-                      ? "clay"
-                      : row.status === "live"
-                        ? "berry"
-                        : row.startsAt > now
-                          ? "leaf"
-                          : "moss";
-                  return (
-                    <li key={id}>
-                      <div style={toneStyle(tone)} className="tint-card p-3.5">
-                        <div className="flex flex-wrap items-start gap-x-3 gap-y-2.5">
-                          <span className="tint-chip inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[12px] font-bold">
-                            {String(row.modulePosition).padStart(2, "0")}
-                          </span>
-                          <div className="min-w-0 flex-1 basis-[12rem]">
+              <>
+                <DataTable
+                  label="Timetable sessions"
+                  columns={[
+                    { label: "Position" },
+                    { label: "Class", className: "min-w-[12rem]" },
+                    { label: "When", className: "min-w-[10rem]" },
+                    { label: "Facilitator" },
+                    { label: "Status" },
+                    { label: "Attendance" },
+                    { label: "Actions", className: "text-right" },
+                  ]}
+                  rows={pageRows.map((row) => {
+                    const id = String(row._id);
+                    const marked = markedBySession.get(id) ?? 0;
+                    const present = presentBySession.get(id) ?? 0;
+                    return {
+                      cells: [
+                        {
+                          node: (
+                            <span className="text-[12px] font-bold tabular-nums text-muted-foreground">
+                              {String(row.modulePosition).padStart(2, "0")}
+                            </span>
+                          ),
+                        },
+                        {
+                          node: (
                             <Link
-                              href={href({ session: open ? null : id })}
-                              scroll={false}
-                              aria-expanded={open}
-                              aria-controls={`roster-${id}`}
+                              href={href({ session: id })}
                               className="block min-w-0 no-underline"
                             >
-                              <span className="block truncate text-[13.5px] font-semibold text-heading">
+                              <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
                                 {row.title}
                               </span>
-                              <span className="tint-muted block truncate text-[11.5px]">
-                                {row.facilitator} ·{" "}
-                                {formatWat(row.startsAt, {
-                                  weekday: "short",
-                                  day: "numeric",
-                                  month: "short",
-                                })}{" "}
+                            </Link>
+                          ),
+                        },
+                        {
+                          node: (
+                            <span className="whitespace-nowrap text-[12px] text-heading">
+                              <span className="block">
+                                {formatWat(row.startsAt, { weekday: "short", day: "numeric", month: "short" })}
+                              </span>
+                              <span className="block text-[11px] text-muted-foreground">
                                 {formatWat(row.startsAt, { hour: "2-digit", minute: "2-digit" })}–
                                 {formatWat(row.endsAt, { hour: "2-digit", minute: "2-digit" })} UTC+1
                               </span>
-                            </Link>
-                          </div>
-                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                            <Badge tone={SESSION_TONE[row.status]}>{row.status}</Badge>
-                            {row.meetUrl.trim() ? (
-                              <a
-                                href={row.meetUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
-                              >
-                                <Video className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-                                Meet
-                                <ExternalLink className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                              </a>
-                            ) : row.status !== "cancelled" ? (
-                              <MeetLinkButton
-                                sessionId={id}
-                                title={row.title}
-                                hasRoom={Boolean(row.meetEventId?.trim())}
-                              />
-                            ) : null}
-                            <span className="tint-muted inline-flex h-8 items-center gap-1 rounded-lg px-1 text-[11.5px] font-semibold">
+                            </span>
+                          ),
+                        },
+                        {
+                          node: <span className="block truncate text-[12px]">{row.facilitator}</span>,
+                        },
+                        {
+                          node: <Badge tone={SESSION_TONE[row.status]}>{row.status}</Badge>,
+                        },
+                        {
+                          node: (
+                            <span className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
                               <ListChecks className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
                               {marked} marked{present > 0 ? ` · ${present} in` : ""}
                             </span>
-                          </div>
-                        </div>
-
-                        {open ? (
-                          <div id={`roster-${id}`} className="mt-3.5 border-t border-[color:var(--tint)]/20 pt-3.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                              <p className="min-w-0 text-[12px] font-semibold text-heading">
-                                Attendance sheet
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <EditSessionButton
-                                  draft={draftFor(row)}
-                                  hostOptions={hostOptions}
-                                  defaultHostId={staff.user.id}
+                          ),
+                        },
+                        {
+                          className: "text-right",
+                          node: (
+                            <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                              {row.meetUrl.trim() ? (
+                                <a
+                                  href={row.meetUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                                >
+                                  <Video className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
+                                  Meet
+                                </a>
+                              ) : row.status !== "cancelled" ? (
+                                <MeetLinkButton
+                                  sessionId={id}
+                                  title={row.title}
+                                  hasRoom={Boolean(row.meetEventId?.trim())}
                                 />
-                                {row.status !== "cancelled" && row.status !== "completed" ? (
-                                  <MeetLinkButton
-                                    sessionId={id}
-                                    title={row.title}
-                                    hasRoom={Boolean(row.meetEventId?.trim())}
-                                  />
-                                ) : null}
-                                {row.status !== "cancelled" ? (
-                                  <CancelSessionButton sessionId={id} title={row.title} />
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="mt-2">
-                              <SessionRoster cohortId={String(row.cohortId)} sessionId={id} rows={rosterRows} />
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                              ) : null}
+                              <EditSessionButton
+                                draft={draftFor(row)}
+                                hostOptions={hostOptions}
+                                defaultHostId={staff.user.id}
+                              />
+                            </span>
+                          ),
+                        },
+                      ],
+                    };
+                  })}
+                />
+                <Pager
+                  page={paged.page}
+                  pages={paged.pages}
+                  total={paged.total}
+                  noun={paged.total === 1 ? "class" : "classes"}
+                  hrefFor={(next) => href({ page: next })}
+                />
+              </>
             )}
           </>
         )}

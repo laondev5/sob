@@ -8,9 +8,11 @@ import {
 import { CheckInButton } from "@/components/portal/check-in-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneStyle } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { checkInWindow, studentAttendance } from "@/lib/services/attendance";
 import { programmeSetting } from "@/lib/services/programme";
 import { cohortClasses, upcomingClasses } from "@/lib/services/students";
@@ -25,8 +27,15 @@ const timeOf = (date: Date) => formatWat(date, { hour: "2-digit", minute: "2-dig
 const dayOf = (date: Date) => formatWat(date, { weekday: "short", day: "numeric", month: "short" });
 const idOf = (row: { _id?: { toString(): string } }) => String(row._id);
 
-export default async function AttendancePage() {
+export default async function AttendancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ layout?: string; page?: string }>;
+}) {
   const session = await requireStudent();
+  const params = await searchParams;
+  const layout = viewOf(params.layout);
+  const HELD_PAGE_SIZE = 15;
   const now = new Date();
   const scope = await studentScope(session.user.id);
   if (!scope?.cohort) {
@@ -63,6 +72,17 @@ export default async function AttendancePage() {
     .slice(0, 3);
   const notYet = windows.filter((item) => item.window.opensAt > now).slice(0, 3);
   const held = [...timetable].filter((row) => row.endsAt <= now).reverse();
+  const paged = paginate(held, pageOf(params.page), HELD_PAGE_SIZE);
+
+  const hrefFor = (over: { layout?: ViewMode; page?: number | null }) => {
+    const next = new URLSearchParams();
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    return query ? `/portal/attendance?${query}` : "/portal/attendance";
+  };
 
   return (
     <div className="grid gap-5">
@@ -197,8 +217,11 @@ export default async function AttendancePage() {
       )}
 
       <Card className="overflow-hidden">
-        <CardHeader className="mb-3 p-5 pb-0">
+        <CardHeader className="mb-3 flex-wrap gap-3 p-5 pb-0">
           <CardTitle>Every class so far</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Attendance layout" />
+          </div>
           <Badge tone="neutral">{held.length} held</Badge>
         </CardHeader>
         {held.length === 0 ? (
@@ -206,7 +229,7 @@ export default async function AttendancePage() {
             Nothing has been held yet. The first class whose window you miss is still marked by your
             facilitator, and it will appear here.
           </p>
-        ) : (
+        ) : layout === "cards" ? (
           <>
             <div className="hidden grid-cols-[minmax(0,2.4fr)_9rem_8.5rem_minmax(0,1.1fr)] gap-3 border-b border-border-soft px-5 pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
               <span>Class</span>
@@ -215,7 +238,7 @@ export default async function AttendancePage() {
               <span>What it means</span>
             </div>
             <ul className="divide-y divide-border-soft">
-              {held.map((row) => {
+              {paged.rows.map((row) => {
                 const mark = marks.get(idOf(row));
                 const status = mark?.status ?? "unrecorded";
                 return (
@@ -247,6 +270,69 @@ export default async function AttendancePage() {
                 );
               })}
             </ul>
+            <Pager
+              className="px-5 py-3"
+              page={paged.page}
+              pages={paged.pages}
+              total={paged.total}
+              noun={paged.total === 1 ? "class" : "classes"}
+              hrefFor={(next) => hrefFor({ page: next })}
+            />
+          </>
+        ) : (
+          <>
+            <DataTable
+              label="Attendance record"
+              columns={[
+                { label: "Class", className: "min-w-[12rem]" },
+                { label: "Date", className: "min-w-[8rem]" },
+                { label: "Status" },
+                { label: "Note" },
+              ]}
+              rows={paged.rows.map((row) => {
+                const mark = marks.get(idOf(row));
+                const status = mark?.status ?? "unrecorded";
+                return {
+                  cells: [
+                    {
+                      node: (
+                        <span className="block min-w-0">
+                          <span className="block truncate text-[13px] font-semibold text-heading">{row.title}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {timeOf(row.startsAt)}–{timeOf(row.endsAt)} UTC+1
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px] text-heading">
+                          {dayOf(row.startsAt)}
+                        </span>
+                      ),
+                    },
+                    {
+                      node: <Badge tone={ATTENDANCE_TONE[status]}>{ATTENDANCE_LABEL[status]}</Badge>,
+                    },
+                    {
+                      node: (
+                        <span className="block min-w-0 truncate text-[11.5px] text-muted-foreground">
+                          {mark?.note ? mark.note : ATTENDANCE_MEANING[status]}
+                        </span>
+                      ),
+                    },
+                  ],
+                };
+              })}
+            />
+            <Pager
+              className="px-5 py-3"
+              page={paged.page}
+              pages={paged.pages}
+              total={paged.total}
+              noun={paged.total === 1 ? "class" : "classes"}
+              hrefFor={(next) => hrefFor({ page: next })}
+            />
           </>
         )}
       </Card>

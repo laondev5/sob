@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { BookOpen, CalendarClock, Plus, Paperclip } from "lucide-react";
-import { ModuleGrid } from "@/components/admin/modules-shared";
+import { ModuleGrid, stateLabel, moduleState } from "@/components/admin/modules-shared";
 import { ScopeBar } from "@/components/instructor/scope-bar";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Stat } from "@/components/ui/stat";
+import { pageOf, paginate } from "@/lib/pagination";
 import type { AdminModuleRow, AdminModulesSummary } from "@/lib/services/modules-admin";
 import { instructorCourses } from "@/lib/services/instructor";
 import {
@@ -19,11 +22,13 @@ export const metadata = { title: "My courses" };
 export default async function InstructorCoursesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string }>;
+  searchParams: Promise<{ as?: string; layout?: string; page?: string }>;
 }) {
   const session = await requireTeaching();
   const params = await searchParams;
   const scope = await teachingScope(session, params.as);
+  const layout = viewOf(params.layout);
+  const PAGE_SIZE = 12;
 
   const [courses, instructors] = await Promise.all([
     instructorCourses(scope),
@@ -67,6 +72,19 @@ export default async function InstructorCoursesPage({
   const classesAhead = courses.reduce((sum, row) => sum + row.classesUpcoming, 0);
   const materialsLive = board.counts.publishedMaterials;
   const sharedCount = courses.filter((row) => row.shared).length;
+
+  const paged = paginate(rows, pageOf(params.page), PAGE_SIZE);
+
+  const hrefFor = (over: { layout?: ViewMode; page?: number | null }) => {
+    const next = new URLSearchParams();
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
+    if (scope.actingAs) next.set("as", scope.ownerId);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    const query = next.toString();
+    return query ? `/instructor/courses?${query}` : "/instructor/courses";
+  };
 
   return (
     <div className="space-y-5">
@@ -132,8 +150,11 @@ export default async function InstructorCoursesPage({
       </div>
 
       <Card className="min-w-0 p-5">
-        <CardHeader className="mb-1">
+        <CardHeader className="mb-1 flex-wrap gap-3">
           <CardTitle>Months in view</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Courses layout" />
+          </div>
           <Link
             href={withAs("/instructor/calendar", scope)}
             className="text-[12.5px] font-semibold text-accent-strong hover:underline"
@@ -141,29 +162,128 @@ export default async function InstructorCoursesPage({
             Open calendar
           </Link>
         </CardHeader>
-        <ModuleGrid
-          rows={rows}
-          board={board}
-          filtered={false}
-          basePath="/instructor/courses"
-          clearHref={withAs("/instructor/courses", scope)}
-          linkFor={(row) => withAs(`/instructor/courses/${row.id}`, scope)}
-          emptyTitle={
-            scope.overseesAll
-              ? "No curriculum months exist yet"
-              : `No months are assigned to ${scope.actingAs ? scope.ownerName : "you"} yet`
-          }
-          emptyHint={
-            scope.overseesAll
-              ? "Add the first shared-syllabus month — it applies to every cohort. You can also import the office's curriculum with `pnpm db:curriculum`, then edit it here."
-              : "Create a month here and it is assigned to you straight away. The programme office can also assign existing months to you from the admin curriculum screen."
-          }
-          scopeNote={
-            scope.overseesAll
-              ? "Staff view: includes shared-syllabus months and every cohort's copies."
-              : "Only months assigned to this instructor are listed. A month with no class at its position is invisible to students."
-          }
-        />
+        {layout === "cards" ? (
+          <ModuleGrid
+            rows={paged.rows}
+            board={board}
+            filtered={false}
+            basePath="/instructor/courses"
+            clearHref={withAs("/instructor/courses", scope)}
+            linkFor={(row) => withAs(`/instructor/courses/${row.id}`, scope)}
+            emptyTitle={
+              scope.overseesAll
+                ? "No curriculum months exist yet"
+                : `No months are assigned to ${scope.actingAs ? scope.ownerName : "you"} yet`
+            }
+            emptyHint={
+              scope.overseesAll
+                ? "Add the first shared-syllabus month — it applies to every cohort. You can also import the office's curriculum with `pnpm db:curriculum`, then edit it here."
+                : "Create a month here and it is assigned to you straight away. The programme office can also assign existing months to you from the admin curriculum screen."
+            }
+            scopeNote={
+              scope.overseesAll
+                ? "Staff view: includes shared-syllabus months and every cohort's copies."
+                : "Only months assigned to this instructor are listed. A month with no class at its position is invisible to students."
+            }
+          />
+        ) : paged.rows.length === 0 ? (
+          <ModuleGrid
+            rows={[]}
+            board={board}
+            filtered={false}
+            basePath="/instructor/courses"
+            clearHref={withAs("/instructor/courses", scope)}
+            emptyTitle={
+              scope.overseesAll
+                ? "No curriculum months exist yet"
+                : `No months are assigned to ${scope.actingAs ? scope.ownerName : "you"} yet`
+            }
+            emptyHint={
+              scope.overseesAll
+                ? "Add the first shared-syllabus month — it applies to every cohort. You can also import the office's curriculum with `pnpm db:curriculum`, then edit it here."
+                : "Create a month here and it is assigned to you straight away. The programme office can also assign existing months to you from the admin curriculum screen."
+            }
+          />
+        ) : (
+          <>
+            <DataTable
+              label="Course months"
+              columns={[
+                { label: "Month", className: "min-w-[12rem]" },
+                { label: "Facilitator" },
+                { label: "Status" },
+                { label: "Classes" },
+                { label: "Materials" },
+                { label: "Open", className: "text-right" },
+              ]}
+              rows={paged.rows.map((row) => {
+                const state = moduleState(row);
+                return {
+                  cells: [
+                    {
+                      node: (
+                        <Link
+                          href={withAs(`/instructor/courses/${row.id}`, scope)}
+                          className="block min-w-0 no-underline"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
+                              {String(row.position).padStart(2, "0")}
+                            </span>
+                            <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
+                              {row.title}
+                            </span>
+                          </span>
+                          <span className="block truncate text-[11.5px] text-muted-foreground">{row.short}</span>
+                        </Link>
+                      ),
+                    },
+                    {
+                      node: <span className="block truncate text-[12px]">{row.facilitator}</span>,
+                    },
+                    {
+                      node: <Badge tone={state === "live" ? "success" : state === "waiting" ? "warn" : "neutral"}>{stateLabel(state)}</Badge>,
+                    },
+                    {
+                      node: (
+                        <span className="whitespace-nowrap text-[12px]">
+                          <span className="font-semibold">{row.classesTotal}</span>
+                          <span className="text-muted-foreground"> class{row.classesTotal === 1 ? "" : "es"}</span>
+                        </span>
+                      ),
+                    },
+                    {
+                      node: (
+                        <span className="text-[12px]">
+                          <span className="font-semibold">{row.materialsPublished}</span>
+                          <span className="text-muted-foreground">/{row.materialsTotal} live</span>
+                        </span>
+                      ),
+                    },
+                    {
+                      className: "text-right",
+                      node: (
+                        <Link
+                          href={withAs(`/instructor/courses/${row.id}`, scope)}
+                          className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                        >
+                          Edit
+                        </Link>
+                      ),
+                    },
+                  ],
+                };
+              })}
+            />
+            <Pager
+              page={paged.page}
+              pages={paged.pages}
+              total={paged.total}
+              noun={paged.total === 1 ? "month" : "months"}
+              hrefFor={(next) => hrefFor({ page: next })}
+            />
+          </>
+        )}
       </Card>
     </div>
   );

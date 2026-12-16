@@ -13,6 +13,7 @@ import { Art } from "@/components/illustration";
 import { PublicationRowActions } from "@/components/admin/publication-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
@@ -44,7 +45,7 @@ const STATUS_TONE: Record<NewsStatusFilter, "success" | "warn" | "neutral" | "in
 export default async function AdminNewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; category?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; category?: string; page?: string; view?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
@@ -57,6 +58,7 @@ export default async function AdminNewsPage({
     ? categoryParam
     : "";
   const page = Math.max(1, Number(params.page ?? "1") || 1);
+  const view = viewOf(params.view);
 
   const list = await listPublications({ status, q, category: category || undefined, page, perPage: PAGE_SIZE });
 
@@ -82,15 +84,17 @@ export default async function AdminNewsPage({
   );
   const nextScheduled = scheduled.rows[0] ?? null;
 
-  const filterHref = (over: { status?: string | null; category?: string | null; page?: number }) => {
+  const filterHref = (over: { status?: string | null; category?: string | null; page?: number; view?: ViewMode }) => {
     const next = new URLSearchParams();
     const nextStatus = over.status !== undefined ? over.status : status === "all" ? "" : status;
     const nextCategory = over.category !== undefined ? over.category : category;
     const nextPage = over.page !== undefined ? over.page : 1;
+    const nextView = over.view !== undefined ? over.view : view;
     if (q) next.set("q", q);
     if (nextStatus && nextStatus !== "all") next.set("status", nextStatus);
     if (nextCategory) next.set("category", nextCategory);
     if (nextPage > 1) next.set("page", String(nextPage));
+    if (nextView === "cards") next.set("view", "cards");
     const query = next.toString();
     return query ? `/admin/news?${query}` : "/admin/news";
   };
@@ -144,9 +148,13 @@ export default async function AdminNewsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Newsroom</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={view} hrefFor={(next) => filterHref({ view: next })} label="Newsroom layout" />
+          </div>
           <form method="GET" action="/admin/news" className="relative w-full max-w-[17rem] md:ml-auto">
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
             {category ? <input type="hidden" name="category" value={category} /> : null}
+            {view === "cards" ? <input type="hidden" name="view" value="cards" /> : null}
             <label className="sr-only" htmlFor="news-q">
               Search by headline, standfirst, tag, slug or author
             </label>
@@ -273,31 +281,17 @@ export default async function AdminNewsPage({
               }
             />
           )
-        ) : (
-          <>
-            {/* Grid above lg, stacked cards below — seven columns cannot survive 390px. */}
-            <div className="mt-4 hidden grid-cols-[3.5rem_minmax(0,2.4fr)_8rem_6.5rem_9rem_minmax(0,1fr)_minmax(13rem,auto)] gap-3 border-b border-border pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>
-                <span className="sr-only">Cover</span>
-              </span>
-              <span>Story</span>
-              <span>Category</span>
-              <span>Status</span>
-              <span>Out</span>
-              <span>Author</span>
-              <span>
-                <span className="sr-only">Actions</span>
-              </span>
-            </div>
-            <ul className="mt-3 space-y-3 lg:mt-0 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {list.rows.map((row, index) => {
-                const tone = toneFor(row.id, index);
-                const published = row.storedStatus === "published" && row.status === "published";
-                return (
-                  <li key={row.id} className="lg:grid lg:grid-cols-[3.5rem_minmax(0,2.4fr)_8rem_6.5rem_9rem_minmax(0,1fr)_minmax(13rem,auto)] lg:items-center lg:gap-3 lg:py-2.5">
+        ) : view === "cards" ? (
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            {list.rows.map((row, index) => {
+              const tone = toneFor(row.id, index);
+              const published = row.storedStatus === "published" && row.status === "published";
+              return (
+                <li key={row.id} className="rounded-2xl border border-border-soft bg-surface p-3.5">
+                  <div className="flex items-start gap-3">
                     <div
                       style={toneStyle(tone)}
-                      className="tint-card mb-2.5 flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden lg:mb-0 lg:h-11 lg:w-[3.5rem]"
+                      className="tint-card flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden"
                     >
                       {row.coverImage ? (
                         // eslint-disable-next-line @next/next/no-img-element -- the cover lives on a CDN or our own route, not a known image host
@@ -306,95 +300,123 @@ export default async function AdminNewsPage({
                         <Art art="sprout" className="h-8 w-8" />
                       )}
                     </div>
-
-                    <div className="min-w-0">
-                      <Link href={`/admin/news/${row.id}`} className="block min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/admin/news/${row.id}`} className="block min-w-0 no-underline">
                         <span className="block truncate text-[13.5px] font-semibold text-heading hover:underline">
                           {row.title}
                         </span>
-                        <span className="tint-muted mt-0.5 block truncate text-[11.5px] text-muted-foreground">
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
                           /news/{row.slug} · {row.words.toLocaleString()} words
                         </span>
                       </Link>
-                    </div>
-
-                    <div className="mt-2 lg:mt-0">
-                      <span className="block truncate text-[12px] text-fg">
-                        {NEWS_CATEGORY_LABEL[row.category]}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 lg:mt-0">
-                      <Badge tone={STATUS_TONE[row.status]}>{NEWS_STATUS_LABEL[row.status]}</Badge>
-                    </div>
-
-                    <div className="mt-2 lg:mt-0">
-                      <span className="block truncate text-[12px] font-semibold text-heading">
-                        {formatWat(row.publishedAt, { day: "numeric", month: "short", year: "numeric" })}
-                      </span>
-                      <span className="block truncate text-[11.5px] text-muted-foreground">
-                        {relativeTime(row.publishedAt)}
-                      </span>
-                    </div>
-
-                    <div className="mt-2 min-w-0 lg:mt-0">
-                      <span className="block truncate text-[12px] text-fg">{row.author}</span>
-                      {row.tags.length > 0 ? (
-                        <span className="block truncate text-[11.5px] text-muted-foreground">
-                          {row.tags.join(", ")}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <Badge tone={STATUS_TONE[row.status]}>{NEWS_STATUS_LABEL[row.status]}</Badge>
+                        <span className="text-[11.5px] text-muted-foreground">
+                          {NEWS_CATEGORY_LABEL[row.category]}
                         </span>
-                      ) : null}
+                      </div>
                     </div>
-
-                    <div className="mt-2.5 lg:mt-0 lg:justify-self-end">
-                      <PublicationRowActions
-                        id={row.id}
-                        title={row.title}
-                        slug={row.slug}
-                        isPublished={published}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                  </div>
+                  <p className="mt-2 text-[11.5px] text-muted-foreground">
+                    {row.author} · {formatWat(row.publishedAt, { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                    {relativeTime(row.publishedAt)}
+                    {row.tags.length > 0 ? ` · ${row.tags.join(", ")}` : ""}
+                  </p>
+                  <div className="mt-2.5">
+                    <PublicationRowActions id={row.id} title={row.title} slug={row.slug} isPublished={published} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <DataTable
+            className="mt-4"
+            label="News stories"
+            columns={[
+              { label: <span className="sr-only">Cover</span> },
+              { label: "Story", className: "min-w-[14rem]" },
+              { label: "Category" },
+              { label: "Status" },
+              { label: "Out" },
+              { label: "Author", className: "min-w-[9rem]" },
+              { label: <span className="sr-only">Actions</span>, className: "text-right" },
+            ]}
+            rows={list.rows.map((row, index) => {
+              const tone = toneFor(row.id, index);
+              const published = row.storedStatus === "published" && row.status === "published";
+              return {
+                cells: [
+                  {
+                    node: (
+                      <div
+                        style={toneStyle(tone)}
+                        className="tint-card flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden"
+                      >
+                        {row.coverImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- the cover lives on a CDN or our own route, not a known image host
+                          <img src={row.coverImage} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        ) : (
+                          <Art art="sprout" className="h-6 w-6" />
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    node: (
+                      <Link href={`/admin/news/${row.id}`} className="block min-w-0 no-underline">
+                        <span className="block max-w-[24rem] truncate text-[13px] font-semibold text-heading hover:underline">
+                          {row.title}
+                        </span>
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          /news/{row.slug} · {row.words.toLocaleString()} words
+                        </span>
+                      </Link>
+                    ),
+                  },
+                  {
+                    node: <span className="block max-w-[10rem] truncate text-[12px] text-fg">{NEWS_CATEGORY_LABEL[row.category]}</span>,
+                  },
+                  { node: <Badge tone={STATUS_TONE[row.status]}>{NEWS_STATUS_LABEL[row.status]}</Badge> },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-heading">
+                        {formatWat(row.publishedAt, { day: "numeric", month: "short", year: "numeric" })}
+                        <span className="block text-[11px] text-muted-foreground">{relativeTime(row.publishedAt)}</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="block max-w-[12rem] truncate text-[12px] text-fg">
+                        {row.author}
+                        {row.tags.length > 0 ? (
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {row.tags.join(", ")}
+                          </span>
+                        ) : null}
+                      </span>
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: (
+                      <PublicationRowActions id={row.id} title={row.title} slug={row.slug} isPublished={published} />
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         )}
 
-        {list.pages > 1 ? (
-          <nav
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
-            aria-label="Pagination"
-          >
-            <p className="text-[12px] text-muted-foreground">
-              Page {list.page} of {list.pages} · {list.total} stor{list.total === 1 ? "y" : "ies"}
-            </p>
-            <div className="flex gap-2">
-              <Link
-                href={filterHref({ page: Math.max(1, list.page - 1) })}
-                aria-disabled={list.page === 1}
-                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                  list.page === 1
-                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                    : "border-border text-heading hover:border-accent"
-                }`}
-              >
-                Previous
-              </Link>
-              <Link
-                href={filterHref({ page: Math.min(list.pages, list.page + 1) })}
-                aria-disabled={list.page === list.pages}
-                className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-                  list.page === list.pages
-                    ? "pointer-events-none border-border text-muted-foreground opacity-60"
-                    : "border-border text-heading hover:border-accent"
-                }`}
-              >
-                Next
-              </Link>
-            </div>
-          </nav>
-        ) : null}
+        <Pager
+          page={list.page}
+          pages={list.pages}
+          total={list.total}
+          noun={list.total === 1 ? "story" : "stories"}
+          hrefFor={(next) => filterHref({ page: next })}
+        />
       </Card>
     </div>
   );

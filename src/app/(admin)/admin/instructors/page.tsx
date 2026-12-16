@@ -12,15 +12,49 @@ import {
 import { InstructorCreateDialog, InstructorRowActions } from "@/components/admin/instructor-manager";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneFor, toneStyle } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff, roleOf } from "@/lib/session";
-import { instructorsSnapshot } from "@/lib/services/admin-instructors";
+import { instructorsSnapshot, type InstructorAdminRow } from "@/lib/services/admin-instructors";
 import { formatWat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Instructors & teaching" };
+
+const PAGE_SIZE = 20;
+
+function InstructorBadges({ row }: { row: InstructorAdminRow }) {
+  return (
+    <>
+      {row.connected ? (
+        <Badge tone="success">
+          <CircleCheck className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+          Google · {row.googleEmail}
+        </Badge>
+      ) : (
+        <Badge tone="neutral">Google not connected</Badge>
+      )}
+      {row.needsAttention ? <Badge tone="warn">Needs reconnect</Badge> : null}
+      {row.courses === 0 ? <Badge tone="warn">No month assigned</Badge> : null}
+      {row.mustChangePassword ? <Badge tone="gold">Password change pending</Badge> : null}
+    </>
+  );
+}
+
+function OpenWorkspaceLink({ id }: { id: string }) {
+  return (
+    <Link
+      href={`/instructor?as=${id}`}
+      className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+    >
+      Open their workspace
+      <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+    </Link>
+  );
+}
 
 function initials(name: string) {
   return name
@@ -31,13 +65,31 @@ function initials(name: string) {
     .join("");
 }
 
-export default async function AdminInstructorsPage() {
+export default async function AdminInstructorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; view?: string }>;
+}) {
   const session = await requireStaff();
   const role = roleOf(session);
   const canWrite = role === "admin" || role === "super_admin";
   const canDelete = role === "super_admin";
+  const params = await searchParams;
+  const view = viewOf(params.view);
   const snapshot = await instructorsSnapshot();
-  const { rows, totals } = snapshot;
+  const { rows: allRows, totals } = snapshot;
+  const paged = paginate(allRows, pageOf(params.page), PAGE_SIZE);
+  const rows = paged.rows;
+
+  const hrefFor = (over: { page?: number; view?: ViewMode }) => {
+    const next = new URLSearchParams();
+    const nextPage = over.page ?? 1;
+    const nextView = over.view ?? view;
+    if (nextPage > 1) next.set("page", String(nextPage));
+    if (nextView === "cards") next.set("view", "cards");
+    const query = next.toString();
+    return query ? `/admin/instructors?${query}` : "/admin/instructors";
+  };
 
   return (
     <div className="space-y-5">
@@ -109,14 +161,17 @@ export default async function AdminInstructorsPage() {
       )}
 
       <Card className="min-w-0 p-5">
-        <CardHeader className="mb-3">
+        <CardHeader className="mb-3 flex-wrap gap-3">
           <div className="min-w-0">
             <CardTitle>Instructor accounts</CardTitle>
             <p className="mt-1 text-[12px] text-muted-foreground">
-              {rows.length} {rows.length === 1 ? "account" : "accounts"}
+              {paged.total} {paged.total === 1 ? "account" : "accounts"}
             </p>
           </div>
-          {canWrite ? <InstructorCreateDialog /> : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={view} hrefFor={(next) => hrefFor({ view: next })} label="Instructor accounts layout" />
+            {canWrite ? <InstructorCreateDialog /> : null}
+          </div>
         </CardHeader>
 
         {rows.length === 0 ? (
@@ -134,7 +189,7 @@ export default async function AdminInstructorsPage() {
               </Link>
             }
           />
-        ) : (
+        ) : view === "cards" ? (
           <ul className="space-y-2.5">
             {rows.map((row, index) => (
               <li key={row.id}>
@@ -153,17 +208,7 @@ export default async function AdminInstructorsPage() {
                         {formatWat(row.createdAt, { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {row.connected ? (
-                          <Badge tone="success">
-                            <CircleCheck className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
-                            Google · {row.googleEmail}
-                          </Badge>
-                        ) : (
-                          <Badge tone="neutral">Google not connected</Badge>
-                        )}
-                        {row.needsAttention ? <Badge tone="warn">Needs reconnect</Badge> : null}
-                        {row.courses === 0 ? <Badge tone="warn">No month assigned</Badge> : null}
-                        {row.mustChangePassword ? <Badge tone="gold">Password change pending</Badge> : null}
+                        <InstructorBadges row={row} />
                       </div>
                       {row.needsAttention ? (
                         <p className="tint-muted mt-1.5 break-words text-[11.5px] leading-snug">
@@ -178,20 +223,97 @@ export default async function AdminInstructorsPage() {
                           canDelete={canDelete}
                         />
                       </div>
-                      <Link
-                        href={`/instructor?as=${row.id}`}
-                        className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
-                      >
-                        Open their workspace
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      </Link>
+                      <OpenWorkspaceLink id={row.id} />
                     </div>
                   </div>
                 </div>
               </li>
             ))}
           </ul>
+        ) : (
+          <DataTable
+            label="Instructor accounts"
+            columns={[
+              { label: "Instructor", className: "min-w-[14rem]" },
+              { label: "Months" },
+              { label: "Classes" },
+              { label: "Added" },
+              { label: "Standing", className: "min-w-[11rem]" },
+              { label: <span className="sr-only">Actions</span>, className: "text-right" },
+            ]}
+            rows={rows.map((row) => ({
+              cells: [
+                {
+                  node: (
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="tint-chip inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-[11px] font-bold text-muted-foreground">
+                        {initials(row.name) || "IN"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="max-w-[16rem] truncate text-[13px] font-semibold text-heading">{row.name}</p>
+                        <p className="max-w-[16rem] truncate text-[11.5px] text-muted-foreground">{row.email}</p>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  node: <span className="whitespace-nowrap text-[12.5px] font-semibold text-heading">{row.courses}</span>,
+                },
+                {
+                  node: (
+                    <span className="whitespace-nowrap text-[12.5px] text-heading">
+                      {row.classesHosted}
+                      {row.classesAhead > 0 ? (
+                        <span className="block text-[11px] text-muted-foreground">{row.classesAhead} ahead</span>
+                      ) : null}
+                    </span>
+                  ),
+                },
+                {
+                  node: (
+                    <span className="whitespace-nowrap text-[11.5px] text-muted-foreground">
+                      {formatWat(row.createdAt, { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  ),
+                },
+                {
+                  node: (
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <InstructorBadges row={row} />
+                      </div>
+                      {row.needsAttention ? (
+                        <p className="mt-1 max-w-[16rem] break-words text-[11px] leading-snug text-muted-foreground">
+                          {row.needsAttention}
+                        </p>
+                      ) : null}
+                    </div>
+                  ),
+                },
+                {
+                  className: "text-right",
+                  node: (
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <InstructorRowActions
+                        instructor={{ id: row.id, name: row.name, email: row.email }}
+                        canDelete={canDelete}
+                      />
+                      <OpenWorkspaceLink id={row.id} />
+                    </div>
+                  ),
+                },
+              ],
+            }))}
+          />
         )}
+
+        <Pager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun={paged.total === 1 ? "account" : "accounts"}
+          hrefFor={(next) => hrefFor({ page: next })}
+        />
       </Card>
 
       <Note tone="info" icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}>

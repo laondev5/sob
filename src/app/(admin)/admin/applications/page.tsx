@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CircleCheck, CircleX, Hourglass, Inbox, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pager as SharedPager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Reveal } from "@/components/ui/motion";
 import { Stat } from "@/components/ui/stat";
 import { applicationCounts, listApplications, registrationState } from "@/lib/services/applications";
@@ -35,7 +36,7 @@ const STATUS_TONE: Record<ApplicationStatus, "success" | "warn" | "danger" | "ne
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; page?: string; view?: string }>;
 }) {
   const session = await requireStaff();
   const canWrite = roleOf(session) === "admin" || roleOf(session) === "super_admin";
@@ -43,6 +44,20 @@ export default async function ApplicationsPage({
   const status = (params.status ?? "all") as ApplicationStatus | "all";
   const page = Math.max(1, Number(params.page ?? "1") || 1);
   const q = params.q?.trim() ?? "";
+  const view = viewOf(params.view);
+
+  const filterHref = (over: { status?: string; page?: number; view?: ViewMode }) => {
+    const next = new URLSearchParams();
+    const nextStatus = over.status ?? (status === "all" ? "" : status);
+    const nextView = over.view ?? view;
+    const nextPage = over.page ?? 1;
+    if (nextStatus && nextStatus !== "all") next.set("status", nextStatus);
+    if (q) next.set("q", q);
+    if (nextPage > 1) next.set("page", String(nextPage));
+    if (nextView === "cards") next.set("view", "cards");
+    const query = next.toString();
+    return query ? `/admin/applications?${query}` : "/admin/applications";
+  };
 
   const [state, counts] = await Promise.all([registrationState(), applicationCounts()]);
   const list = await listApplications({
@@ -67,17 +82,21 @@ export default async function ApplicationsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Review queue</CardTitle>
-          {canWrite ? (
-            <Link
-              href="/admin/applications/new"
-              className="press ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-[12.5px] font-semibold text-accent-contrast no-underline"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-              Record an application
-            </Link>
-          ) : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={view} hrefFor={(next) => filterHref({ view: next })} label="Applications layout" />
+            {canWrite ? (
+              <Link
+                href="/admin/applications/new"
+                className="press inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-[12.5px] font-semibold text-accent-contrast no-underline"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                Record an application
+              </Link>
+            ) : null}
+          </div>
           <form method="GET" className="relative w-full max-w-[17rem] md:ml-auto">
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+            {view === "cards" ? <input type="hidden" name="view" value="cards" /> : null}
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               strokeWidth={1.9}
@@ -96,11 +115,11 @@ export default async function ApplicationsPage({
         <div className="-mx-1 flex flex-wrap gap-1.5 px-1">
           {FILTERS.map((filter) => {
             const active = filter.key === status;
-            const href = filter.key === "all" ? "/admin/applications" : `/admin/applications?status=${filter.key}`;
             return (
               <Link
                 key={filter.key}
-                href={active ? "/admin/applications" : href}
+                href={filterHref({ status: active ? "all" : filter.key })}
+                aria-pressed={active}
                 className={`press inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                   active
                     ? "border-accent bg-accent text-accent-contrast"
@@ -117,7 +136,7 @@ export default async function ApplicationsPage({
         {q ? (
           <p className="mt-3 text-[12px] text-muted-foreground">
             {list.total} match{list.total === 1 ? "" : "es"} for “{q}”.
-            <Link href="/admin/applications" className="ml-2 font-semibold text-accent-strong">
+            <Link href={filterHref({ page: 1 })} className="ml-2 font-semibold text-accent-strong">
               Clear
             </Link>
           </p>
@@ -125,28 +144,53 @@ export default async function ApplicationsPage({
 
         {list.rows.length === 0 ? (
           <EmptyQueue status={status} q={q} />
+        ) : view === "cards" ? (
+          <ul className="mt-4 space-y-2.5">
+            {list.rows.map((row) => (
+              <li key={row.id}>
+                <Link
+                  href={`/admin/applications/${row.id}`}
+                  className="press block rounded-2xl border border-border bg-surface-2 p-3.5"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13.5px] font-semibold text-heading">{row.fullName}</p>
+                      <p className="truncate text-[12px] text-muted-foreground">{row.email}</p>
+                    </div>
+                    <Badge tone={STATUS_TONE[row.status]}>{row.status.replace("_", " ")}</Badge>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-3 text-[11.5px] text-muted-foreground">
+                    <span className="min-w-0 truncate font-semibold tracking-[0.03em] text-heading">{row.ref}</span>
+                    <span className="shrink-0">
+                      {formatWat(row.submittedAt, { day: "numeric", month: "short" })} · {row.city}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <>
-            {/* Table on wide screens, cards below 900px — a 7-column grid is unreadable at 390px. */}
-            <table className="mt-4 hidden w-full border-collapse text-left md:table">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-border-soft">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">Applications in the review queue</caption>
               <thead>
-                <tr className="border-b border-border text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
-                  <th className="py-2 pr-3 font-bold">Applicant</th>
-                  <th className="py-2 pr-3 font-bold">Reference</th>
-                  <th className="py-2 pr-3 font-bold">From</th>
-                  <th className="py-2 pr-3 font-bold">Received</th>
-                  <th className="py-2 pr-3 font-bold">Status</th>
-                  <th className="py-2 font-bold">
+                <tr className="border-b border-border bg-surface-2 text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
+                  <th scope="col" className="px-3 py-2.5 text-left font-bold">Applicant</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-bold">Reference</th>
+                  <th scope="col" className="px-3 py-2.5 text-left font-bold">From</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-bold">Received</th>
+                  <th scope="col" className="px-3 py-2.5 text-left font-bold">Status</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-bold">
                     <span className="sr-only">Open</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border-soft">
                 {list.rows.map((row, i) => (
-                  <tr key={row.id} className="border-b border-border/60 last:border-0 hover:bg-surface-2">
-                    <td className="max-w-[16rem] py-2.5 pr-3">
+                  <tr key={row.id} className="hover:bg-surface-2">
+                    <td className="max-w-[18rem] px-3 py-2.5">
                       <Reveal delay={i * 0.02}>
-                        <Link href={`/admin/applications/${row.id}`} className="block min-w-0">
+                        <Link href={`/admin/applications/${row.id}`} className="block min-w-0 no-underline">
                           <span className="block truncate text-[13.5px] font-semibold text-heading hover:underline">
                             {row.fullName}
                           </span>
@@ -154,23 +198,23 @@ export default async function ApplicationsPage({
                         </Link>
                       </Reveal>
                     </td>
-                    <td className="py-2.5 pr-3 align-top text-[12.5px] font-semibold tracking-[0.03em] text-heading">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] font-semibold tracking-[0.03em] text-heading">
                       {row.ref}
                     </td>
-                    <td className="max-w-[10rem] py-2.5 pr-3 align-top">
+                    <td className="max-w-[10rem] px-3 py-2.5">
                       <span className="block truncate text-[12.5px] text-fg">{row.city}</span>
                       <span className="block truncate text-[11.5px] text-muted-foreground">{row.country}</span>
                     </td>
-                    <td className="whitespace-nowrap py-2.5 pr-3 align-top text-[12.5px] text-muted-foreground">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-[12.5px] text-muted-foreground">
                       {formatWat(row.submittedAt, { day: "numeric", month: "short" })}
                     </td>
-                    <td className="py-2.5 pr-3 align-top">
+                    <td className="px-3 py-2.5">
                       <Badge tone={STATUS_TONE[row.status]}>{row.status.replace("_", " ")}</Badge>
                     </td>
-                    <td className="py-2.5 text-right align-top">
+                    <td className="px-3 py-2.5 text-right">
                       <Link
                         href={`/admin/applications/${row.id}`}
-                        className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent"
+                        className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[12px] font-semibold text-heading no-underline transition-colors hover:border-accent"
                       >
                         Open
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -180,35 +224,16 @@ export default async function ApplicationsPage({
                 ))}
               </tbody>
             </table>
-
-            <ul className="mt-4 space-y-2.5 md:hidden">
-              {list.rows.map((row) => (
-                <li key={row.id}>
-                  <Link
-                    href={`/admin/applications/${row.id}`}
-                    className="press block rounded-2xl border border-border bg-surface-2 p-3.5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-semibold text-heading">{row.fullName}</p>
-                        <p className="truncate text-[12px] text-muted-foreground">{row.email}</p>
-                      </div>
-                      <Badge tone={STATUS_TONE[row.status]}>{row.status.replace("_", " ")}</Badge>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between gap-3 text-[11.5px] text-muted-foreground">
-                      <span className="min-w-0 truncate font-semibold tracking-[0.03em] text-heading">{row.ref}</span>
-                      <span className="shrink-0">
-                        {formatWat(row.submittedAt, { day: "numeric", month: "short" })} · {row.city}
-                      </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
+          </div>
         )}
 
-        {list.pages > 1 ? <Pager page={list.page} pages={list.pages} status={status} q={q} /> : null}
+        <SharedPager
+          page={list.page}
+          pages={list.pages}
+          total={list.total}
+          noun={list.total === 1 ? "application" : "applications"}
+          hrefFor={(next) => filterHref({ page: next })}
+        />
       </Card>
     </div>
   );
@@ -227,42 +252,5 @@ function EmptyQueue({ status, q }: { status: string; q: string }) {
           : "Applications appear here the moment an applicant presses submit on the public form."}
       </p>
     </div>
-  );
-}
-
-function Pager({ page, pages, status, q }: { page: number; pages: number; status: string; q: string }) {
-  const href = (n: number) => {
-    const params = new URLSearchParams();
-    if (status !== "all") params.set("status", status);
-    if (q) params.set("q", q);
-    params.set("page", String(n));
-    return `/admin/applications?${params.toString()}`;
-  };
-  return (
-    <nav className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-4" aria-label="Pagination">
-      <p className="text-[12px] text-muted-foreground">
-        Page {page} of {pages}
-      </p>
-      <div className="flex gap-2">
-        <Link
-          href={href(Math.max(1, page - 1))}
-          aria-disabled={page === 1}
-          className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-            page === 1 ? "pointer-events-none border-border text-muted-foreground opacity-60" : "border-border text-heading hover:border-accent"
-          }`}
-        >
-          Previous
-        </Link>
-        <Link
-          href={href(Math.min(pages, page + 1))}
-          aria-disabled={page === pages}
-          className={`press inline-flex h-9 items-center rounded-lg border px-3 text-[12.5px] font-semibold ${
-            page === pages ? "pointer-events-none border-border text-muted-foreground opacity-60" : "border-border text-heading hover:border-accent"
-          }`}
-        >
-          Next
-        </Link>
-      </div>
-    </nav>
   );
 }

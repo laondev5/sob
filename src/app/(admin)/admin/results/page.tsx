@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { CircleCheck, CircleExclamationPoint, IdCard, ShieldCheck, Users } from "lucide-react";
 import { Art } from "@/components/illustration";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneText, toneFor, toneStyle, type Tone } from "@/components/ui/tint";
 import { ResultsControls } from "@/components/admin/results-controls";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 import { listCohorts, resolveCohortId } from "@/lib/services/admin-cohorts";
 import {
@@ -43,10 +46,11 @@ const PART_LABEL: Array<{ key: keyof typeof WEIGHTS; label: string }> = [
 export default async function AdminResultsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; view?: string }>;
+  searchParams: Promise<{ cohort?: string; view?: string; layout?: string; page?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
+  const layout = viewOf(params.layout);
 
   /* Unlike the roster, results are always a per-cohort act: falling back to the
      current cohort is the correct read here, not a surprise. */
@@ -88,6 +92,19 @@ export default async function AdminResultsPage({
     : params.view === "released"
       ? released
       : rows;
+  const paged = paginate(only, pageOf(params.page), 20);
+
+  const hrefFor = (over: { view?: string | null; layout?: ViewMode; page?: number | null }) => {
+    const next = new URLSearchParams();
+    next.set("cohort", cohortId.toHexString());
+    const wanted = over.view !== undefined ? over.view : (params.view ?? "all");
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : pageOf(params.page);
+    if (wanted && wanted !== "all") next.set("view", wanted);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
+    return `/admin/results?${next.toString()}`;
+  };
 
   return (
     <div className="space-y-5">
@@ -153,6 +170,9 @@ export default async function AdminResultsPage({
         <Card className="p-5">
           <CardHeader className="mb-3 flex-wrap gap-3">
             <CardTitle>Grade spread</CardTitle>
+            <div className="md:ml-auto flex flex-wrap items-center gap-2">
+              <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: null })} label="Results layout" />
+            </div>
             <div className="flex gap-1.5">
               {[
                 { key: "all", label: "Everyone" },
@@ -160,14 +180,10 @@ export default async function AdminResultsPage({
                 { key: "watch", label: "Needs attention" },
               ].map((chip) => {
                 const active = (params.view ?? "all") === chip.key;
-                const href =
-                  chip.key === "all"
-                    ? `/admin/results?cohort=${cohortId.toHexString()}`
-                    : `/admin/results?cohort=${cohortId.toHexString()}&view=${chip.key}`;
                 return (
                   <Link
                     key={chip.key}
-                    href={href}
+                    href={hrefFor({ view: chip.key === "all" ? null : chip.key, page: null })}
                     aria-pressed={active}
                     className={`press inline-flex h-8 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                       active
@@ -222,59 +238,121 @@ export default async function AdminResultsPage({
                 })}
               </ul>
 
-              {/* Grid on wide screens, stacked cards from 320px up. */}
-              <div className="hidden grid-cols-[minmax(0,1.6fr)_5.5rem_4.5rem_minmax(0,1.4fr)_7rem] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-                <span>Student</span>
-                <span>Overall</span>
-                <span>Grade</span>
-                <span>Components</span>
-                <span>Release</span>
-              </div>
-              <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-                {only.map((row, index) => {
-                  const tone = toneFor(row.regId, index);
-                  const grade = row.view.grade;
-                  return (
-                    <li key={row.view.id}>
-                      <Link
-                        href={`/admin/students/${encodeURIComponent(row.userId)}`}
-                        style={toneStyle(tone)}
-                        className="lift tint-card press block p-3.5 no-underline lg:grid lg:grid-cols-[minmax(0,1.6fr)_5.5rem_4.5rem_minmax(0,1.4fr)_7rem] lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate text-[13.5px] font-semibold">{row.regId}</span>
-                          <span className="tint-muted block truncate text-[11.5px]">
-                            {row.view.certificateEligible ? "Certificate-eligible" : row.view.passed ? "Passed, exam missing" : "Below the pass mark"}
-                          </span>
-                        </span>
-                        <span className="mt-2 block text-[15px] font-bold tabular-nums lg:mt-0">
-                          {row.view.overall}%
-                        </span>
-                        <span className="mt-1.5 lg:mt-0">
-                          <span className="tint-solid inline-flex rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">
-                            {grade}
-                          </span>
-                          <span className="tint-muted ml-1.5 text-[11px]">{row.view.award}</span>
-                        </span>
-                        <span className="tint-muted mt-2 block truncate text-[11.5px] lg:mt-0">
-                          {componentSummary(row.view.parts)}
-                        </span>
-                        <span className="mt-2 lg:mt-0">
-                          {row.published ? (
-                            <span className="tint-solid inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
-                              Live
+              {layout === "cards" ? (
+                <ul className="mb-2 grid gap-2.5 sm:grid-cols-2">
+                  {paged.rows.map((row, index) => {
+                    const tone = toneFor(row.regId, index);
+                    return (
+                      <li key={row.view.id}>
+                        <Link
+                          href={`/admin/students/${encodeURIComponent(row.userId)}`}
+                          style={toneStyle(tone)}
+                          className="lift tint-card press block p-3.5 no-underline"
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="min-w-0">
+                              <span className="block truncate text-[13.5px] font-semibold">{row.regId}</span>
+                              <span className="tint-muted block truncate text-[11.5px]">
+                                {row.view.certificateEligible
+                                  ? "Certificate-eligible"
+                                  : row.view.passed
+                                    ? "Passed, exam missing"
+                                    : "Below the pass mark"}
+                              </span>
                             </span>
-                          ) : (
-                            <span className="tint-chip inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
-                              Held
+                            <span className="shrink-0 text-[15px] font-bold tabular-nums">{row.view.overall}%</span>
+                          </span>
+                          <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span className="tint-solid inline-flex rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">
+                              {row.view.grade}
                             </span>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                            <span className="tint-muted text-[11px]">{row.view.award}</span>
+                            {row.published ? (
+                              <span className="tint-solid ml-auto inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                                Live
+                              </span>
+                            ) : (
+                              <span className="tint-chip ml-auto inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                                Held
+                              </span>
+                            )}
+                          </span>
+                          <span className="tint-muted mt-2 block truncate text-[11.5px]">
+                            {componentSummary(row.view.parts)}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <DataTable
+                  label="Student results"
+                  columns={[
+                    { label: "Student", className: "min-w-[10rem]" },
+                    { label: "Overall" },
+                    { label: "Grade" },
+                    { label: "Components", className: "min-w-[12rem]" },
+                    { label: "Release" },
+                  ]}
+                  rows={paged.rows.map((row) => ({
+                    cells: [
+                      {
+                        node: (
+                          <Link
+                            href={`/admin/students/${encodeURIComponent(row.userId)}`}
+                            className="block min-w-0 no-underline"
+                          >
+                            <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
+                              {row.regId}
+                            </span>
+                            <span className="block truncate text-[11.5px] text-muted-foreground">
+                              {row.view.certificateEligible
+                                ? "Certificate-eligible"
+                                : row.view.passed
+                                  ? "Passed, exam missing"
+                                  : "Below the pass mark"}
+                            </span>
+                          </Link>
+                        ),
+                      },
+                      {
+                        node: (
+                          <span className="text-[14px] font-bold tabular-nums text-heading">{row.view.overall}%</span>
+                        ),
+                      },
+                      {
+                        node: (
+                          <span className="whitespace-nowrap">
+                            <span className="inline-flex rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-bold text-accent-contrast">
+                              {row.view.grade}
+                            </span>
+                            <span className="mt-1 block text-[11px] text-muted-foreground">{row.view.award}</span>
+                          </span>
+                        ),
+                      },
+                      {
+                        node: (
+                          <span className="block max-w-[16rem] truncate text-[11.5px] text-muted-foreground">
+                            {componentSummary(row.view.parts)}
+                          </span>
+                        ),
+                      },
+                      {
+                        node: <Badge tone={row.published ? "success" : "neutral"}>{row.published ? "Live" : "Held"}</Badge>,
+                      },
+                    ],
+                  }))}
+                />
+              )}
+              <Pager
+                className="mb-2"
+                page={paged.page}
+                pages={paged.pages}
+                total={paged.total}
+                noun={paged.total === 1 ? "record" : "records"}
+                hrefFor={(next) => hrefFor({ page: next })}
+              />
             </>
           )}
         </Card>

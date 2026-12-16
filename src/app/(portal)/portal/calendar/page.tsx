@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CalendarDays, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStudent } from "@/lib/session";
 import {
   cohortClasses,
@@ -14,6 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Calendar & online classes" };
 
 const MONTH_KEY = { month: "long", year: "numeric" } as const;
+const TABLE_PAGE_SIZE = 20;
 
 function timeRange(startsAt: Date, endsAt: Date) {
   return `${formatWat(startsAt, { hour: "2-digit", minute: "2-digit" })}–${formatWat(endsAt, {
@@ -22,8 +25,17 @@ function timeRange(startsAt: Date, endsAt: Date) {
   })}`;
 }
 
-export default async function PortalCalendarPage() {
+const dayOf = (date: Date) => formatWat(date, { weekday: "short", day: "numeric", month: "short" });
+const timeOf = (date: Date) => formatWat(date, { hour: "2-digit", minute: "2-digit" });
+
+export default async function PortalCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ layout?: string; page?: string }>;
+}) {
   const session = await requireStudent();
+  const params = await searchParams;
+  const layout = viewOf(params.layout);
   const now = new Date();
   const student = await findStudentByUserId(session.user.id);
   const cohort = await findCohortById(student?.cohortId ?? null);
@@ -41,6 +53,18 @@ export default async function PortalCalendarPage() {
     if (last?.label === label) last.items.push(item);
     else months.push({ label, items: [item] });
   }
+
+  const paged = paginate(classes, pageOf(params.page), TABLE_PAGE_SIZE);
+
+  const hrefFor = (over: { layout?: ViewMode; page?: number | null }) => {
+    const nextParams = new URLSearchParams();
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
+    if (nextLayout === "cards") nextParams.set("layout", "cards");
+    if (nextPage && nextPage > 1) nextParams.set("page", String(nextPage));
+    const query = nextParams.toString();
+    return query ? `/portal/calendar?${query}` : "/portal/calendar";
+  };
 
   return (
     <div className="space-y-5">
@@ -100,8 +124,18 @@ export default async function PortalCalendarPage() {
             Back to overview
           </Link>
         </div>
-      ) : (
-        months.map((month) => (
+      ) : layout === "cards" ? (
+        <>
+          <Card className="p-5">
+            <CardHeader className="mb-0 flex-wrap gap-3">
+              <CardTitle>By month</CardTitle>
+              <div className="md:ml-auto flex flex-wrap items-center gap-2">
+                <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Calendar layout" />
+              </div>
+              <Badge tone="neutral">{classes.length} total</Badge>
+            </CardHeader>
+          </Card>
+          {months.map((month) => (
           <Card key={month.label} className="p-5">
             <CardHeader className="mb-2">
               <CardTitle>{month.label}</CardTitle>
@@ -156,7 +190,97 @@ export default async function PortalCalendarPage() {
               })}
             </ul>
           </Card>
-        ))
+        ))}
+        </>
+      ) : (
+        <Card className="overflow-hidden">
+          <CardHeader className="mb-3 flex-wrap gap-3 p-5 pb-0">
+            <CardTitle>Every class</CardTitle>
+            <div className="md:ml-auto flex flex-wrap items-center gap-2">
+              <ViewToggle view={layout} hrefFor={(next) => hrefFor({ layout: next, page: 1 })} label="Calendar layout" />
+            </div>
+            <Badge tone="neutral">{classes.length} total</Badge>
+          </CardHeader>
+          <DataTable
+            label="Class schedule"
+            columns={[
+              { label: "Date", className: "min-w-[8rem]" },
+              { label: "Class", className: "min-w-[12rem]" },
+              { label: "Time" },
+              { label: "Facilitator" },
+              { label: "Status" },
+              { label: "Action", className: "text-right" },
+            ]}
+            rows={paged.rows.map((item) => {
+              const past = item.startsAt < now;
+              const cancelled = item.status === "cancelled";
+              return {
+                cells: [
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-heading">
+                        {dayOf(item.startsAt)}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="block min-w-0 truncate text-[13px] font-semibold text-heading">
+                        {item.title}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-muted-foreground">
+                        {timeOf(item.startsAt)}–{timeOf(item.endsAt)} UTC+1
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="block min-w-0 truncate text-[12px]">
+                        {item.facilitator}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: cancelled ? (
+                      <Badge tone="danger">Cancelled</Badge>
+                    ) : past ? (
+                      <Badge tone="neutral">Held</Badge>
+                    ) : (
+                      <Badge tone="gold">Upcoming</Badge>
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: !past && !cancelled && item.meetUrl ? (
+                      <a
+                        href={item.meetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                      >
+                        Join
+                      </a>
+                    ) : (
+                      <span className="text-[11.5px] text-muted-foreground">—</span>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
+          <Pager
+            className="px-5 py-3"
+            page={paged.page}
+            pages={paged.pages}
+            total={paged.total}
+            noun={paged.total === 1 ? "class" : "classes"}
+            hrefFor={(next) => hrefFor({ page: next })}
+          />
+        </Card>
       )}
     </div>
   );

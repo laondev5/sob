@@ -13,9 +13,11 @@ import { EditAssessmentButton, NewAssessmentButton } from "@/components/admin/as
 import { seedFromAssessment } from "@/lib/assessment-draft";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Empty, Note } from "@/components/ui/empty";
 import { Stat } from "@/components/ui/stat";
 import { toneStyle, type Tone } from "@/components/ui/tint";
+import { pageOf, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 import { listCohorts, resolveCohortId } from "@/lib/services/admin-cohorts";
 import { attemptsStartedBy, bankTotals } from "@/lib/services/assessment-admin";
@@ -50,22 +52,29 @@ const TINT_TONE: Record<string, Tone> = {
 const day = (date: Date) => formatWat(date, { day: "numeric", month: "short", year: "numeric" });
 const clock = (date: Date) => formatWat(date, { hour: "2-digit", minute: "2-digit" });
 
+const PAGE_SIZE = 10;
+
 export default async function AdminAssessmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; view?: string }>;
+  searchParams: Promise<{ cohort?: string; view?: string; layout?: string; page?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
+  const layout = viewOf(params.layout);
 
   const [cohorts, cohortId] = [await listCohorts(20), await resolveCohortId(params.cohort?.trim())];
 
-  const href = (over: Partial<{ cohort: string | null; view: string | null }>) => {
+  const href = (over: Partial<{ cohort: string | null; view: string | null; layout: ViewMode; page: number | null }>) => {
     const next = new URLSearchParams();
     const cohort = over.cohort !== undefined ? over.cohort : cohortId ? String(cohortId) : null;
     const view = over.view !== undefined ? over.view : params.view ?? null;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : pageOf(params.page);
     if (cohort) next.set("cohort", cohort);
     if (view && view !== "all") next.set("view", view);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
     const query = next.toString();
     return query ? `/admin/assessments?${query}` : "/admin/assessments";
   };
@@ -99,12 +108,14 @@ export default async function AdminAssessmentsPage({
   const [totals, started] = await Promise.all([bankTotals(ids), attemptsStartedBy(ids)]);
 
   const now = new Date();
-  const visible =
+  const filteredPapers =
     params.view === "live"
       ? papers.filter((row) => row.status === "open" && row.openAt <= now && now <= row.closeAt)
       : params.view === "ahead"
         ? papers.filter((row) => row.status !== "archived" && row.closeAt > now)
         : papers;
+  const paged = paginate(filteredPapers, pageOf(params.page), PAGE_SIZE);
+  const visible = paged.rows;
 
   const openNow = papers.filter((row) => row.status === "open" && row.openAt <= now && now <= row.closeAt);
   const awaitingBank = papers.filter((row) => (totals.get(String(row._id))?.questions ?? 0) === 0);
@@ -179,6 +190,9 @@ export default async function AdminAssessmentsPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>Papers</CardTitle>
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => href({ layout: next, page: null })} label="Papers layout" />
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { key: "all", label: "Everyone" },
@@ -189,7 +203,7 @@ export default async function AdminAssessmentsPage({
               return (
                 <Link
                   key={chip.key}
-                  href={href({ view: chip.key === "all" ? null : chip.key })}
+                  href={href({ view: chip.key === "all" ? null : chip.key, page: null })}
                   aria-current={active ? "true" : undefined}
                   className={`press inline-flex h-8 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     active
@@ -214,7 +228,7 @@ export default async function AdminAssessmentsPage({
               return (
                 <Link
                   key={String(cohort._id)}
-                  href={href({ cohort: active ? null : String(cohort._id), view: null })}
+                  href={href({ cohort: active ? null : String(cohort._id), view: null, page: null })}
                   aria-current={active ? "true" : undefined}
                   className={`press inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                     active
@@ -262,79 +276,141 @@ export default async function AdminAssessmentsPage({
               </Link>
             }
           />
+        ) : layout === "cards" ? (
+          <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {visible.map((row) => {
+              const id = String(row._id);
+              const bank = totals.get(id) ?? { questions: 0, marks: 0 };
+              const sat = started.get(id) ?? 0;
+              const tone = TINT_TONE[row.status] ?? "moss";
+              const live = row.status === "open" && row.openAt <= now && now <= row.closeAt;
+              return (
+                <li key={id} style={toneStyle(tone)} className="tint-card p-3.5">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/assessments/${id}`}
+                      className="block min-w-0 text-[13.5px] font-semibold text-heading no-underline hover:underline"
+                    >
+                      <span className="block truncate">{row.title}</span>
+                    </Link>
+                    <span className="tint-muted block truncate text-[11.5px]">
+                      {row.durationMinutes} min · pass {row.passMark}% · marks out {day(row.publishResultsAt)}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="tint-chip inline-flex max-w-full min-w-0 items-center truncate rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">
+                      {KIND_LABEL[row.kind] ?? row.kind}
+                    </span>
+                    <Badge tone={STATUS_TONE[row.status] ?? "neutral"}>{row.status}</Badge>
+                    {live ? (
+                      <span className="tint-solid inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                        Live
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="tint-muted mt-2 text-[11.5px] leading-snug">
+                    {day(row.openAt)} {clock(row.openAt)} → {day(row.closeAt)} {clock(row.closeAt)}
+                  </p>
+                  <p className="tint-muted mt-1 text-[11.5px]">
+                    {bank.questions} Q · {bank.marks} marks · {sat} started
+                  </p>
+                  <div className="mt-2.5">
+                    <EditAssessmentButton seed={seedFromAssessment(row)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
-          <>
-            {/* Grid on wide screens, stacked cards from 320px up. */}
-            <div className="mt-4 hidden grid-cols-[minmax(0,1.8fr)_7rem_minmax(0,1.2fr)_6.5rem_6rem_minmax(0,9rem)] gap-3 border-b border-border-soft pb-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground lg:grid">
-              <span>Paper</span>
-              <span>Counts for</span>
-              <span>Window (UTC+1)</span>
-              <span>Bank</span>
-              <span>Attempts</span>
-              <span>Status</span>
-            </div>
-            <ul className="mt-3 space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
-              {visible.map((row) => {
-                const id = String(row._id);
-                const bank = totals.get(id) ?? { questions: 0, marks: 0 };
-                const sat = started.get(id) ?? 0;
-                const tone = TINT_TONE[row.status] ?? "moss";
-                const live = row.status === "open" && row.openAt <= now && now <= row.closeAt;
-                return (
-                  <li key={id}>
-                    <div style={toneStyle(tone)} className="tint-card p-3.5 lg:grid lg:grid-cols-[minmax(0,1.8fr)_7rem_minmax(0,1.2fr)_6.5rem_6rem_minmax(0,9rem)] lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/admin/assessments/${id}`}
-                          className="block min-w-0 text-[13.5px] font-semibold text-heading no-underline hover:underline"
-                        >
-                          <span className="block truncate">{row.title}</span>
-                        </Link>
-                        <span className="tint-muted block truncate text-[11.5px]">
+          <DataTable
+            className="mt-4"
+            label="Assessment papers"
+            columns={[
+              { label: "Paper", className: "min-w-[14rem]" },
+              { label: "Counts for" },
+              { label: "Window (UTC+1)" },
+              { label: "Bank" },
+              { label: "Attempts" },
+              { label: "Status" },
+            ]}
+            rows={visible.map((row) => {
+              const id = String(row._id);
+              const bank = totals.get(id) ?? { questions: 0, marks: 0 };
+              const sat = started.get(id) ?? 0;
+              const live = row.status === "open" && row.openAt <= now && now <= row.closeAt;
+              return {
+                cells: [
+                  {
+                    node: (
+                      <Link href={`/admin/assessments/${id}`} className="block min-w-0 no-underline">
+                        <span className="block max-w-[20rem] truncate text-[13px] font-semibold text-heading hover:underline">
+                          {row.title}
+                        </span>
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
                           {row.durationMinutes} min · pass {row.passMark}% · marks out {day(row.publishResultsAt)}
                         </span>
-                      </div>
-                      <div className="mt-2 lg:mt-0">
-                        <span className="tint-chip inline-flex max-w-full min-w-0 items-center truncate rounded-full px-2.5 py-0.5 text-[11.5px] font-bold">
-                          {KIND_LABEL[row.kind] ?? row.kind}
-                        </span>
-                      </div>
-                      <div className="tint-muted mt-2 min-w-0 text-[11.5px] leading-snug lg:mt-0">
-                        <span className="block truncate">
+                      </Link>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="inline-flex max-w-full min-w-0 items-center truncate rounded-full bg-neutral-soft px-2.5 py-0.5 text-[11.5px] font-bold text-heading">
+                        {KIND_LABEL[row.kind] ?? row.kind}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[11.5px] leading-snug text-muted-foreground">
+                        <span className="block">
                           {day(row.openAt)} {clock(row.openAt)} →
                         </span>
-                        <span className="block truncate">
+                        <span className="block">
                           {day(row.closeAt)} {clock(row.closeAt)}
                         </span>
-                      </div>
-                      <div className="mt-2 lg:mt-0">
-                        <span className="block truncate text-[13px] font-bold tabular-nums text-heading">
-                          {bank.questions} Q
-                        </span>
-                        <span className="tint-muted block truncate text-[11px]">{bank.marks} marks</span>
-                      </div>
-                      <div className="mt-2 lg:mt-0">
-                        <span className="block truncate text-[13px] font-bold tabular-nums text-heading">{sat}</span>
-                        <span className="tint-muted block truncate text-[11px]">
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[13px] font-bold tabular-nums text-heading">
+                        {bank.questions} Q
+                        <span className="block text-[11px] font-normal text-muted-foreground">{bank.marks} marks</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[13px] font-bold tabular-nums text-heading">
+                        {sat}
+                        <span className="block text-[11px] font-normal text-muted-foreground">
                           {sat === 0 ? "none yet" : "started"}
                         </span>
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 lg:mt-0">
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <Badge tone={STATUS_TONE[row.status] ?? "neutral"}>{row.status}</Badge>
-                        {live ? (
-                          <span className="tint-solid inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold">
-                            Live
-                          </span>
-                        ) : null}
+                        {live ? <Badge tone="success">Live</Badge> : null}
                         <EditAssessmentButton seed={seedFromAssessment(row)} />
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
         )}
+
+        <Pager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun={paged.total === 1 ? "paper" : "papers"}
+          hrefFor={(next) => href({ page: next })}
+        />
       </Card>
 
       {awaitingBank.length > 0 ? (

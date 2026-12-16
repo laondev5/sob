@@ -14,10 +14,14 @@ import {
   ModuleGrid,
   countWaiting,
   moduleState,
+  stateLabel,
   type ModuleState,
 } from "@/components/admin/modules-shared";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
 import { Stat } from "@/components/ui/stat";
+import { pageOf, paginate } from "@/lib/pagination";
 import {
   SHARED_SCOPE,
   adminModuleBoard,
@@ -32,16 +36,16 @@ export const metadata = { title: "Modules & materials" };
 
 type FilterKey = "all" | ModuleState;
 
-/** The board read is bounded by the 24-position track; no pagination needed. */
-const MAX_ROWS = 48;
+const PAGE_SIZE = 12;
 
 export default async function AdminModulesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; status?: string; q?: string }>;
+  searchParams: Promise<{ cohort?: string; status?: string; q?: string; layout?: string; page?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
+  const layout = viewOf(params.layout);
 
   const cohortParam = params.cohort?.trim() ?? "";
   const requested = (params.status ?? "all") as FilterKey;
@@ -74,18 +78,24 @@ export default async function AdminModulesPage({
     draft: board.rows.filter((row) => matches("draft", row)).length,
   };
 
-  const visible = board.rows.filter((row) => matches(status, row)).slice(0, MAX_ROWS);
+  const matched = board.rows.filter((row) => matches(status, row));
+  const paged = paginate(matched, pageOf(params.page), PAGE_SIZE);
+  const visible = paged.rows;
   /* Rows hidden by the search term still count toward the "invisible" tile, so the
      headline number does not change with what is typed in the box. */
   const invisibleToStudents = countWaiting(board.rows);
 
-  const filterHref = (over: { cohort?: string | null; status?: string | null }) => {
+  const filterHref = (over: { cohort?: string | null; status?: string | null; layout?: ViewMode; page?: number | null }) => {
     const next = new URLSearchParams();
     const cohort = over.cohort !== undefined ? over.cohort : cohortParam || picked.id;
     const nextStatus = over.status !== undefined ? over.status : status === "all" ? "" : status;
+    const nextLayout = over.layout !== undefined ? over.layout : layout;
+    const nextPage = over.page !== undefined ? over.page : paged.page;
     if (cohort) next.set("cohort", cohort);
     if (nextStatus && nextStatus !== "all") next.set("status", nextStatus);
     if (q) next.set("q", q);
+    if (nextLayout === "cards") next.set("layout", "cards");
+    if (nextPage && nextPage > 1) next.set("page", String(nextPage));
     const query = next.toString();
     return query ? `/admin/modules?${query}` : "/admin/modules";
   };
@@ -145,9 +155,13 @@ export default async function AdminModulesPage({
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
           <CardTitle>{picked.shared ? "Shared syllabus" : `${scopeLabel} · nine-month track`}</CardTitle>
-          <form method="GET" action="/admin/modules" className="relative w-full max-w-[17rem] md:ml-auto">
+          <div className="md:ml-auto flex flex-wrap items-center gap-2">
+            <ViewToggle view={layout} hrefFor={(next) => filterHref({ layout: next, page: 1 })} label="Modules layout" />
+          </div>
+          <form method="GET" action="/admin/modules" className="relative w-full max-w-[17rem]">
             <input type="hidden" name="cohort" value={cohortParam || picked.id} />
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+            {layout === "cards" ? <input type="hidden" name="layout" value="cards" /> : null}
             <label className="sr-only" htmlFor="module-q">
               Search modules by title or facilitator
             </label>
@@ -226,7 +240,7 @@ export default async function AdminModulesPage({
             return (
               <Link
                 key={chip.key}
-                href={filterHref({ status: active ? null : chip.key })}
+                href={filterHref({ status: active ? null : chip.key, page: 1 })}
                 aria-pressed={active}
                 className={`press inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                   active
@@ -243,8 +257,8 @@ export default async function AdminModulesPage({
 
         {(q || status !== "all") && (
           <p className="mt-3 text-[12px] text-muted-foreground">
-            {visible.length} month{visible.length === 1 ? "" : "s"} match
-            {q ? ` for “${q}”` : ""}
+            {paged.total} month{paged.total === 1 ? "" : "s"} match
+            {q ? ` for "${q}"` : ""}
             {status !== "all" ? ` · filter: ${FILTER_LABEL[status].toLowerCase()}` : ""}.
             <Link href="/admin/modules" className="ml-2 font-semibold text-accent-strong">
               Clear filters
@@ -252,17 +266,123 @@ export default async function AdminModulesPage({
           </p>
         )}
 
-        <ModuleGrid
-          rows={visible}
-          board={board}
-          filtered={Boolean(q) || status !== "all"}
-          scopeNote={
-            picked.shared
-              ? cohorts.length === 0
-                ? "No cohort exists yet, so the shared syllabus is the programme's only track."
-                : "Shared syllabus — shown to every cohort that has not written its own copy of a month. Counts cover classes across all cohorts running it."
-              : undefined
-          }
+        {layout === "cards" ? (
+          <ModuleGrid
+            rows={visible}
+            board={board}
+            filtered={Boolean(q) || status !== "all"}
+            scopeNote={
+              picked.shared
+                ? cohorts.length === 0
+                  ? "No cohort exists yet, so the shared syllabus is the programme's only track."
+                  : "Shared syllabus — shown to every cohort that has not written its own copy of a month. Counts cover classes across all cohorts running it."
+                : undefined
+            }
+          />
+        ) : visible.length === 0 ? (
+          <ModuleGrid
+            rows={[]}
+            board={board}
+            filtered={Boolean(q) || status !== "all"}
+            scopeNote={
+              picked.shared
+                ? cohorts.length === 0
+                  ? "No cohort exists yet, so the shared syllabus is the programme's only track."
+                  : "Shared syllabus — shown to every cohort that has not written its own copy of a month. Counts cover classes across all cohorts running it."
+                : undefined
+            }
+          />
+        ) : (
+          <DataTable
+            label="Modules and materials"
+            columns={[
+              { label: "Month", className: "min-w-[12rem]" },
+              { label: "Facilitator", className: "min-w-[8rem]" },
+              { label: "Status" },
+              { label: "Classes" },
+              { label: "Materials" },
+              { label: "Open", className: "text-right" },
+            ]}
+            rows={visible.map((row) => {
+              const state = moduleState(row);
+              return {
+                cells: [
+                  {
+                    node: (
+                      <Link
+                        href={`/admin/modules/${row.id}`}
+                        className="block min-w-0 no-underline"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
+                            {String(row.position).padStart(2, "0")}
+                          </span>
+                          <span className="block truncate text-[13px] font-semibold text-heading hover:underline">
+                            {row.title}
+                          </span>
+                        </span>
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          {row.isAssessment ? "Assessment month · " : ""}{row.short}
+                        </span>
+                      </Link>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="block min-w-0">
+                        <span className="block truncate text-[12.5px]">{row.facilitator}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {row.instructorName ? row.instructorName : "No instructor"}
+                        </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    node: <Badge tone={state === "live" ? "success" : state === "waiting" ? "warn" : "neutral"}>{stateLabel(state)}</Badge>,
+                  },
+                  {
+                    node: (
+                      <span className="whitespace-nowrap text-[12px] text-heading">
+                        <span className="font-semibold">{row.classesTotal}</span>
+                        <span className="text-muted-foreground"> class{row.classesTotal === 1 ? "" : "es"}</span>
+                        {row.classesUpcoming > 0 ? <span className="text-muted-foreground"> · {row.classesUpcoming} ahead</span> : null}
+                      </span>
+                    ),
+                  },
+                  {
+                    node: (
+                      <span className="text-[12px]">
+                        <span className="font-semibold">{row.materialsPublished}</span>
+                        <span className="text-muted-foreground">/{row.materialsTotal} live</span>
+                        {row.inherited ? (
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">Shared syllabus</span>
+                        ) : null}
+                      </span>
+                    ),
+                  },
+                  {
+                    className: "text-right",
+                    node: (
+                      <Link
+                        href={`/admin/modules/${row.id}`}
+                        className="press inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-semibold text-heading no-underline transition-colors hover:border-accent"
+                      >
+                        Edit
+                      </Link>
+                    ),
+                  },
+                ],
+              };
+            })}
+          />
+        )}
+
+        <Pager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun={paged.total === 1 ? "month" : "months"}
+          hrefFor={(next) => filterHref({ page: next })}
         />
 
         <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
