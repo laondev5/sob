@@ -194,3 +194,337 @@ export function courseForClass(
     null
   );
 }
+
+/* ── Student roster ─────────────────────────────────────────────────────── */
+
+export type InstructorStudentRow = {
+  userId: string;
+  regId: string;
+  fullName: string;
+  email: string;
+  status: "active" | "graduated" | "withdrawn" | "suspended";
+  cohortId: string;
+  cohortName: string;
+  admittedAt: Date;
+  attendancePercent: number | null;
+  modulesEnrolled: number;
+};
+
+export type InstructorRosterResult = {
+  rows: InstructorStudentRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  cohortIds: string[];
+  cohortNames: Map<string, string>;
+};
+
+/**
+ * The students this instructor teaches: everyone in the cohorts where the
+ * instructor owns a module. Staff overseeing the programme see every student.
+ */
+export async function instructorRoster(
+  scope: TeachingScope,
+  opts: { q?: string; status?: string; page?: number; pageSize?: number } = {},
+): Promise<InstructorRosterResult> {
+  const { students, modules, cohorts, attendance } = await collections();
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
+  const q = opts.q?.trim() ?? "";
+  const status = opts.status ?? "all";
+
+  // Find the cohorts this instructor teaches in
+  const moduleFilter: Filter<ModuleDoc> = scope.overseesAll
+    ? {}
+    : { instructorId: scope.ownerId };
+  const ownedModules = await modules
+    .find(moduleFilter, { projection: { cohortId: 1 } })
+    .limit(200)
+    .toArray();
+
+  const cohortIds = Array.from(
+    new Set(
+      ownedModules.map((m) => m.cohortId).filter((id): id is ObjectId => Boolean(id)),
+    ),
+  );
+
+  if (cohortIds.length === 0 && !scope.overseesAll) {
+    return {
+      rows: [],
+      total: 0,
+      page,
+      pageSize,
+      pages: 0,
+      cohortIds: [],
+      cohortNames: new Map(),
+    };
+  }
+
+  // Build the student filter
+  const filter: Record<string, unknown> = {};
+  if (!scope.overseesAll) {
+    filter.cohortId = { $in: cohortIds };
+  }
+  if (status !== "all") {
+    filter.status = status;
+  }
+  if (q) {
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { fullName: new RegExp(escaped, "i") },
+      { email: new RegExp(escaped, "i") },
+      { regId: new RegExp(escaped, "i") },
+    ];
+  }
+
+  // Fetch cohort names for the results
+  const cohortRows = scope.overseesAll
+    ? await cohorts.find({}, { projection: { _id: 1, name: 1 } }).limit(50).toArray()
+    : await cohorts
+        .find({ _id: { $in: cohortIds } }, { projection: { _id: 1, name: 1 } })
+        .limit(50)
+        .toArray();
+  const cohortNames = new Map(cohortRows.map((r) => [String(r._id), r.name]));
+
+  // Count modules per cohort for the "modules enrolled" column
+  const moduleCounts = await modules
+    .aggregate<{ _id: ObjectId; n: number }>([
+      { $match: scope.overseesAll ? {} : { cohortId: { $in: cohortIds } } },
+      { $group: { _id: "$cohortId", n: { $sum: 1 } } },
+    ])
+    .toArray();
+  const modulesByCohort = new Map(
+    moduleCounts.filter((r) => r._id).map((r) => [String(r._id), r.n]),
+  );
+
+  // Fetch students with pagination
+  const [paged, total] = await Promise.all([
+    students.find(filter).sort({ admittedAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+    students.countDocuments(filter),
+  ]);
+
+  const userIds = paged.map((s) => s.userId);
+
+  // Batch attendance lookup
+  const [creditRows, heldRows] = userIds.length
+    ? await Promise.all([
+        attendance
+          .find({ userId: { $in: userIds }, status: { $in: ["present", "late"] } }, { projection: { userId: 1 } })
+          .toArray(),
+        attendance
+          .aggregate<{ _id: string; n: number }>([
+            { $match: { userId: { $in: userIds } } },
+            { $group: { _id: "$userId", n: { $sum: 1 } } },
+          ])
+          .toArray(),
+      ])
+    : [[], []];
+
+  const credited = new Map<string, number>();
+  for (const row of creditRows as { userId: string }[]) {
+    credited.set(row.userId, (credited.get(row.userId) ?? 0) + 1);
+  }
+  const heldByUser = new Map(
+    (heldRows as { _id: string; n: number }[]).map((r) => [r._id, r.n]),
+  );
+
+  const rows: InstructorStudentRow[] = paged.map((student) => {
+    const cohortKey = student.cohortId ? String(student.cohortId) : "";
+    const attended = credited.get(student.userId) ?? 0;
+    const held = heldByUser.get(student.userId) ?? 0;
+    return {
+      userId: student.userId,
+      regId: student.regId || "",
+      fullName: student.fullName,
+      email: student.email,
+      status: student.status,
+      cohortId: cohortKey,
+      cohortName: cohortNames.get(cohortKey) ?? "Unassigned cohort",
+      admittedAt: student.admittedAt,
+      attendancePercent: held === 0 ? null : Math.min(100, Math.round((attended / held) * 100)),
+      modulesEnrolled: modulesByCohort.get(cohortKey) ?? 0,
+    };
+  });
+
+  return {
+    rows,
+    total,
+    page,
+    pageSize,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+    cohortIds: cohortIds.map(String),
+    cohortNames,
+  };
+}
+
+/* ── Assignment monitoring ──────────────────────────────────────────────── */
+
+export type InstructorAssignmentRow = {
+  id: string;
+  title: string;
+  cohortId: string;
+  cohortName: string;
+  modulePosition: number | null;
+  moduleTitle: string | null;
+  marks: number;
+  openAt: Date;
+  dueAt: Date;
+  status: "draft" | "published" | "closed";
+  enrolled: number;
+  submitted: number;
+  graded: number;
+  late: number;
+};
+
+export type InstructorAssignmentsResult = {
+  rows: InstructorAssignmentRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+/**
+ * Assignments in the cohorts this instructor teaches, with submission counts.
+ * An instructor can see who has submitted and who hasn't, so they can follow up.
+ */
+export async function instructorAssignments(
+  scope: TeachingScope,
+  opts: { q?: string; status?: string; page?: number; pageSize?: number } = {},
+): Promise<InstructorAssignmentsResult> {
+  const { assignments, submissions, modules, cohorts, students } = await collections();
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
+  const q = opts.q?.trim() ?? "";
+  const status = opts.status ?? "all";
+
+  // Find the cohorts this instructor teaches in
+  const moduleFilter: Filter<ModuleDoc> = scope.overseesAll
+    ? {}
+    : { instructorId: scope.ownerId };
+  const ownedModules = await modules
+    .find(moduleFilter, { projection: { cohortId: 1 } })
+    .limit(200)
+    .toArray();
+
+  const cohortIds = Array.from(
+    new Set(
+      ownedModules.map((m) => m.cohortId).filter((id): id is ObjectId => Boolean(id)),
+    ),
+  );
+
+  if (cohortIds.length === 0 && !scope.overseesAll) {
+    return { rows: [], total: 0, page, pageSize, pages: 0 };
+  }
+
+  // Build assignment filter
+  const filter: Record<string, unknown> = {};
+  if (!scope.overseesAll) {
+    filter.cohortId = { $in: cohortIds };
+  }
+  if (status !== "all") {
+    filter.status = status;
+  } else {
+    filter.status = { $in: ["published", "closed"] };
+  }
+  if (q) {
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.title = new RegExp(escaped, "i");
+  }
+
+  // Fetch assignments with pagination
+  const [paged, total] = await Promise.all([
+    assignments.find(filter).sort({ dueAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+    assignments.countDocuments(filter),
+  ]);
+
+  if (paged.length === 0) {
+    return { rows: [], total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) };
+  }
+
+  // Fetch related data in parallel
+  const assignmentIds = paged.map((a) => a._id!).filter((id): id is ObjectId => Boolean(id));
+  const cohortIdsNeeded = Array.from(
+    new Set(paged.map((a) => a.cohortId).filter((id): id is ObjectId => Boolean(id))),
+  );
+  const moduleIds = Array.from(
+    new Set(paged.map((a) => a.moduleId).filter((id): id is ObjectId => Boolean(id))),
+  );
+
+  const [cohortRows, moduleRows, submissionAgg, studentCounts] = await Promise.all([
+    cohorts
+      .find({ _id: { $in: cohortIdsNeeded } }, { projection: { _id: 1, name: 1 } })
+      .limit(50)
+      .toArray(),
+    modules
+      .find({ _id: { $in: moduleIds } }, { projection: { _id: 1, position: 1, title: 1 } })
+      .limit(50)
+      .toArray(),
+    submissions
+      .aggregate<{
+        _id: ObjectId;
+        submitted: number;
+        graded: number;
+        late: number;
+      }>([
+        { $match: { assignmentId: { $in: assignmentIds } } },
+        {
+          $group: {
+            _id: "$assignmentId",
+            submitted: { $sum: 1 },
+            graded: { $sum: { $cond: [{ $eq: ["$status", "graded"] }, 1, 0] } },
+            late: { $sum: { $cond: [{ $eq: ["$status", "late"] }, 1, 0] } },
+          },
+        },
+      ])
+      .toArray(),
+    students
+      .aggregate<{ _id: ObjectId; n: number }>([
+        { $match: { cohortId: { $in: cohortIdsNeeded }, status: "active" } },
+        { $group: { _id: "$cohortId", n: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+
+  const cohortNames = new Map(cohortRows.map((r) => [String(r._id), r.name]));
+  const moduleById = new Map(
+    moduleRows.map((r) => [String(r._id), { position: r.position, title: r.title }]),
+  );
+  const submissionByAssignment = new Map(
+    submissionAgg.map((r) => [String(r._id), r]),
+  );
+  const studentsByCohort = new Map(
+    studentCounts.map((r) => [String(r._id), r.n]),
+  );
+
+  const rows: InstructorAssignmentRow[] = paged.map((assignment) => {
+    const cohortKey = assignment.cohortId ? String(assignment.cohortId) : "";
+    const subs = submissionByAssignment.get(String(assignment._id));
+    const mod = assignment.moduleId ? moduleById.get(String(assignment.moduleId)) : null;
+    return {
+      id: String(assignment._id),
+      title: assignment.title,
+      cohortId: cohortKey,
+      cohortName: cohortNames.get(cohortKey) ?? "Unknown cohort",
+      modulePosition: mod?.position ?? null,
+      moduleTitle: mod?.title ?? null,
+      marks: assignment.marks,
+      openAt: assignment.openAt,
+      dueAt: assignment.dueAt,
+      status: assignment.status,
+      enrolled: studentsByCohort.get(cohortKey) ?? 0,
+      submitted: subs?.submitted ?? 0,
+      graded: subs?.graded ?? 0,
+      late: subs?.late ?? 0,
+    };
+  });
+
+  return {
+    rows,
+    total,
+    page,
+    pageSize,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}

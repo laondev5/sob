@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   Activity,
+  BookOpen,
   CalendarClock,
   CircleCheck,
   Clock3,
@@ -98,6 +99,14 @@ export default async function AdminOverviewPage() {
             foot={snap.nextClass ? `Next: ${snap.nextClass.title}` : "Nothing on the timetable yet"}
             tone="gold"
             icon={CalendarClock}
+          />
+          <Stat
+            label="Curriculum"
+            value={snap.modulesTotal ?? 0}
+            foot={`${snap.modulesPublished ?? 0} published · ${snap.modulesDraft ?? 0} draft`}
+            tone="berry"
+            icon={BookOpen}
+            href="/admin/modules"
           />
           <Stat
             label="Published news"

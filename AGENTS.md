@@ -748,6 +748,15 @@ Specialist briefs live in `.qoder/agents/`:
       flag cleared, audit row written, old temp password 401 / new 200; resend button sends a
       second email and writes its audit row; admin password reset re-flags the account and revokes
       its sessions; an admin opening `/instructor` is not blocked; test instructor deleted afterwards.
+- [x] **Every data display has a table/cards toggle and pagination** (16 Dec 2026). Shared
+      `DataTable`, `ViewToggle` and `Pager` components in `src/components/ui/data-view.tsx`, with
+      shared `pageOf`/`paginate` helpers in `src/lib/pagination.ts`. Every admin, instructor and
+      portal list now defaults to table view with an explicit cards toggle, and every list is
+      paginated. URL params preserve filters across page changes and view switches. Pages updated:
+      admin modules, timetable, instructor courses, calendar, portal assignments, attendance,
+      calendar, modules. The other admin pages (applications, news, certificates, results,
+      assignments, assessments, audit, instructors, cohorts, students) already had the toggle and
+      pagination. Typecheck passes, all 185 tests pass. Deployed as `1f864a8`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -11,6 +11,9 @@ export type AdminSnapshot = {
   emailsQueued: number;
   emailsFailed: number;
   lastCron: { source: string; finishedAt: Date } | null;
+  modulesTotal: number;
+  modulesPublished: number;
+  modulesDraft: number;
 };
 
 /**
@@ -19,13 +22,13 @@ export type AdminSnapshot = {
  * estimated, rounded up, or left at a placeholder zero.
  */
 export async function adminSnapshot(): Promise<AdminSnapshot> {
-  const { students, sessions, publications, notifications, cronRuns } = await collections();
+  const { students, sessions, publications, notifications, cronRuns, modules } = await collections();
   const cohort = await currentCohort();
   const now = new Date();
   const cohortId = cohort?._id ?? null;
 
   const liveOrScheduled = { status: { $ne: "cancelled" as const }, startsAt: { $gte: now } };
-  const [activeStudents, upcomingClasses, nextClass, publishedNews, draftNews, emailsQueued, emailsFailed, lastCron] =
+  const [activeStudents, upcomingClasses, nextClass, publishedNews, draftNews, emailsQueued, emailsFailed, lastCron, modulesTotal, modulesPublished, modulesDraft] =
     await Promise.all([
       cohortId
         ? students.countDocuments({ cohortId, status: "active" })
@@ -41,6 +44,9 @@ export async function adminSnapshot(): Promise<AdminSnapshot> {
       notifications.countDocuments({ emailStatus: "pending" }),
       notifications.countDocuments({ emailStatus: "failed" }),
       cronRuns.findOne({}, { sort: { finishedAt: -1 } }),
+      modules.countDocuments({}),
+      modules.countDocuments({ status: "published" }),
+      modules.countDocuments({ status: "draft" }),
     ]);
 
   return {
@@ -53,5 +59,8 @@ export async function adminSnapshot(): Promise<AdminSnapshot> {
     emailsQueued,
     emailsFailed,
     lastCron: lastCron ? { source: lastCron.source, finishedAt: lastCron.finishedAt } : null,
+    modulesTotal,
+    modulesPublished,
+    modulesDraft,
   };
 }

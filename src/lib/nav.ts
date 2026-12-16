@@ -106,7 +106,22 @@ export const INSTRUCTOR_NAV: readonly NavGroup[] = [
     items: [
       { href: "/instructor", label: "Overview", icon: LayoutDashboard, exact: true },
       { href: "/instructor/calendar", label: "Calendar & classes", icon: CalendarDays },
-      { href: "/instructor/courses", label: "My courses", icon: BookOpen },
+      { href: "/instructor/courses", label: "Curriculum", icon: BookOpen },
+    ],
+  },
+  {
+    group: "Students",
+    items: [
+      { href: "/instructor/students", label: "My students", icon: Users },
+      { href: "/instructor/results", label: "Results & grades", icon: GraduationCap },
+    ],
+  },
+  {
+    group: "Delivery",
+    items: [
+      { href: "/instructor/timetable", label: "Timetable & online classes", icon: CalendarDays },
+      { href: "/instructor/assessments", label: "Assessments & papers", icon: ClipboardCheck },
+      { href: "/instructor/assignments", label: "Assignment marking", icon: FileText },
     ],
   },
 ] as const;

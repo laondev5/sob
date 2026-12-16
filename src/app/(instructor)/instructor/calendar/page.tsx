@@ -10,6 +10,7 @@ import { MeetLinkButton } from "@/components/admin/meet-link";
 import { InstructorGooglePanel } from "@/components/instructor/google-panel";
 import { INSTRUCTOR_GOOGLE_NOTICE } from "@/components/instructor/notices";
 import { ScopeBar } from "@/components/instructor/scope-bar";
+import { InstructorTabs } from "@/components/instructor/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, Pager, ViewToggle, viewOf, type ViewMode } from "@/components/ui/data-view";
@@ -146,6 +147,8 @@ export default async function InstructorCalendarPage({
       {scope.isStaff ? (
         <ScopeBar scope={scope} instructors={instructors} basePath="/instructor/calendar" />
       ) : null}
+
+      <InstructorTabs active="calendar" />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">

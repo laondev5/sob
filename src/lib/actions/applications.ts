@@ -101,9 +101,14 @@ export const submitApplicationAction = actionClient
     const state = await registrationState();
     if (!state.open) return fail("closed", "The registration window is not open right now.");
 
+    const session = await getSession();
+    const owner: UploadOwner = session
+      ? { type: "user", id: session.user.id }
+      : { type: "anon", token: parsedInput.applicantToken };
+
     const { applicantToken, ...application } = parsedInput;
     try {
-      const result = await submitApplication(application, { type: "anon", token: applicantToken });
+      const result = await submitApplication(application, owner);
       if (!result.ok) return fail(result.code, result.message);
       return succeeded({ ref: result.ref, submittedAt: result.submittedAt.toISOString() });
     } catch (error) {
