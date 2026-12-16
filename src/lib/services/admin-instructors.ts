@@ -7,6 +7,8 @@ export type InstructorAdminRow = {
   name: string;
   email: string;
   createdAt: Date;
+  /** Still signing in with the temporary password the office issued. */
+  mustChangePassword: boolean;
   connected: boolean;
   googleEmail: string | null;
   needsAttention: string | null;
@@ -38,7 +40,7 @@ export async function instructorsSnapshot(): Promise<InstructorsSnapshot> {
   const { users, modules, sessions, googleConnections } = await collections();
   const [rows, staffCount] = await Promise.all([
     users
-      .find({ role: "instructor" }, { projection: { _id: 1, name: 1, email: 1, createdAt: 1 } })
+      .find({ role: "instructor" }, { projection: { _id: 1, name: 1, email: 1, createdAt: 1, mustChangePassword: 1 } })
       .sort({ name: 1 })
       .limit(200)
       .toArray(),
@@ -95,6 +97,7 @@ export async function instructorsSnapshot(): Promise<InstructorsSnapshot> {
       name: row.name,
       email: row.email,
       createdAt: row.createdAt,
+      mustChangePassword: row.mustChangePassword === true,
       connected: Boolean(connection),
       googleEmail: connection?.googleEmail ?? null,
       needsAttention: connection?.needsAttention ?? null,

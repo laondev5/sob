@@ -8,12 +8,16 @@ import { audit, type Actor } from "@/lib/audit";
 import { getDb } from "@/lib/db/client";
 import { collections } from "@/lib/db/collections";
 import type { Role, UserDoc } from "@/lib/db/types";
+import { sendEmail } from "@/lib/email/send";
+import { appOrigin } from "@/lib/google/config";
+import { InstructorWelcomeEmail } from "@/emails/instructor-welcome";
 import { limit } from "@/lib/rate-limit";
 import { guardRole, roleOf } from "@/lib/session";
 import {
   instructorCreateSchema,
   instructorDeleteSchema,
   instructorUpdateSchema,
+  instructorWelcomeSchema,
 } from "@/lib/validation/instructors";
 
 /**
@@ -48,7 +52,34 @@ function revalidateInstructors() {
   revalidatePath("/instructor/courses");
 }
 
-export type SaveInstructorResult = { id: string; name: string; email: string; created: boolean };
+export type SaveInstructorResult = {
+  id: string;
+  name: string;
+  email: string;
+  created: boolean;
+  emailSent: boolean;
+  emailSkipped: boolean;
+};
+
+/**
+ * Welcome mail deliberately carries no password — the shared standard forbids
+ * emailing a plaintext one. The office shares the temporary password directly and
+ * the first sign-in forces the instructor to replace it.
+ */
+async function sendInstructorWelcome(user: { id: string; name: string; email: string }) {
+  return sendEmail({
+    to: user.email,
+    userId: user.id,
+    subject: "Your instructor account — School of Biodiversity",
+    template: "instructor_welcome",
+    payload: { signInPath: "/instructor/sign-in" },
+    react: InstructorWelcomeEmail({
+      name: user.name,
+      email: user.email,
+      signInUrl: `${appOrigin()}/instructor/sign-in`,
+    }),
+  });
+}
 
 export const createInstructorAction = actionClient
   .inputSchema(instructorCreateSchema)
@@ -78,6 +109,7 @@ export const createInstructorAction = actionClient
       email: parsedInput.email,
       emailVerified: true,
       role: "instructor",
+      mustChangePassword: true,
       image: null,
       createdAt: now,
       updatedAt: now,
@@ -104,12 +136,25 @@ export const createInstructorAction = actionClient
       return fail("storage", "The instructor account could not be created. Nothing was saved.");
     }
 
+    const mail = await sendInstructorWelcome({
+      id: String(userId),
+      name: parsedInput.name,
+      email: parsedInput.email,
+    });
+
     await audit({
       actor: who.actor,
       action: "instructor.create",
       entity: "user",
       entityId: String(userId),
-      after: { name: parsedInput.name, email: parsedInput.email, role: "instructor", passwordSet: true },
+      after: {
+        name: parsedInput.name,
+        email: parsedInput.email,
+        role: "instructor",
+        passwordSet: true,
+        mustChangePassword: true,
+        welcomeEmail: mail.ok ? "sent" : mail.skipped ? "skipped" : "failed",
+      },
     });
     revalidateInstructors();
     return succeeded<SaveInstructorResult>({
@@ -117,6 +162,56 @@ export const createInstructorAction = actionClient
       name: parsedInput.name,
       email: parsedInput.email,
       created: true,
+      emailSent: mail.ok,
+      emailSkipped: Boolean(mail.skipped),
+    });
+  });
+
+export const sendInstructorWelcomeAction = actionClient
+  .inputSchema(instructorWelcomeSchema)
+  .action(async ({ parsedInput }) => {
+    const who = await writer();
+    if (!who) return fail("forbidden", "Only the programme team can send instructor welcome emails.");
+
+    const rate = await limit(`instructor:${who.id}`, 30, "10 m");
+    if (!rate.ok) return fail("rate_limited", "That is a lot of account changes at once. Give it a minute.");
+
+    const { users } = await collections();
+    const target = await users.findOne({ _id: new ObjectId(parsedInput.id) });
+    if (!target) return fail("not_found", "That instructor account no longer exists.");
+    if ((target.role ?? "student") !== "instructor") {
+      return fail("forbidden", "That account is not an instructor account.");
+    }
+
+    const mail = await sendInstructorWelcome({
+      id: String(target._id),
+      name: target.name,
+      email: target.email,
+    });
+
+    await audit({
+      actor: who.actor,
+      action: "instructor.welcome_email",
+      entity: "user",
+      entityId: String(target._id),
+      after: {
+        email: target.email,
+        status: mail.ok ? "sent" : mail.skipped ? "skipped" : "failed",
+      },
+    });
+    if (!mail.ok) {
+      return fail(
+        "email",
+        mail.skipped
+          ? "Email is not configured on this deployment, so nothing was sent."
+          : "The welcome email could not be delivered right now. Try again in a moment.",
+      );
+    }
+    return succeeded({
+      id: String(target._id),
+      name: target.name,
+      email: target.email,
+      sent: true,
     });
   });
 
@@ -147,6 +242,7 @@ export const updateInstructorAction = actionClient
       name: parsedInput.name,
       email: parsedInput.email,
       updatedAt: now,
+      ...(password ? { mustChangePassword: true } : {}),
     };
 
     const db = await getDb();
@@ -194,6 +290,7 @@ export const updateInstructorAction = actionClient
         name: parsedInput.name,
         email: parsedInput.email,
         passwordChanged: Boolean(password),
+        ...(password ? { mustChangePassword: true } : {}),
       },
     });
     revalidateInstructors();
@@ -203,6 +300,7 @@ export const updateInstructorAction = actionClient
       name: parsedInput.name,
       email: parsedInput.email,
       passwordChanged: Boolean(password),
+      mustChangePassword: Boolean(password),
     });
   });
 

@@ -501,7 +501,13 @@ assign later in the UI.
 
 - Accounts are created at `/admin/instructors` (admin or super_admin; delete is super_admin only and
   refused while the account owns a course month). Each instructor signs in at `/instructor/sign-in`
-  and works in `/instructor` — overview, calendar, courses.
+  and works in `/instructor` — overview, calendar, courses. Creating an account sends the welcome
+  email (`instructor_welcome` template, no password inside — share the temporary password directly,
+  or let them use "Reset your password"). Existing accounts have a "Welcome email" button on their
+  row; the send is recorded in `email_log` and audited as `instructor.welcome_email`. On first
+  sign-in (and after an admin password reset) the workspace is blocked by a "Choose your own
+  password" card until the instructor sets their own password, which clears
+  `user.mustChangePassword` and is audited as `account.password_changed`.
 - A staff member can open `/instructor?as=<instructorUserId>` to see and edit exactly what that
   instructor sees; the `as` is carried through every link and action, and the banner says who is
   acting. Without `as`, staff teach as themselves on any month.

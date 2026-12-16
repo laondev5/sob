@@ -18,6 +18,8 @@ export interface UserDoc {
   emailVerified: boolean;
   image?: string | null;
   role?: Role | null;
+  /** Set when the office issues a temporary password; cleared once the owner changes it. */
+  mustChangePassword?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -47,7 +47,13 @@ keeps non-staff out of `/admin/*`; `homeFor()` in `src/lib/session.ts` is the si
   as a named instructor or act as themselves. Every action re-derives the scope from the session —
   never from the URL alone.
 - Instructor accounts are created at `/admin/instructors`; there is no self-signup. Deleting one is
-  refused while it still owns a course month or hosts a class.
+  refused while it still owns a course month or hosts a class. Creating one sends the
+  `instructor_welcome` email (through `email/send.ts`, logged to `email_log`); the welcome email
+  never contains the password — the admin shares the temporary password directly, and the row's
+  "Welcome email" button resends it. A new account, or one whose password an admin reset, carries
+  `user.mustChangePassword: true`: the instructor layout at `/instructor` replaces the workspace
+  with a "Choose your own password" card until `ChangePasswordForm initial` succeeds and
+  `passwordChangedAction` clears the flag (audited as `account.password_changed`).
 - Super admin destructive actions (delete cohort, purge data) require typed confirmation + audit.
 
 ## 3. Sessions
@@ -61,6 +67,10 @@ keeps non-staff out of `/admin/*`; `homeFor()` in `src/lib/session.ts` is the si
 
 - Min 10 chars, zxcvbn score ≥ 3, block top-1000 passwords. Argon2id.
 - Reset flow: email → single-use token (1h) → set new password → revoke other sessions.
+- Admin-issued instructor passwords are temporary by construction: `mustChangePassword: true` on
+  create or on an admin password edit forces the account to choose its own password at first
+  sign-in, and the admin list shows a "Password change pending" badge until it does. An instructor
+  who never received the temporary password uses "Reset your password" on `/instructor/sign-in`.
 - Rate-limit reset and activation requests; generic responses prevent account enumeration.
 
 ## 5. Data isolation tests (must pass)

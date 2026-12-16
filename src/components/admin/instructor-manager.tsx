@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Pencil, Trash2, UserPlus, X } from "lucide-react";
+import { LoaderCircle, Mail, Pencil, Trash2, UserPlus, X } from "lucide-react";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { Note } from "@/components/ui/empty";
 import {
   createInstructorAction,
   deleteInstructorAction,
+  sendInstructorWelcomeAction,
   updateInstructorAction,
 } from "@/lib/actions/instructors";
 import { reportAction } from "@/lib/toast";
@@ -67,7 +68,10 @@ export function InstructorCreateDialog() {
     const envelope = await createInstructorAction(parsed.data).catch(() => null);
     const ok = await reportAction(
       Promise.resolve(envelope),
-      (data) => `${data.name} can now sign in at /instructor/sign-in as ${data.email}.`,
+      (data) =>
+        data.emailSent
+          ? `${data.name}’s account is ready and a welcome email is on its way to ${data.email}.`
+          : `${data.name}’s account is ready, but the welcome email could not be sent. Share the temporary password with ${data.email} directly.`,
     );
     setPending(false);
     if (!ok) {
@@ -115,8 +119,9 @@ export function InstructorCreateDialog() {
               </h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">
                 The account signs in at <code className="font-mono">/instructor/sign-in</code> and lands on
-                the instructor dashboard. Assign months to it from the curriculum editor — when editing
-                any month, pick this person under “Instructor”.
+                the instructor dashboard. A welcome email goes out as soon as you create it. Assign months
+                to it from the curriculum editor — when editing any month, pick this person under
+                “Instructor”.
               </p>
             </div>
             <button
@@ -161,7 +166,7 @@ export function InstructorCreateDialog() {
               </div>
             </div>
             <div className="min-w-0">
-              <Label htmlFor="instructor-password">Initial password</Label>
+              <Label htmlFor="instructor-password">Temporary password</Label>
               <Input
                 id="instructor-password"
                 type="text"
@@ -176,8 +181,8 @@ export function InstructorCreateDialog() {
                 <FieldError>{errors.password}</FieldError>
               ) : (
                 <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                  Share it with the instructor once; they can change it from their account or with
-                  “Forgot password”.
+                  Share it with the instructor directly — the email never contains a password. They
+                  will be asked to choose their own the first time they sign in.
                 </p>
               )}
             </div>
@@ -226,6 +231,18 @@ export function InstructorRowActions({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [welcomePending, setWelcomePending] = useState(false);
+
+  async function sendWelcome() {
+    if (welcomePending) return;
+    setWelcomePending(true);
+    const envelope = await sendInstructorWelcomeAction({ id: instructor.id }).catch(() => null);
+    await reportAction(
+      Promise.resolve(envelope),
+      (data) => `Welcome email sent to ${data.email}.`,
+    );
+    setWelcomePending(false);
+  }
 
   function openEdit() {
     setName(instructor.name);
@@ -256,7 +273,7 @@ export function InstructorRowActions({
       Promise.resolve(envelope),
       (data) =>
         data.passwordChanged
-          ? `${data.name}’s details were saved and their password was reset — they will sign in again with it.`
+          ? `${data.name}’s details were saved and their password was reset — they will sign in again with it and choose a new one.`
           : `${data.name}’s details were saved.`,
     );
     setPending(false);
@@ -335,7 +352,8 @@ export function InstructorRowActions({
             <FieldError>{errors.password}</FieldError>
           ) : (
             <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-              Setting one signs this instructor out on every device.
+              Setting one signs this instructor out on every device and asks them to choose their own
+              password on the next sign-in.
             </p>
           )}
         </div>
@@ -413,6 +431,19 @@ export function InstructorRowActions({
       >
         <Pencil className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
         Edit
+      </button>
+      <button
+        type="button"
+        onClick={() => void sendWelcome()}
+        disabled={welcomePending}
+        className="press inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[12px] font-semibold text-heading transition-colors hover:border-accent disabled:opacity-55"
+      >
+        {welcomePending ? (
+          <LoaderCircle className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <Mail className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+        )}
+        {welcomePending ? "Sending…" : "Welcome email"}
       </button>
       {canDelete ? (
         <button

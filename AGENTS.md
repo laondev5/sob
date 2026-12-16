@@ -730,6 +730,24 @@ Specialist briefs live in `.qoder/agents/`:
     instructor, admin editing a month from the instructor workspace, and a material created from
     that workspace with an `audit_logs` row. Unit tests lack coverage of `teachingScope()` — the
     checks above are manual.
+- [x] **New instructors get a welcome email and are made to replace the temporary password**
+      (16 Dec 2026). Creating an instructor at `/admin/instructors` now sends `instructor_welcome`
+      (`src/emails/instructor-welcome.tsx`) through `email/send.ts` — logged to `email_log`, audited
+      as `instructor.create` with `welcomeEmail: "sent"|"skipped"|"failed"`. Per `auth-and-roles.md`
+      §1 the email carries **no password**: it names the sign-in address, says the office will share
+      the temporary password directly, and points at "Reset your password" if it never arrived. The
+      create modal's toast says whether the email went out. Each instructor row gained a "Welcome
+      email" button (`sendInstructorWelcomeAction`, audited `instructor.welcome_email`) so an
+      account that already exists — the production `johndev42@gmail.com` one was created before this
+      — can be sent it too. `user.mustChangePassword` is set on create and on an admin password
+      edit; `/instructor`'s layout replaces the workspace with a "Choose your own password" card
+      until `ChangePasswordForm initial` succeeds and `passwordChangedAction` clears the flag
+      (audited `account.password_changed`), and the admin list shows a "Password change pending"
+      badge meanwhile. Proved in the real browser against the local replica set: create → sent
+      email (`email_log` + audit) → instructor signs in → blocked card → change → workspace opens,
+      flag cleared, audit row written, old temp password 401 / new 200; resend button sends a
+      second email and writes its audit row; admin password reset re-flags the account and revokes
+      its sessions; an admin opening `/instructor` is not blocked; test instructor deleted afterwards.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

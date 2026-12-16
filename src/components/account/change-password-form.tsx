@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { PasswordChecks } from "@/components/auth/password-checks";
+import { passwordChangedAction } from "@/lib/actions/account";
 import { authClient } from "@/lib/auth-client";
 import { describePasswordError, describeThrownError } from "@/lib/auth-error";
 import { ERROR_DURATION } from "@/lib/toast";
@@ -19,7 +21,15 @@ import { changePasswordSchema, type ChangePasswordValues } from "@/lib/validatio
  * person whose browser asked for it. The endpoint requires a live session and the
  * current password, and `sensitiveSessionMiddleware` refuses it without one.
  */
-export function ChangePasswordForm({ compact = false }: { compact?: boolean }) {
+export function ChangePasswordForm({
+  compact = false,
+  initial = false,
+}: {
+  compact?: boolean;
+  /** First-login prompt: clears the temporary-password flag and leaves the blocking screen. */
+  initial?: boolean;
+}) {
+  const router = useRouter();
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -49,6 +59,19 @@ export function ChangePasswordForm({ compact = false }: { compact?: boolean }) {
       }
       reset({ currentPassword: "", password: "", confirm: "", signOutEverywhere: values.signOutEverywhere });
       setDone(true);
+      if (initial) {
+        const envelope = await passwordChangedAction({}).catch(() => null);
+        if (envelope?.data?.ok) {
+          toast.success("Password changed. Opening your workspace…", { duration: 6_000 });
+          router.refresh();
+        } else {
+          toast.error(
+            "Your password changed, but we could not clear the first-login prompt. Reload the page.",
+            { duration: ERROR_DURATION },
+          );
+        }
+        return;
+      }
       toast.success(
         values.signOutEverywhere
           ? "Password changed. Your other devices are signed out."

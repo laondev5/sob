@@ -26,6 +26,7 @@ export const instructorUpdateSchema = z.object({
 });
 
 export const instructorDeleteSchema = z.object({ id: objectId });
+export const instructorWelcomeSchema = z.object({ id: objectId });
 
 export type InstructorCreateInput = z.infer<typeof instructorCreateSchema>;
 export type InstructorUpdateInput = z.infer<typeof instructorUpdateSchema>;

@@ -163,6 +163,7 @@ export default async function AdminInstructorsPage() {
                         )}
                         {row.needsAttention ? <Badge tone="warn">Needs reconnect</Badge> : null}
                         {row.courses === 0 ? <Badge tone="warn">No month assigned</Badge> : null}
+                        {row.mustChangePassword ? <Badge tone="gold">Password change pending</Badge> : null}
                       </div>
                       {row.needsAttention ? (
                         <p className="tint-muted mt-1.5 break-words text-[11.5px] leading-snug">
