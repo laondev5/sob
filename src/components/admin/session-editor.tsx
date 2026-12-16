@@ -81,6 +81,18 @@ export type SessionDraft = {
   status: SessionStatus;
   createMeet: boolean;
   meetUrl: string;
+  /** Whose Gmail hosts the class. Staff pick; instructors are always themselves. */
+  hostUserId?: string;
+};
+
+/** A person who can host a class: a teaching account and whether Google is linked. */
+export type HostOption = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  connected: boolean;
+  googleEmail: string | null;
 };
 
 /** The UTC+1 calendar day/time an ISO instant lands on — the programme clock has no DST. */
@@ -97,10 +109,16 @@ function watParts(iso: string): { date: string; time: string } {
 export function SessionEditor({
   initial,
   nextPosition,
+  hostOptions,
+  defaultHostId,
   onCancel,
 }: {
   initial: SessionDraft | null;
   nextPosition: number;
+  /** Staff only: the list of accounts that may host the class. Omitted for instructors. */
+  hostOptions?: HostOption[];
+  /** Staff only: the account pre-selected for a new class (their own, or the instructor they act as). */
+  defaultHostId?: string;
   onCancel: () => void;
 }) {
   const router = useRouter();
@@ -119,6 +137,7 @@ export function SessionEditor({
         status: "scheduled" as SessionStatus,
         createMeet: true,
         meetUrl: "",
+        hostUserId: defaultHostId ?? "",
       };
     }
     const start = watParts(initial.startsAt);
@@ -135,6 +154,7 @@ export function SessionEditor({
       status: initial.status,
       createMeet: initial.createMeet,
       meetUrl: initial.meetUrl,
+      hostUserId: initial.hostUserId ?? "",
     };
   });
   const [touched, setTouched] = useState(false);
@@ -185,6 +205,7 @@ export function SessionEditor({
       status: draft.status,
       createMeet: draft.createMeet,
       meetUrl: draft.meetUrl.trim(),
+      ...(hostOptions && draft.hostUserId ? { hostUserId: draft.hostUserId } : {}),
     };
 
     const envelope = await upsertSessionAction(payload).catch(() => null);
@@ -355,6 +376,33 @@ export function SessionEditor({
         </div>
       </fieldset>
 
+      {hostOptions ? (
+        <div className="mt-3.5">
+          <Label htmlFor="s-host">Hosted on whose Google account</Label>
+          <select
+            id="s-host"
+            value={draft.hostUserId}
+            onChange={(event) => set("hostUserId", event.target.value)}
+            className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-[14px] text-foreground outline-none transition focus:border-leaf focus:ring-3 focus:ring-accent/20"
+          >
+            <option value="">Myself (my connected Gmail)</option>
+            {hostOptions.map((host) => (
+              <option key={host.id} value={host.id}>
+                {host.name} · {host.email}
+                {host.connected ? ` (Google: ${host.googleEmail ?? "linked"})` : " (Google not linked)"}
+              </option>
+            ))}
+            {draft.hostUserId && !hostOptions.some((host) => host.id === draft.hostUserId) ? (
+              <option value={draft.hostUserId}>Current host account</option>
+            ) : null}
+          </select>
+          <p className="mt-1 text-[11.5px] text-muted-foreground">
+            The Meet room is created on this person’s calendar. Once a room exists, cancelling and
+            re-scheduling is the way to move it to someone else.
+          </p>
+        </div>
+      ) : null}
+
       <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-xl bg-surface px-3 py-2.5">
         <input
           type="checkbox"
@@ -432,13 +480,23 @@ export function SessionEditor({
 }
 
 /** Opens the editor in place on a timetable row. */
-export function EditSessionButton({ draft }: { draft: SessionDraft }) {
+export function EditSessionButton({
+  draft,
+  hostOptions,
+  defaultHostId,
+}: {
+  draft: SessionDraft;
+  hostOptions?: HostOption[];
+  defaultHostId?: string;
+}) {
   const [open, setOpen] = useState(false);
   if (open) {
     return (
       <SessionEditor
         initial={draft}
         nextPosition={draft.modulePosition}
+        hostOptions={hostOptions}
+        defaultHostId={defaultHostId}
         onCancel={() => setOpen(false)}
       />
     );
@@ -456,7 +514,19 @@ export function EditSessionButton({ draft }: { draft: SessionDraft }) {
 }
 
 /** The header affordance: opens a blank editor for the selected cohort. */
-export function NewClassButton({ cohortId, nextPosition }: { cohortId: string; nextPosition: number }) {
+export function NewClassButton({
+  cohortId,
+  nextPosition,
+  hostOptions,
+  defaultHostId,
+  defaultFacilitator,
+}: {
+  cohortId: string;
+  nextPosition: number;
+  hostOptions?: HostOption[];
+  defaultHostId?: string;
+  defaultFacilitator?: string;
+}) {
   const [open, setOpen] = useState(false);
   if (open) {
     return (
@@ -465,14 +535,17 @@ export function NewClassButton({ cohortId, nextPosition }: { cohortId: string; n
           cohortId,
           modulePosition: nextPosition,
           title: "",
-          facilitator: "",
+          facilitator: defaultFacilitator ?? "",
           startsAt: "",
           endsAt: "",
           status: "scheduled",
           createMeet: true,
           meetUrl: "",
+          hostUserId: defaultHostId ?? "",
         }}
         nextPosition={nextPosition}
+        hostOptions={hostOptions}
+        defaultHostId={defaultHostId}
         onCancel={() => setOpen(false)}
       />
     );

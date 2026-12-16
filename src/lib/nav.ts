@@ -13,6 +13,7 @@ import {
   ScrollText,
   Settings,
   UserCheck,
+  UserCog,
   UserRound,
   Users,
   type LucideIcon,
@@ -69,6 +70,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
       { href: "/admin/applications", label: "Application review", icon: Inbox },
       { href: "/admin/cohorts", label: "Cohorts", icon: Layers },
       { href: "/admin/students", label: "Students & roster", icon: Users },
+      { href: "/admin/instructors", label: "Instructors & teaching", icon: UserCog },
     ],
   },
   {
@@ -98,12 +100,27 @@ export const ADMIN_NAV: readonly NavGroup[] = [
   },
 ] as const;
 
+export const INSTRUCTOR_NAV: readonly NavGroup[] = [
+  {
+    group: "Teaching",
+    items: [
+      { href: "/instructor", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/instructor/calendar", label: "Calendar & classes", icon: CalendarDays },
+      { href: "/instructor/courses", label: "My courses", icon: BookOpen },
+    ],
+  },
+] as const;
+
 /**
  * The nav lists hold icon components, and a Server Component may not pass a
  * function to a Client Component. So the shell asks for a list by key and
  * resolves it client-side instead of receiving the objects.
  */
-export const NAV_BY_KEY = { student: STUDENT_NAV, admin: ADMIN_NAV } as const;
+export const NAV_BY_KEY = {
+  student: STUDENT_NAV,
+  admin: ADMIN_NAV,
+  instructor: INSTRUCTOR_NAV,
+} as const;
 export type NavKey = keyof typeof NAV_BY_KEY;
 
 /**

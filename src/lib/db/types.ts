@@ -1,8 +1,14 @@
 import type { ObjectId } from "mongodb";
 
-export type Role = "student" | "admin" | "reviewer" | "super_admin";
+export type Role = "student" | "instructor" | "admin" | "reviewer" | "super_admin";
 
 export const STAFF_ROLES: Role[] = ["admin", "reviewer", "super_admin"];
+
+/**
+ * Everyone who may take a class and manage their own courses: instructors for
+ * their assigned months, and staff for any month — including as themselves.
+ */
+export const TEACHING_ROLES: Role[] = ["instructor", ...STAFF_ROLES];
 
 export interface UserDoc {
   _id?: ObjectId;
@@ -206,6 +212,11 @@ export interface ModuleDoc {
   icon: string;
   topics: string[];
   outcomes: string[];
+  /** Facilitator guide: what the session teaches, and the applied activity learners do. */
+  teach?: string[];
+  activities?: string[];
+  /** The instructor account that owns this month; null/absent means unassigned. */
+  instructorId?: string | null;
   isAssessment: boolean;
   createdAt: Date;
 }

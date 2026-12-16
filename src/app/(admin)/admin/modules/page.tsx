@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ObjectId } from "mongodb";
 import {
   BookOpen,
   CalendarClock,
   CircleExclamationPoint,
+  Layers,
   Paperclip,
   Plus,
   Search,
@@ -19,9 +19,11 @@ import {
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Stat } from "@/components/ui/stat";
 import {
+  SHARED_SCOPE,
   adminModuleBoard,
   cohortOptions,
   pickCohort,
+  scopeObjectId,
 } from "@/lib/services/modules-admin";
 import { requireStaff } from "@/lib/session";
 
@@ -47,14 +49,15 @@ export default async function AdminModulesPage({
   const q = params.q?.trim() ?? "";
 
   /* `pickCohort` falls back to the active cohort when the URL names nothing, which
-     is what an editor wants; a malformed id never reaches Mongo as a filter. */
-  const cohortId = ObjectId.isValid(cohortParam) ? new ObjectId(cohortParam) : null;
-  const picked = await pickCohort(cohortId ? cohortParam : undefined);
-  const scopeId = picked.all ? null : new ObjectId(picked.id);
+     is what an editor wants; `shared` selects the programme-wide syllabus and a
+     malformed id never reaches Mongo as a filter. */
+  const picked = await pickCohort(cohortParam || undefined);
+  const scopeId = scopeObjectId(picked);
 
   const [cohorts, board] = await Promise.all([cohortOptions(), adminModuleBoard(scopeId)]);
 
   const selectedName = cohorts.find((row) => row.id === picked.id)?.name ?? null;
+  const scopeLabel = picked.shared ? "Shared syllabus" : selectedName ?? "Cohort";
   const needle = q.toLowerCase();
 
   const matches = (state: FilterKey, row: (typeof board.rows)[number]) => {
@@ -93,7 +96,11 @@ export default async function AdminModulesPage({
         <Stat
           label="Months defined"
           value={board.counts.modules}
-          foot={selectedName ? `${selectedName} · incl. shared syllabus` : "No cohort selected"}
+          foot={
+            picked.shared
+              ? "Programme-wide syllabus applied to every cohort"
+              : `${selectedName ?? "Cohort"} · incl. shared syllabus`
+          }
           tone="leaf"
           icon={BookOpen}
         />
@@ -137,7 +144,7 @@ export default async function AdminModulesPage({
 
       <Card className="p-5">
         <CardHeader className="mb-4 flex-wrap gap-3">
-          <CardTitle>Nine-month track</CardTitle>
+          <CardTitle>{picked.shared ? "Shared syllabus" : `${scopeLabel} · nine-month track`}</CardTitle>
           <form method="GET" action="/admin/modules" className="relative w-full max-w-[17rem] md:ml-auto">
             <input type="hidden" name="cohort" value={cohortParam || picked.id} />
             {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
@@ -171,10 +178,22 @@ export default async function AdminModulesPage({
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-            Cohort
+            Scope
           </span>
+          <Link
+            href={filterHref({ cohort: picked.shared ? null : SHARED_SCOPE })}
+            aria-current={picked.shared ? "true" : undefined}
+            className={`press inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+              picked.shared
+                ? "border-accent bg-accent text-accent-contrast"
+                : "border-border bg-surface text-muted-foreground hover:border-accent hover:text-heading"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span className="min-w-0 truncate">Shared syllabus</span>
+          </Link>
           {cohorts.map((cohort) => {
-            const active = cohort.id === (cohortParam || picked.id);
+            const active = !picked.shared && cohort.id === picked.id;
             return (
               <Link
                 key={cohort.id}
@@ -196,7 +215,7 @@ export default async function AdminModulesPage({
               href="/admin/cohorts/new"
               className="text-[12px] text-muted-foreground no-underline underline-offset-4 hover:text-heading hover:underline"
             >
-              No cohorts yet — create one before writing the syllabus
+              No cohorts yet — the shared syllabus is the whole programme for now
             </Link>
           ) : null}
         </div>
@@ -233,7 +252,18 @@ export default async function AdminModulesPage({
           </p>
         )}
 
-        <ModuleGrid rows={visible} board={board} filtered={Boolean(q) || status !== "all"} />
+        <ModuleGrid
+          rows={visible}
+          board={board}
+          filtered={Boolean(q) || status !== "all"}
+          scopeNote={
+            picked.shared
+              ? cohorts.length === 0
+                ? "No cohort exists yet, so the shared syllabus is the programme's only track."
+                : "Shared syllabus — shown to every cohort that has not written its own copy of a month. Counts cover classes across all cohorts running it."
+              : undefined
+          }
+        />
 
         <p className="mt-4 flex items-start gap-2.5 rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
           <CircleExclamationPoint className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={2} aria-hidden="true" />

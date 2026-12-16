@@ -53,6 +53,10 @@ Do not swap a layer without recording the decision in `docs/standards/adr/` and 
 - **Audit everything an admin changes.** Use the `audit()` helper (actor, action, entity, before/after).
 - **Students read only their own rows.** Enforce by scoping queries with `studentId = session.userId` or
   the student's `regId`, never by trusting a URL parameter alone.
+- **Teaching writes go through `teachingScope()`** ([src/lib/services/teaching.ts](src/lib/services/teaching.ts)).
+  An instructor owns only the months where `modules.instructorId === their user id`; staff (`admin`,
+  `super_admin`) can write any month as themselves or act as a named instructor with `?as=<userId>`.
+  Every course page, editor, action and Google route reads the same scope, so the URL cannot widen it.
 - **Money/idempotency:** every mutating POST that could be retried (application submit, attendance
   check-in, exam submit, payment if added) takes an idempotency key. No double emails, no double
   records.
@@ -697,6 +701,34 @@ Specialist briefs live in `.qoder/agents/`:
       * **Still true internally:** the database, deployment and timezone remain where they are; this
         was a presentation change, not a relocation, and the assistant is still grounded on the
         programme's own public data only.
+- [x] **Instructor workspace, the real syllabus, and admin teaching as either** (16 Dec 2026).
+  * **The curriculum is transcribed in the repo.** `scripts/curriculum-data.ts` carries the nine
+    months of the final-draft PIGD curriculum (titles, topics, outcomes, teaching notes, activities;
+    month 9 is marked `isAssessment`). `pnpm db:curriculum` upserts them as shared-syllabus
+    `modules` (`cohortId: null`, keyed by `position`), is idempotent and preserves `createdAt` and
+    `instructorId`; `--check` prints the plan and writes nothing. It is the only script meant for
+    production programme data — never `pnpm db:seed`.
+  * **`instructor` is a real role with its own door.** `/instructor/sign-in` issues the same Better
+    Auth session; `src/proxy.ts` sends `/instructor/*` there and keeps instructors out of `/admin`
+    and `/portal`; `homeFor()` routes them to `/instructor`. The workspace has an overview
+    (`/instructor`), a calendar of their classes (`/instructor/calendar`) and full CRUD on their
+    months (`/instructor/courses`, `/new`, `/[id]`): module details, materials, sessions, Meet room
+    and roster. Ownership lives on `modules.instructorId`; `canManageModule()` is the one check.
+  * **Instructors connect their own Gmail.** `/api/google/connect` and the callback work from the
+    instructor workspace; the token stays sealed on `google_connections` keyed to that user, and a
+    class can only be hosted by the month's owner.
+  * **Admin oversight and acting as an instructor.** `/admin/instructors` creates, edits (password
+    change revokes sessions) and deletes instructor accounts — delete refuses while the account still
+    owns a month. Any staff member can open `/instructor?as=<instructorUserId>` and every page and
+    action then runs as that instructor (`teachingScope()`); with no `as`, admin and super_admin
+    teach as themselves on any month. `/admin` links to both the instructor workspace and the
+    accounts page.
+  * Proved in the dev browser and against the local replica set: instructor create/edit/delete with
+    audit rows, sign-in and role redirects, an instructor getting 404 on a month they do not own,
+    admin unassigning a month in the editor before the delete succeeded, admin acting as the
+    instructor, admin editing a month from the instructor workspace, and a material created from
+    that workspace with an `audit_logs` row. Unit tests lack coverage of `teachingScope()` — the
+    checks above are manual.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

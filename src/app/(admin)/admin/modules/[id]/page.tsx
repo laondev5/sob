@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ObjectId } from "mongodb";
 import { ArrowLeft, CalendarClock, CircleExclamationPoint, Paperclip, SquarePen } from "lucide-react";
 import { EditModuleButton } from "@/components/admin/module-editor";
+import { DeleteModuleButton } from "@/components/admin/module-delete";
 import { ModuleMaterialsPanel } from "@/components/admin/module-materials";
 import type { MaterialRow } from "@/components/admin/module-materials";
 import { Badge } from "@/components/ui/badge";
@@ -12,13 +12,15 @@ import { Empty, Note } from "@/components/ui/empty";
 import { toneFor, toneStyle } from "@/components/ui/tint";
 import { requireStaff } from "@/lib/session";
 import {
+  SHARED_SCOPE,
   adminModuleDetail,
   findEditableModule,
   occupantAtPosition,
   pickCohort,
+  scopeObjectId,
 } from "@/lib/services/modules-admin";
+import { instructorOptions } from "@/lib/services/teaching";
 import { moduleHeading } from "@/lib/services/modules";
-import { currentCohort } from "@/lib/services/programme";
 import { formatWat } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -32,9 +34,9 @@ const CLASS_TONE: Record<"scheduled" | "live" | "completed" | "cancelled", "info
 
 /**
  * The detail page is a Server Component, so its title cannot know which module it
- * renders. `generateMetadata` runs the same scoped lookup as the page and gives
- * the tab the month's own name; an unknown id gets the generic label, since the
- * page itself will answer that request with a 404.
+ * renders. `generateMetadata` runs the same lookup as the page and gives the tab
+ * the month's own name; an unknown id gets the generic label, since the page
+ * itself will answer that request with a 404.
  */
 export async function generateMetadata({
   params,
@@ -42,10 +44,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  /* Metadata runs before the page and cannot see its cohort fallback chain, so it
-     reads the row unscoped — `null` matches any cohort. The title is cosmetic; the
-     page itself does the real authorising. */
-  const found = await findEditableModule(null, id).catch(() => null);
+  const found = await findEditableModule(id).catch(() => null);
   const module = found?.module;
   return { title: module ? `${module.short || module.title}` : "Module" };
 }
@@ -66,29 +65,31 @@ export default async function AdminModuleDetailPage({
   await requireStaff();
   const [{ id }, query] = await Promise.all([params, searchParams]);
 
-  /* The cohort scopes the read. A malformed or absent value falls back to the
-     active cohort, exactly as the grid does; a shared-syllabus month has no cohort
-     of its own, so the current one is used and its classes are what show here. */
+  /* The cohort scopes the read. A shared-syllabus month has no cohort of its own:
+     when a cohort is picked we show its classes, and in the shared view we show
+     every cohort running the month. */
   const cohortParam = query.cohort?.trim() ?? "";
-  const picked = await pickCohort(ObjectId.isValid(cohortParam) ? cohortParam : undefined);
-  const cohortOid = picked.all ? null : new ObjectId(picked.id);
+  const picked = await pickCohort(cohortParam || undefined);
+  const cohortOid = scopeObjectId(picked);
 
-  const found = await findEditableModule(cohortOid, id).catch(() => null);
+  const found = await findEditableModule(id).catch(() => null);
   if (!found) notFound();
-  /* A shared-syllabus row belongs to every cohort at once and the action layer
-     refuses a write to it, so the page renders read-only with an explanation
-     rather than offering an editor that can only fail. */
-  const { module, editable } = found;
+  const { module } = found;
 
-  const scopeOid = cohortOid ?? module.cohortId ?? (await currentCohort().catch(() => null))?._id ?? null;
-  if (!scopeOid) notFound();
+  const scopeOid = module.cohortId ?? cohortOid;
 
   /* Material rows carry server-minted signed links. If storage refuses, the reads
      degrade to empty lists — which every panel below already renders as a named
      empty state — rather than turning a real module into an error page. */
-  const detail = await adminModuleDetail(scopeOid, module).catch(() => null);
+  const [detail, instructors] = await Promise.all([
+    adminModuleDetail(scopeOid, module).catch(() => null),
+    instructorOptions().catch(() => []),
+  ]);
   const classes = detail?.classes ?? [];
   const assignments = detail?.assignments ?? [];
+  const instructorName = module.instructorId
+    ? (instructors.find((person) => person.id === module.instructorId)?.name ?? null)
+    : null;
 
   const materials: MaterialRow[] = (detail?.materials ?? []).map((row) => ({
     id: row.id,
@@ -104,18 +105,24 @@ export default async function AdminModuleDetailPage({
     createdAt: row.createdAt.toISOString(),
   }));
 
-  const rival = editable
-    ? await occupantAtPosition(module.cohortId ?? scopeOid, module.position, id)
-    : null;
+  const rival = await occupantAtPosition(module.cohortId ?? null, module.position, id);
 
   const tone = toneFor(id);
   const time = (date: Date) => formatWat(date, { hour: "2-digit", minute: "2-digit" });
   const now = new Date();
 
+  const backHref = cohortParam
+    ? `/admin/modules?cohort=${encodeURIComponent(picked.id)}`
+    : module.cohortId
+      ? `/admin/modules?cohort=${String(module.cohortId)}`
+      : picked.shared && !picked.all
+        ? `/admin/modules?cohort=${SHARED_SCOPE}`
+        : "/admin/modules";
+
   return (
     <div className="space-y-5">
       <Link
-        href={cohortParam ? `/admin/modules?cohort=${encodeURIComponent(cohortParam)}` : "/admin/modules"}
+        href={backHref}
         className="press inline-flex h-9 items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground hover:text-heading"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -149,6 +156,9 @@ export default async function AdminModuleDetailPage({
               <span className="tint-chip truncate rounded-full px-2.5 py-1 font-semibold">
                 {module.facilitator}
               </span>
+              {module.cohortId ? null : (
+                <span className="tint-chip rounded-full px-2.5 py-1 font-semibold">Shared syllabus</span>
+              )}
               <span className="tint-chip rounded-full px-2.5 py-1 font-semibold">
                 {classes.length} class{classes.length === 1 ? "" : "es"}
               </span>
@@ -157,41 +167,42 @@ export default async function AdminModuleDetailPage({
               </span>
             </div>
           </div>
-          <div className="min-w-0 shrink-0">
-            {editable ? (
-              <EditModuleButton
-                draft={{
-                  id,
-                  cohortId: module.cohortId ? String(module.cohortId) : "",
-                  position: module.position,
-                  title: module.title,
-                  short: module.short,
-                  summary: module.summary,
-                  facilitator: module.facilitator,
-                  icon: module.icon,
-                  topics: module.topics,
-                  outcomes: module.outcomes,
-                  isAssessment: module.isAssessment,
-                }}
-              />
-            ) : (
-              <Badge tone="warn">Shared syllabus — read only</Badge>
-            )}
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
+            <EditModuleButton
+              draft={{
+                id,
+                cohortId: module.cohortId ? String(module.cohortId) : "",
+                position: module.position,
+                title: module.title,
+                short: module.short,
+                summary: module.summary,
+                facilitator: module.facilitator,
+                icon: module.icon,
+                topics: module.topics,
+                outcomes: module.outcomes,
+                teach: module.teach ?? [],
+                activities: module.activities ?? [],
+                instructorId: module.instructorId ?? "",
+                isAssessment: module.isAssessment,
+              }}
+              instructorOptions={instructors}
+            />
+            <DeleteModuleButton moduleId={id} title={module.title} backHref={backHref} />
           </div>
         </div>
       </section>
 
-      {!editable ? (
+      {module.cohortId ? null : (
         <Note
-          tone="warn"
+          tone="info"
           icon={<CircleExclamationPoint className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}
         >
           <p className="min-w-0 break-words">
-            This month belongs to the shared syllabus and applies to every cohort at once, so it cannot be
-            edited or given materials from here. Ask the programme owner to copy it into this cohort first.
+            This month belongs to the shared syllabus and applies to every cohort that has not written its
+            own copy. Edits here reach all of them at once.
           </p>
         </Note>
-      ) : null}
+      )}
 
       {rival ? (
         <Note
@@ -220,15 +231,7 @@ export default async function AdminModuleDetailPage({
               own and an expired one is regenerated by reloading. External links skip the bucket entirely.
               Unpublished material stays invisible on the portal.
             </p>
-            <ModuleMaterialsPanel
-              moduleId={id}
-              rows={materials}
-              locked={
-                editable
-                  ? null
-                  : "This month comes from the shared syllabus. Materials attach to a cohort’s own copy of a month."
-              }
-            />
+            <ModuleMaterialsPanel moduleId={id} rows={materials} locked={null} />
           </Card>
 
           <Card className="p-5">
@@ -282,6 +285,49 @@ export default async function AdminModuleDetailPage({
         </div>
 
         <aside className="min-w-0 space-y-5">
+          <Card className="p-5">
+            <CardHeader className="mb-3">
+              <CardTitle>Facilitator guide</CardTitle>
+            </CardHeader>
+            <p className="text-[12px] leading-relaxed text-muted-foreground">
+              {instructorName
+                ? `Assigned to ${instructorName}.`
+                : "No instructor account assigned — the programme office edits this month."}
+            </p>
+            {(module.teach ?? []).length === 0 && (module.activities ?? []).length === 0 ? (
+              <p className="mt-3 text-[12.5px] text-muted-foreground">
+                Nothing written yet. These notes are visible to the teacher, not to students.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-4">
+                {(module.teach ?? []).length > 0 ? (
+                  <div>
+                    <p className="eyebrow mb-1.5">What you teach ({(module.teach ?? []).length})</p>
+                    <ul className="space-y-1">
+                      {(module.teach ?? []).map((line) => (
+                        <li key={line} className="break-words text-[12px] leading-snug text-muted-foreground">
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {(module.activities ?? []).length > 0 ? (
+                  <div>
+                    <p className="eyebrow mb-1.5">Applied activity ({(module.activities ?? []).length})</p>
+                    <ul className="space-y-1">
+                      {(module.activities ?? []).map((line) => (
+                        <li key={line} className="break-words text-[12px] leading-snug text-muted-foreground">
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </Card>
+
           <Card className="p-5">
             <CardHeader className="mb-3">
               <CardTitle>Topics &amp; outcomes</CardTitle>

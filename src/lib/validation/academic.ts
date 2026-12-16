@@ -157,6 +157,7 @@ export const materialSchema = z.object({
 export const moduleSchema = z.object({
   id: z.string().optional(),
   cohortId: z.string().optional(),
+  /* Empty means the shared syllabus; a cohort id scopes the month to one cohort. */
   position: z.coerce.number().int().min(1).max(24),
   title: z.string().trim().min(3).max(140),
   short: z.string().trim().min(2).max(40),
@@ -165,6 +166,9 @@ export const moduleSchema = z.object({
   icon: z.string().trim().min(2).max(40),
   topics: z.array(z.string().trim().min(2).max(160)).max(20),
   outcomes: z.array(z.string().trim().min(6).max(300)).max(12),
+  teach: z.array(z.string().trim().min(2).max(200)).max(12).default([]),
+  activities: z.array(z.string().trim().min(2).max(600)).max(12).default([]),
+  instructorId: z.union([objectId, z.literal("")]).optional(),
   isAssessment: z.boolean(),
 });
 
@@ -179,6 +183,8 @@ export const sessionSchema = z.object({
   timezone: z.string().trim().min(3).max(60),
   status: z.enum(["scheduled", "live", "completed", "cancelled"]),
   createMeet: z.boolean().optional(),
+  /* Whose Gmail hosts the class. Staff may pick an instructor; an instructor may only be themselves. */
+  hostUserId: objectId.optional(),
 }).refine((value) => value.endsAt > value.startsAt, {
   message: "A class cannot end before it starts.",
   path: ["endsAt"],

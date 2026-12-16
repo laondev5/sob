@@ -7,6 +7,7 @@ import {
   IdCard,
   MailExclamationPoint,
   Megaphone,
+  UserCog,
   Users,
 } from "lucide-react";
 import { Art, Sparkle } from "@/components/illustration";
@@ -18,6 +19,7 @@ import { toneFor, toneSoft, toneStyle } from "@/components/ui/tint";
 import { ADMIN_NAV } from "@/lib/nav";
 import { requireStaff } from "@/lib/session";
 import { adminSnapshot } from "@/lib/services/admin";
+import { instructorsSnapshot } from "@/lib/services/admin-instructors";
 import { emailsByDay } from "@/lib/services/dashboard";
 import { formatWat } from "@/lib/utils";
 
@@ -27,7 +29,11 @@ export const metadata = { title: "Overview" };
 export default async function AdminOverviewPage() {
   await requireStaff();
   const now = new Date();
-  const [snap, emailActivity] = await Promise.all([adminSnapshot(), emailsByDay(7, now)]);
+  const [snap, emailActivity, teaching] = await Promise.all([
+    adminSnapshot(),
+    emailsByDay(7, now),
+    instructorsSnapshot().catch(() => null),
+  ]);
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20.5rem]">
@@ -42,13 +48,22 @@ export default async function AdminOverviewPage() {
               {formatWat(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} ·{" "}
               {snap.cohortName ?? "No active cohort"}
             </p>
-            <Link
-              href="/"
-              className="press mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[13.5px] font-semibold text-heading transition-colors hover:border-accent"
-            >
-              <Megaphone className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              Public site
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Link
+                href="/instructor"
+                className="press inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[13.5px] font-semibold text-heading transition-colors hover:border-accent"
+              >
+                <UserCog className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                Instructor workspace
+              </Link>
+              <Link
+                href="/"
+                className="press inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[13.5px] font-semibold text-heading transition-colors hover:border-accent"
+              >
+                <Megaphone className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                Public site
+              </Link>
+            </div>
           </div>
           <span
             aria-hidden="true"
@@ -65,6 +80,17 @@ export default async function AdminOverviewPage() {
             foot={snap.cohortName ? `${snap.cohortName} · enrolled` : "Across all cohorts"}
             tone="leaf"
             icon={Users}
+          />
+          <Stat
+            label="Instructors"
+            value={teaching?.totals.instructors ?? 0}
+            foot={
+              teaching
+                ? `${teaching.totals.connected} Google connected · ${teaching.totals.classesAhead} classes hosted ahead`
+                : "Teaching accounts"
+            }
+            tone="moss"
+            icon={UserCog}
           />
           <Stat
             label="Classes ahead"

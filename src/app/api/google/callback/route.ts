@@ -6,7 +6,7 @@ import { safeEqual } from "@/lib/google/crypto";
 import { exchangeCode, identityFromIdToken } from "@/lib/google/oauth";
 import { readState } from "@/lib/google/state";
 import { saveConnection } from "@/lib/services/google";
-import { getSession, isStaff, roleOf } from "@/lib/session";
+import { getSession, isTeaching, roleOf } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +26,13 @@ export async function GET(request: Request) {
   jar.delete("sob_google_nonce");
 
   const state = readState(url.searchParams.get("state"));
-  const back = (code: string) =>
-    NextResponse.redirect(new URL(`${state?.returnTo ?? "/admin/timetable"}?google=${code}`, appOrigin()));
+  // `returnTo` may already carry a query (`/instructor?as=<id>`), so the notice is
+  // merged through URLSearchParams rather than glued with a second `?`.
+  const back = (code: string) => {
+    const target = new URL(state?.returnTo ?? "/instructor", appOrigin());
+    target.searchParams.set("google", code);
+    return NextResponse.redirect(target);
+  };
 
   if (!googleReady()) return back("not_configured");
   if (url.searchParams.get("error")) {
@@ -40,7 +45,7 @@ export async function GET(request: Request) {
 
   const session = await getSession();
   if (!session || session.user.id !== state.userId) return back("wrong_user");
-  if (!isStaff(roleOf(session))) return back("not_staff");
+  if (!isTeaching(roleOf(session))) return back("not_staff");
   if (!cookieNonce || !safeEqual(cookieNonce, state.nonce)) return back("bad_nonce");
 
   const tokens = await exchangeCode(code);
@@ -70,7 +75,9 @@ export async function GET(request: Request) {
       },
       redact: true,
     });
-    return NextResponse.redirect(new URL(`${state.returnTo}?google=connected`, appOrigin()));
+    const done = new URL(state.returnTo, appOrigin());
+    done.searchParams.set("google", "connected");
+    return NextResponse.redirect(done);
   } catch (error) {
     console.error("[google] could not store the connection", error);
     return back("storage");

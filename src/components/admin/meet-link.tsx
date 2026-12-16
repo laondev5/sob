@@ -20,11 +20,14 @@ export function MeetLinkButton({
   sessionId,
   title,
   hasRoom,
+  hostUserId,
 }: {
   sessionId: string;
   title: string;
   /** True when a link already exists, so this becomes a re-sync rather than a create. */
   hasRoom: boolean;
+  /** Staff acting as an instructor: create the room on that instructor's connected Gmail. */
+  hostUserId?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -34,7 +37,7 @@ export function MeetLinkButton({
     setPending(true);
     setFailed(false);
     const ok = await reportAction(
-      createMeetLinkAction({ sessionId }),
+      createMeetLinkAction({ sessionId, ...(hostUserId ? { hostUserId } : {}) }),
       (data) =>
         data.created
           ? `Meet room created for “${title}” on ${data.hostEmail}.`

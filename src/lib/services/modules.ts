@@ -61,6 +61,7 @@ export async function moduleProgress(
 ): Promise<ModuleProgress[]> {
   const { sessions, attendance, materials, assignments, submissions } = await collections();
   const modules = await modulesForCohort(cohortId);
+  const moduleIds = modules.map((module) => module._id).filter((id): id is ObjectId => Boolean(id));
 
   const [classRows, attended, materialRows, assignmentRows, submissionRows] = await Promise.all([
     sessions
@@ -76,7 +77,13 @@ export async function moduleProgress(
         { projection: { sessionId: 1 } },
       )
       .toArray(),
-    materials.find({ cohortId, published: true }, { projection: { moduleId: 1 } }).toArray(),
+    // By module, not by cohort: a shared-syllabus month's materials carry `cohortId: null`
+    // and still belong to every cohort running that month.
+    moduleIds.length
+      ? materials
+          .find({ moduleId: { $in: moduleIds }, published: true }, { projection: { moduleId: 1 } })
+          .toArray()
+      : Promise.resolve([]),
     assignments
       .find({ cohortId, status: { $ne: "draft" } }, { projection: { moduleId: 1, _id: 1 } })
       .toArray(),

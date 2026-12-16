@@ -42,6 +42,14 @@ export function proxy(req: NextRequest) {
     redirect.headers.set(CSP_HEADER_NAME, csp);
     return redirect;
   }
+  if (!signedIn && pathname !== "/instructor/sign-in" && pathname.startsWith("/instructor")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/instructor/sign-in";
+    url.search = `?callbackUrl=${encodeURIComponent(pathname + search)}`;
+    const redirect = NextResponse.redirect(url);
+    redirect.headers.set(CSP_HEADER_NAME, csp);
+    return redirect;
+  }
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set(CSP_HEADER_NAME, csp);

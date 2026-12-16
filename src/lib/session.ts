@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import type { Role } from "@/lib/db/types";
-import { STAFF_ROLES } from "@/lib/db/types";
+import { STAFF_ROLES, TEACHING_ROLES } from "@/lib/db/types";
 
 export async function getSession() {
   return auth.api.getSession({ headers: await headers() });
@@ -23,15 +23,44 @@ export function isStaff(role: Role) {
   return STAFF_ROLES.includes(role);
 }
 
+export function isInstructor(role: Role) {
+  return role === "instructor";
+}
+
+/** Instructors and every staff role may teach and manage courses. */
+export function isTeaching(role: Role) {
+  return TEACHING_ROLES.includes(role);
+}
+
+export function homeFor(role: Role): string {
+  if (isStaff(role)) return "/admin";
+  if (isInstructor(role)) return "/instructor";
+  return "/portal";
+}
+
 export async function requireStudent() {
   const session = await requireUser();
-  if (isStaff(roleOf(session))) redirect("/admin");
+  const role = roleOf(session);
+  if (isTeaching(role)) redirect(homeFor(role));
   return session;
 }
 
 export async function requireStaff() {
   const session = await requireUser("/admin/sign-in");
-  if (!isStaff(roleOf(session))) redirect("/portal");
+  const role = roleOf(session);
+  if (!isStaff(role)) redirect(homeFor(role));
+  return session;
+}
+
+/**
+ * The instructor workspace door. Staff may enter it too — they can run any course
+ * as themselves (with their own admin account hosting classes) or act as an
+ * instructor through `?as=`; students are sent back to their portal.
+ */
+export async function requireTeaching() {
+  const session = await requireUser("/instructor/sign-in");
+  const role = roleOf(session);
+  if (!isTeaching(role)) redirect(homeFor(role));
   return session;
 }
 
@@ -39,7 +68,7 @@ export async function requireStaff() {
 export async function requireRole(...roles: Role[]) {
   const session = await requireUser();
   if (!roles.includes(roleOf(session))) {
-    redirect(isStaff(roleOf(session)) ? "/admin" : "/portal");
+    redirect(homeFor(roleOf(session)));
   }
   return session;
 }

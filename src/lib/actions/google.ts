@@ -6,12 +6,13 @@ import { z } from "zod";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { audit } from "@/lib/audit";
 import { collections } from "@/lib/db/collections";
-import { STAFF_ROLES, type Role } from "@/lib/db/types";
+import { TEACHING_ROLES, type Role } from "@/lib/db/types";
 import { googleConfig } from "@/lib/google/config";
 import { objectId } from "@/lib/validation/academic";
-import { guardRole, roleOf } from "@/lib/session";
+import { guardRole, isStaff, roleOf } from "@/lib/session";
 import { accessTokenFor, dropConnection, findConnection } from "@/lib/services/google";
 import { provisionMeetLink } from "@/lib/services/meet";
+import { canManageModule, moduleAtPosition } from "@/lib/services/teaching";
 
 /**
  * The Google side of the timetable: connect a facilitator's own Gmail, disconnect
@@ -31,18 +32,21 @@ const meetInput = z.object({
 });
 
 async function staff() {
-  const session = await guardRole(...STAFF_ROLES);
+  const session = await guardRole(...TEACHING_ROLES);
   if (!session) return null;
+  const role = roleOf(session);
   return {
     session,
-    actor: { user: { id: session.user.id, email: session.user.email, role: roleOf(session) } },
+    isStaff: isStaff(role),
+    actor: { user: { id: session.user.id, email: session.user.email, role } },
   };
 }
 
 /**
  * Whose Gmail the room goes on. A named host is honoured only when that account is
- * real, is staff, and has connected Google; otherwise the caller is told exactly
- * which step is missing, because "connect your Gmail" is the thing they must do.
+ * real, is a teaching account (staff on their admin account, or an instructor), and
+ * has connected Google; otherwise the caller is told exactly which step is missing,
+ * because "connect your Gmail" is the thing they must do.
  */
 async function resolveHost(requested: string | undefined, actorId: string) {
   if (!requested || requested === actorId) return { ok: true as const, userId: actorId };
@@ -50,10 +54,10 @@ async function resolveHost(requested: string | undefined, actorId: string) {
   const { users } = await collections();
   const user = await users.findOne({ _id: new ObjectId(requested) });
   if (!user?.id) return { ok: false as const, message: "No account matches that host." };
-  if (!STAFF_ROLES.includes((user.role ?? "student") as Role)) {
+  if (!TEACHING_ROLES.includes((user.role ?? "student") as Role)) {
     return {
       ok: false as const,
-      message: `${user.name} has a student account, so they cannot host a class. Make them a reviewer first.`,
+      message: `${user.name} has a student account, so they cannot host a class. Pick an instructor or a staff member.`,
     };
   }
   const connection = await findConnection(user.id);
@@ -68,7 +72,7 @@ async function resolveHost(requested: string | undefined, actorId: string) {
 
 export const createMeetLinkAction = actionClient.inputSchema(meetInput).action(async ({ parsedInput }) => {
   const who = await staff();
-  if (!who) return fail("forbidden", "Only the programme team can create a class link.");
+  if (!who) return fail("forbidden", "Only the programme team and instructors can create a class link.");
 
   if (!googleConfig()) {
     return fail(
@@ -77,8 +81,36 @@ export const createMeetLinkAction = actionClient.inputSchema(meetInput).action(a
     );
   }
 
-  const host = await resolveHost(parsedInput.hostUserId, who.session.user.id);
+  const { sessions } = await collections();
+  const session = await sessions.findOne({ _id: new ObjectId(parsedInput.sessionId) });
+  if (!session) return fail("not_found", "That class no longer exists.");
+
+  if (!who.isStaff) {
+    const module = await moduleAtPosition(session.cohortId, session.modulePosition);
+    const owns =
+      session.hostUserId === who.session.user.id ||
+      Boolean(module && canManageModule({ id: who.session.user.id, role: roleOf(who.session) }, module));
+    if (!owns) return fail("forbidden", "That class belongs to another facilitator's month.");
+    if (parsedInput.hostUserId && parsedInput.hostUserId !== who.session.user.id) {
+      return fail("no_host", "You can only create a Meet room on your own Google account.");
+    }
+  }
+
+  // A class hosted by someone else keeps its host: staff scheduling on a teacher's
+  // behalf put the room on that teacher's calendar, so ticking "create room" again
+  // must reach for the same account rather than silently moving it to the admin's.
+  const requested = who.isStaff
+    ? (parsedInput.hostUserId ?? session.hostUserId ?? who.session.user.id)
+    : who.session.user.id;
+  const host = await resolveHost(requested, who.session.user.id);
   if (!host.ok) return fail("no_host", host.message);
+
+  if (session.meetEventId && session.hostUserId && session.hostUserId !== host.userId) {
+    return fail(
+      "host_locked",
+      "This class already has a Meet room on another person's calendar. Cancel the class and schedule it again to change who hosts it.",
+    );
+  }
 
   const result = await provisionMeetLink({ sessionId: parsedInput.sessionId, hostUserId: host.userId });
   if (!result.ok) return fail(result.code, result.message);
@@ -92,6 +124,7 @@ export const createMeetLinkAction = actionClient.inputSchema(meetInput).action(a
   });
   revalidatePath("/admin/timetable");
   revalidatePath(`/admin/timetable/${parsedInput.sessionId}`);
+  revalidatePath("/instructor", "layout");
   revalidatePath("/portal/calendar");
   return succeeded({ meetUrl: result.meetUrl, hostEmail: result.hostEmail, created: result.created });
 });
@@ -102,7 +135,7 @@ export const createMeetLinkAction = actionClient.inputSchema(meetInput).action(a
  */
 export const disconnectGoogleAction = actionClient.inputSchema(z.object({})).action(async () => {
   const who = await staff();
-  if (!who) return fail("forbidden", "Only the programme team can manage Google connections.");
+  if (!who) return fail("forbidden", "Only the programme team and instructors can manage Google connections.");
 
   const userId = who.session.user.id;
   const existing = await findConnection(userId);
@@ -119,6 +152,7 @@ export const disconnectGoogleAction = actionClient.inputSchema(z.object({})).act
   });
   revalidatePath("/admin/timetable");
   revalidatePath("/admin/settings");
+  revalidatePath("/instructor", "layout");
   return succeeded({
     revokedAtGoogle,
     warning: revokedAtGoogle
@@ -133,7 +167,7 @@ export const disconnectGoogleAction = actionClient.inputSchema(z.object({})).act
  */
 export const checkGoogleAction = actionClient.inputSchema(z.object({})).action(async () => {
   const who = await staff();
-  if (!who) return fail("forbidden", "Only the programme team can check a Google connection.");
+  if (!who) return fail("forbidden", "Only the programme team and instructors can check a Google connection.");
   if (!googleConfig()) return fail("not_configured", "Google sign-in is not configured on this server.");
 
   const result = await accessTokenFor(who.session.user.id, { alert: true });
@@ -141,5 +175,6 @@ export const checkGoogleAction = actionClient.inputSchema(z.object({})).action(a
   const connection = await findConnection(who.session.user.id);
   revalidatePath("/admin/settings");
   revalidatePath("/admin/timetable");
+  revalidatePath("/instructor", "layout");
   return succeeded({ email: connection?.googleEmail ?? "", scopes: connection?.scopes.length ?? 0 });
 });

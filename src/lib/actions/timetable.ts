@@ -5,15 +5,16 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { audit } from "@/lib/audit";
-import { STAFF_ROLES } from "@/lib/db/types";
+import { TEACHING_ROLES, type Role } from "@/lib/db/types";
 import { collections } from "@/lib/db/collections";
 import { googleConfig, isGoogleMeetUrl } from "@/lib/google/config";
-import { guardRole, roleOf } from "@/lib/session";
+import { guardRole, isStaff, roleOf } from "@/lib/session";
 import { notify } from "@/lib/notifications";
 import { limit } from "@/lib/rate-limit";
 import { setAttendance } from "@/lib/services/attendance";
 import { dropMeet, provisionOnto, syncMeetLinkAfterMove } from "@/lib/services/meet";
 import { findCohortById } from "@/lib/services/students";
+import { canManageModule, moduleAtPosition } from "@/lib/services/teaching";
 import { objectId, sessionSchema, setAttendanceSchema } from "@/lib/validation/academic";
 
 /**
@@ -34,12 +35,25 @@ import { objectId, sessionSchema, setAttendanceSchema } from "@/lib/validation/a
  */
 
 async function staff() {
-  const session = await guardRole(...STAFF_ROLES);
+  const session = await guardRole(...TEACHING_ROLES);
   if (!session) return null;
+  const role = roleOf(session);
   return {
     session,
-    actor: { user: { id: session.user.id, email: session.user.email, role: roleOf(session) } },
+    isStaff: isStaff(role),
+    actor: { user: { id: session.user.id, email: session.user.email, role } },
   };
+}
+
+/** An instructor reaches a class when they own its month or were named its host. */
+async function canTouchClass(
+  who: { id: string; isStaff: boolean },
+  session: { cohortId: ObjectId; modulePosition: number; hostUserId?: string | null },
+): Promise<boolean> {
+  if (who.isStaff) return true;
+  if (session.hostUserId === who.id) return true;
+  const module = await moduleAtPosition(session.cohortId, session.modulePosition);
+  return Boolean(module && canManageModule({ id: who.id, role: "instructor" as Role }, module));
 }
 
 /** The programme clock is UTC+1; the column is fixed rather than offered as a field. */
@@ -97,7 +111,47 @@ function revalidateAll(sessionId: string) {
   revalidatePath("/admin/timetable");
   revalidatePath(`/admin/timetable/${sessionId}`);
   revalidatePath("/admin");
+  revalidatePath("/instructor", "layout");
   revalidatePath("/portal/calendar");
+}
+
+/**
+ * Whose Google account hosts the room.
+ *
+ * An instructor always hosts on their own account. Staff host on their own admin
+ * account by default and may name any teaching account instead — that is how an
+ * admin schedules and hosts a class "as an admin" or hands hosting to an instructor.
+ * Once a Google event exists on someone's calendar, the host is locked: patching it
+ * with another account's token is not something Google allows.
+ */
+async function resolveHost(
+  who: NonNullable<Awaited<ReturnType<typeof staff>>>,
+  requested: string | undefined,
+  existing: { hostUserId?: string | null; meetEventId?: string | null } | null,
+): Promise<string | ReturnType<typeof fail>> {
+  let hostUserId: string;
+  if (!who.isStaff) {
+    hostUserId = who.session.user.id;
+  } else if (requested && requested !== who.session.user.id) {
+    if (!ObjectId.isValid(requested)) return fail("host", "Pick a teaching account from the list.");
+    const { users } = await collections();
+    const target = await users.findOne({ _id: new ObjectId(requested) });
+    const targetRole = (target?.role ?? "student") as Role;
+    if (!target?.id || !TEACHING_ROLES.includes(targetRole)) {
+      return fail("host", "That account cannot host a class. Pick an instructor or a staff member.");
+    }
+    hostUserId = target.id;
+  } else {
+    hostUserId = existing?.hostUserId ?? who.session.user.id;
+  }
+
+  if (existing?.meetEventId && existing.hostUserId && existing.hostUserId !== hostUserId) {
+    return fail(
+      "host_locked",
+      "This class already has a Meet room on another person's calendar. Cancel the class and schedule it again to change who hosts it.",
+    );
+  }
+  return hostUserId;
 }
 
 export const upsertSessionAction = actionClient
@@ -143,6 +197,21 @@ export const upsertSessionAction = actionClient
     const existing = parsedInput.id ? await sessions.findOne({ _id: new ObjectId(parsedInput.id) }) : null;
     if (parsedInput.id && !existing) return fail("not_found", "That class was deleted, or it never existed.");
 
+    // An instructor schedules classes for their own months only — the target month
+    // and, when editing, the month the class currently sits on.
+    if (!who.isStaff) {
+      const target = await moduleAtPosition(cohortId, parsedInput.modulePosition);
+      if (!target || !canManageModule({ id: who.session.user.id, role: "instructor" as Role }, target)) {
+        return fail(
+          "forbidden",
+          "That month is not assigned to your courses. Ask the programme office to assign it before scheduling a class.",
+        );
+      }
+      if (existing && !(await canTouchClass({ id: who.session.user.id, isStaff: false }, existing))) {
+        return fail("forbidden", "That class belongs to another facilitator's month.");
+      }
+    }
+
     // A cohort timetable is keyed by module position. Two classes claiming position
     // 4 would make the public curriculum page pick one at random, so the second one
     // is refused here rather than silently renumbered.
@@ -172,11 +241,12 @@ export const upsertSessionAction = actionClient
       meetUrl: parsedInput.meetUrl?.trim() || existing?.meetUrl || "",
       status: parsedInput.status,
     };
-    const hostUserId = existing?.hostUserId ?? who.session.user.id;
+    const hostUserId = await resolveHost(who, parsedInput.hostUserId, existing);
+    if (typeof hostUserId !== "string") return hostUserId;
 
     try {
       if (existing?._id) {
-        await sessions.updateOne({ _id: existing._id }, { $set: { ...doc, updatedAt: now } });
+        await sessions.updateOne({ _id: existing._id }, { $set: { ...doc, hostUserId, updatedAt: now } });
         await audit({
           actor: who.actor,
           action: "session.update",
@@ -190,6 +260,7 @@ export const upsertSessionAction = actionClient
             endsAt: existing.endsAt.toISOString(),
             status: existing.status,
             meetUrl: existing.meetUrl,
+            hostUserId: existing.hostUserId ?? null,
           },
           after: {
             title: doc.title,
@@ -199,6 +270,7 @@ export const upsertSessionAction = actionClient
             endsAt: endsAt.toISOString(),
             status: doc.status,
             meetUrl: doc.meetUrl,
+            hostUserId,
           },
         });
         const moved = rescheduled(existing, doc);
@@ -358,6 +430,9 @@ export const cancelSessionAction = actionClient
     const { sessions, enrollments } = await collections();
     const session = await sessions.findOne({ _id: new ObjectId(parsedInput.sessionId) });
     if (!session) return fail("not_found", "That class no longer exists.");
+    if (!(await canTouchClass({ id: who.session.user.id, isStaff: who.isStaff }, session))) {
+      return fail("forbidden", "That class belongs to another facilitator's month.");
+    }
     if (session.status === "cancelled") {
       return fail("already", "That class is already cancelled — nobody was told twice.");
     }
@@ -435,6 +510,9 @@ export const setAttendanceAction = actionClient
     const { sessions, students, enrollments, attendance } = await collections();
     const session = await sessions.findOne({ _id: sessionId });
     if (!session) return fail("no_session", "That class is not on the timetable.");
+    if (!(await canTouchClass({ id: who.session.user.id, isStaff: who.isStaff }, session))) {
+      return fail("forbidden", "That class belongs to another facilitator's month.");
+    }
     // The cohort is read off the stored class, never taken from the payload.
     if (String(session.cohortId) !== parsedInput.cohortId) {
       return fail("cohort", "That class belongs to a different cohort.");

@@ -104,17 +104,22 @@ export function ModuleRow({
   row,
   index,
   showPositionChip = true,
+  basePath = "/admin/modules",
+  linkFor,
 }: {
   row: AdminModuleRow;
   index: number;
   showPositionChip?: boolean;
+  basePath?: string;
+  /** Override the row link (e.g. to keep `?as=` on instructor routes). */
+  linkFor?: (row: AdminModuleRow) => string;
 }) {
   const state = moduleState(row);
   const meta = STATE_META[state];
   const tone = toneFor(row.id || String(row.position), index);
   return (
     <RowShell
-      href={`/admin/modules/${row.id}`}
+      href={linkFor ? linkFor(row) : `${basePath}/${row.id}`}
       muted={state !== "live"}
       style={toneStyle(tone)}
       className="lg:grid lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.1fr)_8.5rem_6rem_minmax(0,1.2fr)_5.5rem] lg:items-center lg:gap-3 lg:bg-transparent lg:p-2.5 lg:hover:bg-surface-2"
@@ -148,6 +153,9 @@ export function ModuleRow({
           {row.topics} topic{row.topics === 1 ? "" : "s"} · {row.outcomes} outcome
           {row.outcomes === 1 ? "" : "s"}
         </span>
+        <span className="tint-muted block truncate text-[11px]">
+          {row.instructorName ? `Instructor: ${row.instructorName}` : "No instructor assigned"}
+        </span>
       </span>
 
       <span className="mt-2 lg:mt-0">
@@ -169,9 +177,9 @@ export function ModuleRow({
         </span>
         <span className="tint-muted mt-0.5 block truncate">{meta.note}</span>
         {row.inherited ? (
-          <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning">
-            <CircleExclamationPoint className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
-            Shared syllabus — read only
+          <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold tint-muted">
+            <BookOpen className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+            Shared syllabus
           </span>
         ) : null}
       </span>
@@ -188,26 +196,38 @@ export function ModuleGrid({
   rows,
   board,
   filtered,
+  basePath = "/admin/modules",
+  clearHref = "/admin/modules",
+  emptyTitle = "This cohort has no months defined yet",
+  emptyHint = "Add a month, then attach classes to it from the timetable. Until a class exists at this position, students never see the module at all — that is by design, so a half-written syllabus cannot leak into the portal.",
+  scopeNote = "Counts cover this cohort plus the shared syllabus it inherits.",
+  linkFor,
 }: {
   rows: AdminModuleRow[];
   board: AdminModulesSummary;
   /** True when a search term or status filter narrowed the list. */
   filtered: boolean;
+  basePath?: string;
+  clearHref?: string;
+  emptyTitle?: string;
+  emptyHint?: string;
+  scopeNote?: string;
+  linkFor?: (row: AdminModuleRow) => string;
 }) {
   if (rows.length === 0) {
     return (
       <Empty
         icon={<BookOpen />}
-        title={filtered ? "Nothing in this part of the track" : "This cohort has no months defined yet"}
+        title={filtered ? "Nothing in this part of the track" : emptyTitle}
         hint={
           filtered
             ? "A month with no class attached is invisible to students, and a month with no published material shows them an empty page. Clear the filter to see the whole nine-month track."
-            : "Add a month, then attach classes to it from the timetable. Until a class exists at this position, students never see the module at all — that is by design, so a half-written syllabus cannot leak into the portal."
+            : emptyHint
         }
         action={
           filtered ? (
             <Link
-              href="/admin/modules"
+              href={clearHref}
               className="press inline-flex h-10 items-center rounded-xl bg-accent px-4 text-[13px] font-semibold text-accent-contrast no-underline"
             >
               Show the whole track
@@ -234,13 +254,12 @@ export function ModuleGrid({
       <ul className="space-y-2.5 lg:space-y-0 lg:divide-y lg:divide-border-soft">
         {rows.map((row, index) => (
           <li key={row.id}>
-            <ModuleRow row={row} index={index} />
+            <ModuleRow row={row} index={index} basePath={basePath} linkFor={linkFor} />
           </li>
         ))}
       </ul>
       <p className="mt-3 text-[11.5px] text-muted-foreground">
-        Showing {rows.length} of {board.rows.length} months. Counts cover this cohort plus the shared
-        syllabus it inherits.
+        Showing {rows.length} of {board.rows.length} months. {scopeNote}
       </p>
     </>
   );

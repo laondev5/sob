@@ -478,6 +478,36 @@ What `/admin/cohorts` will not let you do, and will tell you why:
   after would collide with it in `uniq_serial`, so the cohort stalls partway through issuing. Leaving the
   field empty is allowed and derives `SOB-<year>-{seq:3}`; the registration template has the same rule.
 
+### The shared syllabus (curriculum)
+
+The nine-month curriculum lives in [scripts/curriculum-data.ts](../scripts/curriculum-data.ts) and is
+written to `modules` with `cohortId: null` (the shared syllabus every cohort reads) by an idempotent
+upsert keyed on `position`. It is the safe way to populate production programme data — `pnpm db:seed`
+also invents cohorts, students and news and must never be run on the box.
+
+```bash
+export MONGODB_URI="$(grep '^MONGODB_URI=' <(ssh -i ~/.ssh/sob_vps root@77.216.171.32 'cat /opt/sob/secrets/app.env') | cut -d= -f2- | sed 's#mongo:27017#127.0.0.1:27027#')"
+
+pnpm db:curriculum --check   # prints create/update per month, writes nothing
+pnpm db:curriculum           # upserts all nine
+```
+
+Re-running is safe: it updates the syllabus fields and leaves `createdAt` and any `instructorId`
+assignment alone. After an import, sign in to `/admin/modules` to assign months to instructors
+(`/admin/instructors` manages the accounts themselves), or import before any instructor exists and
+assign later in the UI.
+
+### Instructors — accounts, workspace, acting as them
+
+- Accounts are created at `/admin/instructors` (admin or super_admin; delete is super_admin only and
+  refused while the account owns a course month). Each instructor signs in at `/instructor/sign-in`
+  and works in `/instructor` — overview, calendar, courses.
+- A staff member can open `/instructor?as=<instructorUserId>` to see and edit exactly what that
+  instructor sees; the `as` is carried through every link and action, and the banner says who is
+  acting. Without `as`, staff teach as themselves on any month.
+- To find an instructor's id: `/admin/instructors` links straight to their workspace with `as=`, or
+  read `db.user.findOne({ email }, { _id: 1 })` (the raw doc has `_id`, not `id`).
+
 ### Give another project its own database
 
 That is what this setup is for — one server, separate users, separate databases, no shared credential.

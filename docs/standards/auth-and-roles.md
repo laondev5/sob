@@ -17,14 +17,23 @@ Applicant (no account) → submits application → reviewed
 
 ## 2. Roles & permissions
 
-| Capability | Student | Facilitator | Admin | Super Admin |
+Roles are `student`, `instructor`, `admin`, `reviewer` and `super_admin`. Staff roles (`admin`,
+`super_admin`, `reviewer`) use `/admin/sign-in` and home `/admin`; instructors use
+`/instructor/sign-in` and home `/instructor` — a separate door and dashboard, same Better Auth
+session. `src/proxy.ts` redirects `/instructor/*` unauthenticated to the instructor sign-in and
+keeps non-staff out of `/admin/*`; `homeFor()` in `src/lib/session.ts` is the single map.
+
+| Capability | Student | Instructor | Admin | Super Admin |
 |---|---|---|---|---|
 | View own profile/records | ✅ | — | — | — |
-| View own cohort roster | — | ✅ (own modules) | ✅ | ✅ |
+| View own cohort roster | — | ✅ (own months) | ✅ | ✅ |
 | Check in to class | ✅ | — | — | — |
 | Submit assignment / assessment | ✅ | — | — | — |
-| Grade assignment | — | ✅ (own modules) | ✅ | ✅ |
-| Create/edit modules & sessions | — | view | ✅ | ✅ |
+| Grade assignment | — | ✅ (own months) | ✅ | ✅ |
+| Create/edit modules, materials, sessions | — | ✅ (own months) | ✅ (all) | ✅ (all) |
+| Connect own Gmail for Meet | — | ✅ (own account) | ✅ (own account) | ✅ (own account) |
+| Act as an instructor (`?as=`) | — | — | ✅ | ✅ |
+| Manage instructor accounts | — | — | ✅ (delete: super admin) | ✅ |
 | Review applications / admit | — | — | ✅ | ✅ |
 | Correct attendance | — | — | ✅ (audited) | ✅ |
 | Publish assessments & results | — | — | ✅ | ✅ |
@@ -33,7 +42,12 @@ Applicant (no account) → submits application → reviewed
 | View audit log | — | — | ✅ | ✅ |
 
 - Enforced with `requireRole(...)` server-side; the UI additionally hides forbidden actions.
-- Student record access always scoped by session user id. Facilitator scope by module assignment.
+- Student record access always scoped by session user id. Instructor scope by module assignment
+  (`modules.instructorId`) through `teachingScope()`; staff may pass `?as=<instructorUserId>` to work
+  as a named instructor or act as themselves. Every action re-derives the scope from the session —
+  never from the URL alone.
+- Instructor accounts are created at `/admin/instructors`; there is no self-signup. Deleting one is
+  refused while it still owns a course month or hosts a class.
 - Super admin destructive actions (delete cohort, purge data) require typed confirmation + audit.
 
 ## 3. Sessions

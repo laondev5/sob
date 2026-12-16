@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Art, Sparkle } from "@/components/illustration";
 import { CancelSessionButton } from "@/components/admin/session-cancel";
-import { EditSessionButton, NewClassButton, type SessionDraft } from "@/components/admin/session-editor";
+import { EditSessionButton, NewClassButton, type HostOption, type SessionDraft } from "@/components/admin/session-editor";
 import { GoogleConnectCard } from "@/components/admin/google-connect";
 import { MeetLinkButton } from "@/components/admin/meet-link";
 import { SessionRoster, type RosterRowInput } from "@/components/admin/session-roster";
@@ -24,6 +24,7 @@ import { listCohorts, resolveCohortId } from "@/lib/services/admin-cohorts";
 import { sessionRoster } from "@/lib/services/attendance";
 import { googleReady } from "@/lib/google/config";
 import { googleConnection } from "@/lib/services/google";
+import { teachingHosts } from "@/lib/services/teaching";
 import { cohortClasses, upcomingClasses } from "@/lib/services/students";
 import { collections } from "@/lib/db/collections";
 import { formatWat, watDayKey } from "@/lib/utils";
@@ -53,7 +54,10 @@ const GOOGLE_NOTICE: Record<string, { tone: "success" | "warn" | "danger"; body:
     tone: "warn",
     body: "This server has no Google credentials yet, so a class link cannot be created.",
   },
-  not_staff: { tone: "danger", body: "Only the programme team can connect a Google account for online classes." },
+  not_staff: {
+    tone: "danger",
+    body: "Only teaching accounts — the programme team and instructors — can connect a Google account for online classes.",
+  },
   bad_state: {
     tone: "danger",
     body: "That sign-in attempt had expired or was started elsewhere. Press Connect Google to start again.",
@@ -144,12 +148,21 @@ export default async function TimetablePage({
   const { offset: weekOffset, valid: weekValid } = parseWeek(params.week, currentWeekBase);
   const selectedWeekStart = new Date(currentWeekBase.getTime() + weekOffset * 7 * DAY);
 
-  const [cohorts, classes, ahead, connection] = await Promise.all([
+  const [cohorts, classes, ahead, connection, hosts] = await Promise.all([
     listCohorts(20),
     cohortClasses(cohortId, 120),
     upcomingClasses(cohortId, now, 25),
     googleConnection(staff.user.id),
+    teachingHosts(),
   ]);
+  const hostOptions: HostOption[] = hosts.map((host) => ({
+    id: host.id,
+    name: host.name,
+    email: host.email,
+    role: host.role,
+    connected: host.connected,
+    googleEmail: host.googleEmail,
+  }));
 
   const selectedId = params.session?.trim() ?? "";
   const selected = classes.find((row) => String(row._id) === selectedId) ?? null;
@@ -251,6 +264,7 @@ export default async function TimetablePage({
     status: row.status,
     createMeet: Boolean(row.meetUrl.trim()),
     meetUrl: row.meetUrl,
+    hostUserId: row.hostUserId ?? "",
   });
 
   return (
@@ -428,7 +442,13 @@ export default async function TimetablePage({
             title="This cohort’s timetable is empty"
             hint="Publishing a class puts it on every enrolled student’s calendar, sends reminders three days, one day and one hour before, and opens self check-in around the start time. Attendance settles automatically once the window closes — until then you can mark the sheet yourself."
             action={
-              <NewClassButton cohortId={String(cohortId)} nextPosition={nextPosition} />
+              <NewClassButton
+                cohortId={String(cohortId)}
+                nextPosition={nextPosition}
+                hostOptions={hostOptions}
+                defaultHostId={staff.user.id}
+                defaultFacilitator={staff.user.name ?? ""}
+              />
             }
           />
         ) : (
@@ -441,7 +461,13 @@ export default async function TimetablePage({
                 {view === "week" ? " this week" : " on the term list"} · capped at the most recent
                 120
               </p>
-              <NewClassButton cohortId={String(cohortId)} nextPosition={nextPosition} />
+              <NewClassButton
+                cohortId={String(cohortId)}
+                nextPosition={nextPosition}
+                hostOptions={hostOptions}
+                defaultHostId={staff.user.id}
+                defaultFacilitator={staff.user.name ?? ""}
+              />
             </div>
 
             {visible.length === 0 ? (
@@ -530,7 +556,11 @@ export default async function TimetablePage({
                                 Attendance sheet
                               </p>
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <EditSessionButton draft={draftFor(row)} />
+                                <EditSessionButton
+                                  draft={draftFor(row)}
+                                  hostOptions={hostOptions}
+                                  defaultHostId={staff.user.id}
+                                />
                                 {row.status !== "cancelled" && row.status !== "completed" ? (
                                   <MeetLinkButton
                                     sessionId={id}

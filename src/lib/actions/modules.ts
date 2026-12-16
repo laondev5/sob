@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ObjectId, type WithId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { collections } from "@/lib/db/collections";
-import { STAFF_ROLES, type MaterialDoc, type ModuleDoc, type Role } from "@/lib/db/types";
-import { guardRole, roleOf } from "@/lib/session";
+import { TEACHING_ROLES, type MaterialDoc, type ModuleDoc, type Role } from "@/lib/db/types";
+import { guardRole, isStaff, roleOf } from "@/lib/session";
 import { limit } from "@/lib/rate-limit";
 import { audit, type Actor } from "@/lib/audit";
 import { checkFile, FILE_RULES } from "@/lib/storage/files";
@@ -14,37 +14,39 @@ import { reserveUpload, claimUploads, type UploadOwner } from "@/lib/services/ap
 import { moduleSchema, objectId } from "@/lib/validation/academic";
 import { ART_KEYS } from "@/components/illustration/registry";
 import { occupantAtPosition } from "@/lib/services/modules-admin";
+import { canManageModule, findInstructor } from "@/lib/services/teaching";
 
 /**
- * Curriculum editing. Two things drive the shape of these actions:
+ * Curriculum editing, shared by the admin portal and the instructor workspace.
  *
  * 1. `uniq_cohort_position` is the real guarantee that a month is unique — the
  *    pre-read only exists so the error can name the module in the way instead of
  *    saying "duplicate". A read-then-write loses the race under two tabs.
- * 2. A shared-syllabus row (`cohortId: null`) belongs to every cohort at once, so
- *    an editor who means to change one term must not be able to change all of them.
+ * 2. A shared-syllabus row (`cohortId: null`) is the programme-wide catalogue and
+ *    is edited in one place on purpose; staff may change it, and an instructor
+ *    may change it only when that month is assigned to them.
+ * 3. Staff may change every month. An instructor may change only the months whose
+ *    `instructorId` is their own account — checked here, never trusted from the UI.
  */
 
-const MODULE_ROLES = STAFF_ROLES;
+type TeachingActor = { id: string; email: string; role: Role; isStaff: boolean };
 
-async function staff() {
-  const session = await guardRole(...MODULE_ROLES);
+async function teaching(): Promise<TeachingActor | null> {
+  const session = await guardRole(...TEACHING_ROLES);
   if (!session) return null;
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    role: roleOf(session),
-  };
+  const role = roleOf(session);
+  return { id: session.user.id, email: session.user.email, role, isStaff: isStaff(role) };
 }
 
-function actorOf(staffUser: { id: string; email: string; role: Role }): Actor {
-  return { user: { id: staffUser.id, email: staffUser.email, role: staffUser.role } };
+function actorOf(who: TeachingActor): Actor {
+  return { user: { id: who.id, email: who.email, role: who.role } };
 }
 
 /** Where a save should push the student grid. Layout because the portal nests under it. */
 function revalidateCurriculum() {
   revalidatePath("/portal/modules", "layout");
   revalidatePath("/admin/modules", "layout");
+  revalidatePath("/instructor", "layout");
   revalidatePath("/programme");
   revalidatePath("/");
 }
@@ -73,40 +75,65 @@ export type SaveModuleResult = {
 export const saveModuleAction = actionClient
   .inputSchema(moduleInput)
   .action(async ({ parsedInput }) => {
-    const staffUser = await staff();
-    if (!staffUser) return fail("forbidden", "Only the programme team can edit the curriculum.");
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Only the programme team and assigned instructors can edit the curriculum.");
 
-    const rate = await limit(`module:${staffUser.id}`, 90, "10 m");
+    const rate = await limit(`module:${who.id}`, 90, "10 m");
     if (!rate.ok) return fail("rate_limited", "Too many saves at once. Wait a minute and try again.");
 
     const { modules } = await collections();
-    const cohortId = parsedInput.cohortId && ObjectId.isValid(parsedInput.cohortId)
-      ? new ObjectId(parsedInput.cohortId)
-      : null;
     const now = new Date();
 
-    // The shared syllabus is readable by everyone but writable by nobody here:
-    // saving it would move the month for every cohort simultaneously.
-    if (parsedInput.id) {
-      const existing = await modules.findOne({ _id: new ObjectId(parsedInput.id) });
-      if (!existing) return fail("not_found", "That module has been deleted. Reload the list.");
-      if (!existing.cohortId) {
-        return fail(
-          "inherited",
-          "This month comes from the shared syllabus and applies to every cohort. Ask the programme owner to copy it into your cohort before editing.",
-        );
+    const existing = parsedInput.id
+      ? await modules.findOne({ _id: new ObjectId(parsedInput.id) })
+      : null;
+    if (parsedInput.id && !existing) {
+      return fail("not_found", "That module has been deleted. Reload the list.");
+    }
+    if (existing && !canManageModule(who, existing)) {
+      return fail(
+        "forbidden",
+        "This month is assigned to another facilitator. Ask the programme office to assign it to you before editing.",
+      );
+    }
+
+    const requestedCohort =
+      parsedInput.cohortId && ObjectId.isValid(parsedInput.cohortId)
+        ? new ObjectId(parsedInput.cohortId)
+        : null;
+
+    // A saved module stays where it lives. Moving a shared-syllabus month into one
+    // cohort (or the reverse) is a different record, not an edit.
+    const cohortId = existing ? existing.cohortId : requestedCohort;
+    if (existing) {
+      if (existing.cohortId === null && requestedCohort) {
+        return fail("forbidden", "This month is part of the shared syllabus. Create the month inside the cohort to give it its own copy.");
       }
-      if (cohortId && String(existing.cohortId) !== String(cohortId)) {
+      if (existing.cohortId !== null && requestedCohort && String(existing.cohortId) !== String(requestedCohort)) {
         return fail("forbidden", "That module belongs to a different cohort.");
       }
     }
 
     const taken = await occupantAtPosition(cohortId, parsedInput.position, parsedInput.id);
     if (taken) {
+      const where = cohortId ? "in this cohort" : "in the shared syllabus";
       return fail(
         "position_taken",
-        `Position ${parsedInput.position} is already taken by “${taken.title}”. Move one of the two before saving.`,
+        `Position ${parsedInput.position} is already taken by “${taken.title}” ${where}. Move one of the two before saving.`,
       );
+    }
+
+    let instructorId: string | null;
+    if (!who.isStaff) {
+      instructorId = existing ? (existing.instructorId ?? who.id) : who.id;
+    } else if (parsedInput.instructorId === undefined) {
+      instructorId = existing?.instructorId ?? null;
+    } else if (parsedInput.instructorId === "") {
+      instructorId = null;
+    } else {
+      const picked = await findInstructor(parsedInput.instructorId);
+      if (!picked) return fail("instructor", "Pick an instructor account from the list, or leave the month unassigned.");
+      instructorId = picked.id;
     }
 
     const patch = {
@@ -118,25 +145,26 @@ export const saveModuleAction = actionClient
       icon: parsedInput.icon,
       topics: parsedInput.topics,
       outcomes: parsedInput.outcomes,
+      teach: parsedInput.teach ?? [],
+      activities: parsedInput.activities ?? [],
+      instructorId,
       isAssessment: parsedInput.isAssessment,
     };
 
     try {
-      if (parsedInput.id) {
-        const before = await modules.findOne({ _id: new ObjectId(parsedInput.id) });
-        if (!before) return fail("not_found", "That module has been deleted. Reload the list.");
-        await modules.updateOne({ _id: before._id! }, { $set: patch });
+      if (existing) {
+        await modules.updateOne({ _id: existing._id! }, { $set: patch });
         await audit({
-          actor: actorOf(staffUser),
+          actor: actorOf(who),
           action: "module.update",
           entity: "module",
-          entityId: String(before._id),
-          before: pickModuleFields(before),
+          entityId: String(existing._id),
+          before: pickModuleFields(existing),
           after: patch,
         });
         revalidateCurriculum();
         return succeeded<SaveModuleResult>({
-          id: String(before._id),
+          id: String(existing._id),
           position: parsedInput.position,
           title: parsedInput.title,
           created: false,
@@ -150,11 +178,11 @@ export const saveModuleAction = actionClient
       };
       await modules.insertOne(doc);
       await audit({
-        actor: actorOf(staffUser),
+        actor: actorOf(who),
         action: "module.create",
         entity: "module",
         entityId: String(doc._id),
-        after: patch,
+        after: { ...patch, cohortId: cohortId ? String(cohortId) : null },
       });
       revalidateCurriculum();
       return succeeded<SaveModuleResult>({
@@ -171,7 +199,7 @@ export const saveModuleAction = actionClient
           "position_taken",
           rival
             ? `Position ${parsedInput.position} is already taken by “${rival.title}”. Move one of the two before saving.`
-            : `Position ${parsedInput.position} is already used in this cohort.`,
+            : `Position ${parsedInput.position} is already used in this scope.`,
         );
       }
       console.error("[module] save failed", error);
@@ -189,9 +217,88 @@ function pickModuleFields(doc: ModuleDoc) {
     icon: doc.icon,
     topics: doc.topics,
     outcomes: doc.outcomes,
+    teach: doc.teach ?? [],
+    activities: doc.activities ?? [],
+    instructorId: doc.instructorId ?? null,
     isAssessment: doc.isAssessment,
   };
 }
+
+/* ── Delete a month ─────────────────────────────────────────────────────── */
+
+const deleteModuleInput = z.object({ id: objectId });
+
+export const deleteModuleAction = actionClient
+  .inputSchema(deleteModuleInput)
+  .action(async ({ parsedInput }) => {
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Only the programme team and assigned instructors can delete a month.");
+
+    const { modules, materials, assignments, sessions } = await collections();
+    const module = await modules.findOne({ _id: new ObjectId(parsedInput.id) });
+    if (!module) return fail("not_found", "That module has already been deleted.");
+    if (!canManageModule(who, module)) {
+      return fail("forbidden", "This month is assigned to another facilitator, so it cannot be deleted from your account.");
+    }
+
+    const assigned = await assignments.countDocuments({ moduleId: module._id! });
+    if (assigned > 0) {
+      return fail(
+        "in_use",
+        `This month still has ${assigned} assignment${assigned === 1 ? "" : "s"}. Delete or move them before deleting the month.`,
+      );
+    }
+
+    // Classes point at a position, not a module id. For a shared month, a cohort
+    // that carries its own copy at the same position is not using this row.
+    let classFilter: Record<string, unknown> = {
+      modulePosition: module.position,
+      status: { $ne: "cancelled" },
+    };
+    if (module.cohortId) {
+      classFilter = { ...classFilter, cohortId: module.cohortId };
+    } else {
+      const overrides = await modules
+        .find(
+          { cohortId: { $ne: null }, position: module.position },
+          { projection: { cohortId: 1 } },
+        )
+        .toArray();
+      const overrideIds = overrides.map((row) => row.cohortId).filter(Boolean);
+      if (overrideIds.length) classFilter = { ...classFilter, cohortId: { $nin: overrideIds } };
+    }
+    const scheduled = await sessions.countDocuments(classFilter);
+    if (scheduled > 0) {
+      return fail(
+        "in_use",
+        `Position ${module.position} still has ${scheduled} scheduled class${scheduled === 1 ? "" : "es"}. Cancel or move them before deleting the month.`,
+      );
+    }
+
+    const attached = await materials.find({ moduleId: module._id! }).toArray();
+    if (attached.length) {
+      await materials.deleteMany({ moduleId: module._id! });
+      const { uploads } = await collections();
+      for (const row of attached) {
+        if (!row.uploadKey) continue;
+        await uploads.updateOne(
+          { key: row.uploadKey },
+          { $set: { status: "pending", ownerId: null, expiresAt: new Date(Date.now() + 86_400_000) } },
+        );
+      }
+    }
+    await modules.deleteOne({ _id: module._id! });
+
+    await audit({
+      actor: actorOf(who),
+      action: "module.delete",
+      entity: "module",
+      entityId: String(module._id),
+      before: { ...pickModuleFields(module), cohortId: module.cohortId ? String(module.cohortId) : null, materialsRemoved: attached.length },
+    });
+    revalidateCurriculum();
+    return succeeded({ id: String(module._id), materialsRemoved: attached.length });
+  });
 
 /* ── Materials ──────────────────────────────────────────────────────────── */
 
@@ -222,29 +329,23 @@ const materialInput = z.object({
 
 async function loadModuleForEdit(moduleId: string) {
   const { modules } = await collections();
-  const module = await modules.findOne({ _id: new ObjectId(moduleId) });
-  if (!module) return null;
-  if (!module.cohortId) {
-    return { denied: "shared" as const, module };
-  }
-  return { denied: null as null, module };
+  return modules.findOne({ _id: new ObjectId(moduleId) });
 }
 
 export const saveMaterialAction = actionClient
   .inputSchema(materialInput)
   .action(async ({ parsedInput }) => {
-    const staffUser = await staff();
-    if (!staffUser) return fail("forbidden", "Only the programme team can publish materials.");
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Only the programme team and assigned instructors can publish materials.");
 
-    const rate = await limit(`material:${staffUser.id}`, 120, "10 m");
+    const rate = await limit(`material:${who.id}`, 120, "10 m");
     if (!rate.ok) return fail("rate_limited", "Too many saves at once. Wait a minute and try again.");
 
-    const loaded = await loadModuleForEdit(parsedInput.moduleId);
-    if (!loaded) return fail("not_found", "That module no longer exists.");
-    if (loaded.denied === "shared") {
-      return fail("inherited", "Materials attach to a cohort’s own module, not the shared syllabus.");
+    const module = await loadModuleForEdit(parsedInput.moduleId);
+    if (!module) return fail("not_found", "That module no longer exists.");
+    if (!canManageModule(who, module)) {
+      return fail("forbidden", "Materials attach to your own months. Ask the programme office to assign this month to you.");
     }
-    const module = loaded.module;
 
     const { materials, uploads } = await collections();
     const now = new Date();
@@ -256,7 +357,7 @@ export const saveMaterialAction = actionClient
     let bytes: number | null = parsedInput.bytes ?? null;
 
     if (parsedInput.uploadKey) {
-      if (!isOwnedKey(parsedInput.uploadKey, staffUser.id)) {
+      if (!isOwnedKey(parsedInput.uploadKey, who.id)) {
         return fail("forbidden", "That file was not uploaded by you, so it cannot be attached.");
       }
       const reserved = await uploads.findOne({ key: parsedInput.uploadKey });
@@ -296,12 +397,15 @@ export const saveMaterialAction = actionClient
       if (parsedInput.id) {
         const before = await materials.findOne({ _id: new ObjectId(parsedInput.id) });
         if (!before) return fail("not_found", "That material has been deleted. Reload the list.");
+        if (String(before.moduleId) !== String(parsedInput.moduleId)) {
+          return fail("forbidden", "That material belongs to a different month.");
+        }
         await materials.updateOne({ _id: before._id! }, { $set: patch });
         if (parsedInput.uploadKey) {
-          await claimUploads([parsedInput.uploadKey], ownerOf(staffUser.id), String(before._id));
+          await claimUploads([parsedInput.uploadKey], ownerOf(who.id), String(before._id));
         }
         await audit({
-          actor: actorOf(staffUser),
+          actor: actorOf(who),
           action: "material.update",
           entity: "material",
           entityId: String(before._id),
@@ -321,16 +425,16 @@ export const saveMaterialAction = actionClient
       const doc: MaterialDoc = {
         cohortId: module.cohortId,
         moduleId: module._id!,
-        uploadedBy: staffUser.id,
+        uploadedBy: who.id,
         createdAt: now,
         ...patch,
       };
       await materials.insertOne(doc);
       if (parsedInput.uploadKey) {
-        await claimUploads([parsedInput.uploadKey], ownerOf(staffUser.id), String(doc._id));
+        await claimUploads([parsedInput.uploadKey], ownerOf(who.id), String(doc._id));
       }
       await audit({
-        actor: actorOf(staffUser),
+        actor: actorOf(who),
         action: "material.create",
         entity: "material",
         entityId: String(doc._id),
@@ -358,15 +462,30 @@ function isOwnedKey(key: string, userId: string) {
 
 const materialIdSchema = z.object({ id: objectId });
 
+/** The material's month decides who may change it; a material with no month is staff-only. */
+async function materialWritable(
+  who: TeachingActor,
+  material: Pick<MaterialDoc, "moduleId">,
+): Promise<boolean> {
+  if (who.isStaff) return true;
+  if (!material.moduleId) return false;
+  const { modules } = await collections();
+  const module = await modules.findOne({ _id: material.moduleId });
+  return module ? canManageModule(who, module) : false;
+}
+
 export const setMaterialPublishedAction = actionClient
   .inputSchema(materialIdSchema.extend({ published: z.boolean() }))
   .action(async ({ parsedInput }) => {
-    const staffUser = await staff();
-    if (!staffUser) return fail("forbidden", "Only the programme team can publish materials.");
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Only the programme team and assigned instructors can publish materials.");
 
     const { materials } = await collections();
     const before = await materials.findOne({ _id: new ObjectId(parsedInput.id) });
     if (!before) return fail("not_found", "That material has been deleted. Reload the list.");
+    if (!(await materialWritable(who, before))) {
+      return fail("forbidden", "That material belongs to a month assigned to another facilitator.");
+    }
     if (before.published === parsedInput.published) {
       return succeeded({ id: parsedInput.id, published: before.published, unchanged: true });
     }
@@ -376,7 +495,7 @@ export const setMaterialPublishedAction = actionClient
       { $set: { published: parsedInput.published } },
     );
     await audit({
-      actor: actorOf(staffUser),
+      actor: actorOf(who),
       action: parsedInput.published ? "material.publish" : "material.unpublish",
       entity: "material",
       entityId: String(before._id),
@@ -390,12 +509,15 @@ export const setMaterialPublishedAction = actionClient
 export const deleteMaterialAction = actionClient
   .inputSchema(materialIdSchema)
   .action(async ({ parsedInput }) => {
-    const staffUser = await staff();
-    if (!staffUser) return fail("forbidden", "Only the programme team can delete materials.");
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Only the programme team and assigned instructors can delete materials.");
 
     const { materials, uploads } = await collections();
     const before = await materials.findOne({ _id: new ObjectId(parsedInput.id) });
     if (!before) return fail("not_found", "That material has already been deleted.");
+    if (!(await materialWritable(who, before))) {
+      return fail("forbidden", "That material belongs to a month assigned to another facilitator.");
+    }
 
     await materials.deleteOne({ _id: before._id! });
     // Release the blob's claim so the orphan sweep can reclaim the space; the
@@ -407,7 +529,7 @@ export const deleteMaterialAction = actionClient
       );
     }
     await audit({
-      actor: actorOf(staffUser),
+      actor: actorOf(who),
       action: "material.delete",
       entity: "material",
       entityId: parsedInput.id,
@@ -431,10 +553,10 @@ export const reserveMaterialAction = actionClient
     }),
   )
   .action(async ({ parsedInput }) => {
-    const staffUser = await staff();
-    if (!staffUser) return fail("forbidden", "Sign in again to upload a file.");
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Sign in again to upload a file.");
 
-    const rate = await limit(`material-upload:${staffUser.id}`, 40, "10 m");
+    const rate = await limit(`material-upload:${who.id}`, 40, "10 m");
     if (!rate.ok) return fail("rate_limited", "Too many uploads at once. Wait a minute and try again.");
 
     const problem = checkFile("material", { type: parsedInput.mime, size: parsedInput.bytes });
@@ -446,7 +568,7 @@ export const reserveMaterialAction = actionClient
         filename: parsedInput.filename,
         mime: parsedInput.mime,
         bytes: parsedInput.bytes,
-        owner: ownerOf(staffUser.id),
+        owner: ownerOf(who.id),
       });
       return succeeded(target);
     } catch (error) {

@@ -211,25 +211,28 @@ async function markAttention(userId: string, detail: string, options: { alert?: 
   );
   if (!options.alert) return;
   const day = new Date().toISOString().slice(0, 10);
-  const email = await userEmail(userId);
+  const contact = await userContact(userId);
+  const instructor = contact.role === "instructor";
   await notify({
     userId,
-    email,
+    email: contact.email,
     type: "system",
     title: "Your Google connection needs reconnecting",
     body:
       "Google no longer accepts the connection saved for your account, so live-class Meet links cannot be created. " +
-      "Open the timetable and connect Google again before your next class.",
-    href: "/admin/timetable",
+      (instructor
+        ? "Open your calendar and connect Google again before your next class."
+        : "Open the timetable and connect Google again before your next class."),
+    href: instructor ? "/instructor/calendar" : "/admin/timetable",
     dedupeKey: `google:${userId}:attention:${day}`,
   }).catch((error) => console.error("[google] attention notify failed", error));
 }
 
-async function userEmail(userId: string) {
-  if (!ObjectId.isValid(userId)) return null;
+async function userContact(userId: string): Promise<{ email: string | null; role: string }> {
+  if (!ObjectId.isValid(userId)) return { email: null, role: "student" };
   const { users } = await collections();
-  const user = await users.findOne({ _id: new ObjectId(userId) }, { projection: { email: 1 } });
-  return user?.email ?? null;
+  const user = await users.findOne({ _id: new ObjectId(userId) }, { projection: { email: 1, role: 1 } });
+  return { email: user?.email ?? null, role: user?.role ?? "student" };
 }
 
 /** Called after a successful event create so the roster screen can show who hosts what. */

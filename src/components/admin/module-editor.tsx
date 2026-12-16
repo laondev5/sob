@@ -39,6 +39,11 @@ export type ModuleDraft = {
   icon: string;
   topics: string[];
   outcomes: string[];
+  /** Facilitator guide: what the session teaches, and the applied activity learners do. */
+  teach: string[];
+  activities: string[];
+  /** The instructor account assigned this month; "" means unassigned. */
+  instructorId: string;
   isAssessment: boolean;
 };
 
@@ -51,8 +56,13 @@ const EMPTY: Omit<ModuleDraft, "cohortId"> = {
   icon: "books",
   topics: [],
   outcomes: [],
+  teach: [],
+  activities: [],
+  instructorId: "",
   isAssessment: false,
 };
+
+export type InstructorOption = { id: string; name: string; email: string };
 
 /** Client-side mirror of `moduleSchema`, so an obvious miss never reaches the server. */
 function validate(draft: ModuleDraft): Partial<Record<keyof ModuleDraft, string>> {
@@ -70,16 +80,28 @@ export function ModuleEditor({
   initial,
   nextPosition,
   defaultCohortId = "",
+  defaultInstructorId = "",
+  instructorOptions,
   onCancel,
 }: {
   initial: ModuleDraft | null;
   nextPosition: number;
   defaultCohortId?: string;
+  /** Pre-selects an instructor on a new month (staff acting as that instructor). */
+  defaultInstructorId?: string;
+  /** Present for staff: lets the office assign the month to an instructor. */
+  instructorOptions?: InstructorOption[];
   onCancel: () => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<ModuleDraft>(
-    () => initial ?? { cohortId: defaultCohortId, ...EMPTY, position: nextPosition },
+    () =>
+      initial ?? {
+        cohortId: defaultCohortId,
+        ...EMPTY,
+        position: nextPosition,
+        instructorId: defaultInstructorId,
+      },
   );
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [pending, setPending] = useState(false);
@@ -133,6 +155,10 @@ export function ModuleEditor({
       icon: draft.icon,
       topics: draft.topics.map((line) => line.trim()).filter(Boolean),
       outcomes: draft.outcomes.map((line) => line.trim()).filter(Boolean),
+      teach: draft.teach.map((line) => line.trim()).filter(Boolean),
+      activities: draft.activities.map((line) => line.trim()).filter(Boolean),
+      // `""` is a real value: it unassigns the month. Leaving it out would mean "keep".
+      instructorId: draft.instructorId,
       isAssessment: draft.isAssessment,
     };
 
@@ -249,6 +275,33 @@ export function ModuleEditor({
 
       <IconPicker value={draft.icon} onChange={(icon) => set("icon", icon)} />
 
+      {instructorOptions ? (
+        <div className="mt-3.5">
+          <Label htmlFor="m-instructor">Assigned instructor</Label>
+          <select
+            id="m-instructor"
+            value={draft.instructorId}
+            onChange={(event) => set("instructorId", event.target.value)}
+            className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-[14px] text-foreground outline-none transition focus:border-leaf focus:ring-3 focus:ring-accent/20"
+          >
+            <option value="">Unassigned — programme office only</option>
+            {instructorOptions.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name} · {person.email}
+              </option>
+            ))}
+            {draft.instructorId && !instructorOptions.some((person) => person.id === draft.instructorId) ? (
+              <option value={draft.instructorId}>Current instructor account</option>
+            ) : null}
+          </select>
+          <p className="mt-1 text-[11.5px] text-muted-foreground">
+            The assigned instructor can edit this month, its materials and its classes from the
+            instructor workspace.
+          </p>
+          <FieldError>{errors.instructorId}</FieldError>
+        </div>
+      ) : null}
+
       <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
         <LineList
           id="m-topics"
@@ -265,6 +318,25 @@ export function ModuleEditor({
           values={draft.outcomes}
           max={12}
           onChange={(outcomes) => set("outcomes", outcomes)}
+        />
+      </div>
+
+      <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
+        <LineList
+          id="m-teach"
+          label="What you teach"
+          hint="Facilitator guide: the content of the session. One point per line."
+          values={draft.teach}
+          max={12}
+          onChange={(teach) => set("teach", teach)}
+        />
+        <LineList
+          id="m-activities"
+          label="Applied activity"
+          hint="Facilitator guide: what learners do in the second hour. One per line."
+          values={draft.activities}
+          max={12}
+          onChange={(activities) => set("activities", activities)}
         />
       </div>
 
@@ -395,13 +467,22 @@ function LineList({
   );
 }
 
-export function NewMonthButton({ cohortId, nextPosition }: { cohortId: string; nextPosition: number }) {
+export function NewMonthButton({
+  cohortId,
+  nextPosition,
+  instructorOptions,
+}: {
+  cohortId: string;
+  nextPosition: number;
+  instructorOptions?: InstructorOption[];
+}) {
   const [open, setOpen] = useState(false);
   if (open) {
     return (
       <ModuleEditor
         initial={{ cohortId, ...EMPTY, position: nextPosition }}
         nextPosition={nextPosition}
+        instructorOptions={instructorOptions}
         onCancel={() => setOpen(false)}
       />
     );
@@ -418,10 +499,23 @@ export function NewMonthButton({ cohortId, nextPosition }: { cohortId: string; n
   );
 }
 
-export function EditModuleButton({ draft }: { draft: ModuleDraft }) {
+export function EditModuleButton({
+  draft,
+  instructorOptions,
+}: {
+  draft: ModuleDraft;
+  instructorOptions?: InstructorOption[];
+}) {
   const [open, setOpen] = useState(false);
   if (open) {
-    return <ModuleEditor initial={draft} nextPosition={draft.position} onCancel={() => setOpen(false)} />;
+    return (
+      <ModuleEditor
+        initial={draft}
+        nextPosition={draft.position}
+        instructorOptions={instructorOptions}
+        onCancel={() => setOpen(false)}
+      />
+    );
   }
   return (
     <button

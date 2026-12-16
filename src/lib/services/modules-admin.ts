@@ -40,13 +40,26 @@ export async function cohortOptions(limit = 12): Promise<AdminCohortOption[]> {
   }));
 }
 
-export async function pickCohort(cohortId?: string): Promise<{ id: string; all: boolean }> {
+/** The picker value that selects the programme-wide syllabus (`cohortId: null`) rather than one cohort. */
+export const SHARED_SCOPE = "shared";
+
+export async function pickCohort(
+  cohortId?: string,
+): Promise<{ id: string; all: boolean; shared: boolean }> {
   const options = await cohortOptions();
+  if (cohortId === SHARED_SCOPE) return { id: SHARED_SCOPE, all: false, shared: true };
   if (cohortId && options.some((option) => option.id === cohortId)) {
-    return { id: cohortId, all: false };
+    return { id: cohortId, all: false, shared: false };
   }
   const preferred = options.find((option) => option.status === "active") ?? options[0];
-  return preferred ? { id: preferred.id, all: false } : { id: "", all: true };
+  return preferred
+    ? { id: preferred.id, all: false, shared: false }
+    : { id: SHARED_SCOPE, all: true, shared: true };
+}
+
+/** The ObjectId of a picked scope, or null when the scope is the shared syllabus. */
+export function scopeObjectId(picked: { id: string; all: boolean; shared: boolean }): ObjectId | null {
+  return !picked.all && !picked.shared && ObjectId.isValid(picked.id) ? new ObjectId(picked.id) : null;
 }
 
 /* ── Module grid ────────────────────────────────────────────────────────── */
@@ -67,8 +80,13 @@ export type AdminModuleRow = {
   materialsTotal: number;
   materialsPublished: number;
   assignmentsTotal: number;
-  /** A shared-syllabus month with no cohort-specific copy of its own. */
+  /** A shared-syllabus month (`cohortId: null`) rather than a cohort-specific copy. */
   inherited: boolean;
+  /** The stored cohort scope, or null for the shared syllabus. */
+  cohortId: string | null;
+  /** The instructor account assigned this month, if any. */
+  instructorId: string | null;
+  instructorName: string | null;
 };
 
 export type AdminModulesSummary = {
@@ -88,27 +106,41 @@ export type AdminModulesSummary = {
  * each save.
  */
 export async function adminModuleBoard(cohortId: ObjectId | null): Promise<AdminModulesSummary> {
-  const empty: AdminModulesSummary = {
-    rows: [],
-    counts: { modules: 0, publishedMaterials: 0, draftMaterials: 0, classesScheduled: 0, unpublishedModules: 0 },
-  };
-  if (!cohortId) return empty;
-
-  const { materials, sessions, assignments } = await collections();
+  const { modules: moduleCol, materials, sessions, assignments, users } = await collections();
   const now = new Date();
-  const modules = await modulesForCohort(cohortId);
+  // A null scope is the shared syllabus itself (`cohortId: null`) — the board the
+  // office edits in production, where no cohort exists yet.
+  const modules = cohortId
+    ? await modulesForCohort(cohortId)
+    : await moduleCol.find({ cohortId: null }).sort({ position: 1 }).toArray();
   const ids = modules.map((module) => module._id!).filter((id) => Boolean(id));
+  const positions = modules.map((module) => module.position);
 
-  const [classRows, assignmentRows, materialAgg] = await Promise.all([
-    sessions
-      .find(
-        { cohortId, modulePosition: { $in: modules.map((module) => module.position) } },
-        { projection: { modulePosition: 1, startsAt: 1, status: 1 } },
-      )
-      .toArray(),
+  const [classRows, overrideRows, assignmentRows, materialAgg, instructorRows] = await Promise.all([
+    positions.length
+      ? sessions
+          .find(
+            cohortId
+              ? { cohortId, modulePosition: { $in: positions } }
+              : { modulePosition: { $in: positions } },
+            { projection: { cohortId: 1, modulePosition: 1, startsAt: 1, status: 1 } },
+          )
+          .toArray()
+      : Promise.resolve([]),
+    cohortId
+      ? Promise.resolve([])
+      : moduleCol
+          .find(
+            { cohortId: { $ne: null }, position: { $in: positions } },
+            { projection: { cohortId: 1, position: 1 } },
+          )
+          .toArray(),
     ids.length
       ? assignments
-          .find({ cohortId, moduleId: { $in: ids } }, { projection: { moduleId: 1, status: 1 } })
+          .find(
+            cohortId ? { cohortId, moduleId: { $in: ids } } : { moduleId: { $in: ids } },
+            { projection: { moduleId: 1, status: 1 } },
+          )
           .toArray()
       : Promise.resolve([]),
     ids.length
@@ -125,12 +157,36 @@ export async function adminModuleBoard(cohortId: ObjectId | null): Promise<Admin
           ])
           .toArray()
       : Promise.resolve([]),
+    (async () => {
+      const wanted = modules
+        .map((module) => module.instructorId)
+        .filter((id): id is string => Boolean(id && ObjectId.isValid(id)))
+        .map((id) => new ObjectId(id));
+      if (!wanted.length) return [];
+      return users
+        .find(
+          { _id: { $in: wanted } },
+          { projection: { _id: 1, name: 1, email: 1 } },
+        )
+        .toArray();
+    })(),
   ]);
+
+  // In the shared view a cohort that carries its own module at the same position is
+  // running its copy, not this row, so those classes are not counted here.
+  const overridesByPosition = new Map<number, Set<string>>();
+  for (const row of overrideRows) {
+    if (!row.cohortId) continue;
+    const set = overridesByPosition.get(row.position) ?? new Set<string>();
+    set.add(String(row.cohortId));
+    overridesByPosition.set(row.position, set);
+  }
 
   const classesByPosition = new Map<number, { total: number; upcoming: number }>();
   let classesScheduled = 0;
   for (const row of classRows) {
     if (row.status === "cancelled") continue;
+    if (!cohortId && overridesByPosition.get(row.modulePosition)?.has(String(row.cohortId))) continue;
     classesScheduled += 1;
     const entry = classesByPosition.get(row.modulePosition) ?? { total: 0, upcoming: 0 };
     entry.total += 1;
@@ -154,6 +210,10 @@ export async function adminModuleBoard(cohortId: ObjectId | null): Promise<Admin
     materialTotal += row.total;
   }
 
+  const instructorName = new Map(
+    instructorRows.map((row) => [String(row._id), row.name || row.email]),
+  );
+
   const rows: AdminModuleRow[] = modules.map((module) => {
     const key = String(module._id);
     const classes = classesByPosition.get(module.position) ?? { total: 0, upcoming: 0 };
@@ -175,6 +235,9 @@ export async function adminModuleBoard(cohortId: ObjectId | null): Promise<Admin
       materialsPublished: mats.published,
       assignmentsTotal: assignmentsByModule.get(key) ?? 0,
       inherited: !module.cohortId,
+      cohortId: module.cohortId ? String(module.cohortId) : null,
+      instructorId: module.instructorId ?? null,
+      instructorName: module.instructorId ? (instructorName.get(module.instructorId) ?? null) : null,
     };
   });
 
@@ -235,24 +298,26 @@ export type AdminModuleDetail = {
 };
 
 /**
- * A module belongs either to one cohort or to the shared syllabus. Editing the
- * shared row would move it for every cohort at once, so callers get `inherited`
- * back and offer a copy into the current cohort instead of an edit.
+ * Loads a month for its detail page. Staff edit every month where it lives —
+ * the shared syllabus included — and instructor ownership is decided by the
+ * instructor route, not here.
  */
 export async function findEditableModule(
-  cohortId: ObjectId | null,
   moduleId: string,
 ): Promise<{ module: ModuleDoc; editable: boolean } | null> {
   if (!ObjectId.isValid(moduleId)) return null;
   const { modules } = await collections();
   const module = await modules.findOne({ _id: new ObjectId(moduleId) });
   if (!module) return null;
-  const editable = !cohortId || (module.cohortId !== null && String(module.cohortId) === String(cohortId));
-  return { module, editable };
+  return { module, editable: true };
 }
 
+/**
+ * Everything hanging off one month. `cohortId: null` reads the shared-syllabus view:
+ * classes and assignments are gathered across every cohort running that month.
+ */
 export async function adminModuleDetail(
-  cohortId: ObjectId,
+  cohortId: ObjectId | null,
   module: ModuleDoc,
 ): Promise<{ materials: AdminMaterialRow[]; classes: AdminClassRow[]; assignments: AdminAssignmentRow[] }> {
   const { materials, sessions, assignments } = await collections();
@@ -260,12 +325,12 @@ export async function adminModuleDetail(
   const [materialRows, classRows, assignmentRows] = await Promise.all([
     materials.find({ moduleId: module._id! }).sort({ createdAt: -1 }).limit(PER_PAGE * 4).toArray(),
     sessions
-      .find({ cohortId, modulePosition: module.position })
+      .find(cohortId ? { cohortId, modulePosition: module.position } : { modulePosition: module.position })
       .sort({ startsAt: 1 })
       .limit(60)
       .toArray(),
     assignments
-      .find({ cohortId, moduleId: module._id! })
+      .find(cohortId ? { cohortId, moduleId: module._id! } : { moduleId: module._id! })
       .sort({ dueAt: 1 })
       .limit(40)
       .toArray(),
