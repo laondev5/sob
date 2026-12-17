@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EllipsisVertical, ExternalLink, LoaderCircle, Mail, Pencil, Trash2, UserPlus, X } from "lucide-react";
@@ -231,6 +232,8 @@ export function InstructorRowActions({
   const [welcomePending, setWelcomePending] = useState(false);
   const editDialogRef = useRef<HTMLDialogElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -241,6 +244,12 @@ export function InstructorRowActions({
     }
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen || !buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    setMenuPosition({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
   }, [menuOpen]);
 
   async function sendWelcome() {
@@ -338,8 +347,9 @@ export function InstructorRowActions({
 
   return (
     <>
-      <div className="relative" ref={menuRef}>
+      <div className="relative">
         <button
+          ref={buttonRef}
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
@@ -349,8 +359,15 @@ export function InstructorRowActions({
         >
           <EllipsisVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         </button>
-        {menuOpen ? (
-          <div className="absolute right-0 z-20 mt-1 w-48 rounded-xl border border-border bg-surface p-1 shadow-lg">
+      </div>
+
+      {menuOpen && menuPosition ? (
+        createPortal(
+          <div
+            ref={menuRef}
+            className="fixed z-50 w-48 rounded-xl border border-border bg-surface p-1 shadow-lg"
+            style={{ top: menuPosition.top, right: menuPosition.right }}
+          >
             <button
               type="button"
               onClick={openEdit}
@@ -391,9 +408,10 @@ export function InstructorRowActions({
                 Open workspace
               </a>
             ) : null}
-          </div>
-        ) : null}
-      </div>
+          </div>,
+          document.body,
+        )
+      ) : null}
 
       <dialog
         ref={editDialogRef}
