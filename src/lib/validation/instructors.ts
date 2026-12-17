@@ -2,17 +2,13 @@ import { z } from "zod";
 import { objectId } from "./academic";
 
 /**
- * Instructor accounts are created and edited by the programme office. The password
- * minimum mirrors `minPasswordLength` in `src/lib/auth.ts` (10): a shorter one
- * would save and then be refused at sign-in.
+ * Instructor accounts are created by the programme office without a password.
+ * A one-time link is emailed to the instructor, valid for 24 hours, to set their
+ * own password. This is the same pattern as the password reset flow.
  */
 export const instructorCreateSchema = z.object({
   name: z.string().trim().min(2, "Enter the instructor’s full name.").max(120, "Keep the name under 120 characters."),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(160),
-  password: z
-    .string()
-    .min(10, "Use at least 10 characters.")
-    .max(200, "Keep the password under 200 characters."),
 });
 
 export const instructorUpdateSchema = z.object({

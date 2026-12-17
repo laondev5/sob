@@ -33,7 +33,6 @@ export function InstructorCreateDialog() {
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -53,7 +52,7 @@ export function InstructorCreateDialog() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
-    const parsed = instructorCreateSchema.safeParse({ name, email, password });
+    const parsed = instructorCreateSchema.safeParse({ name, email });
     if (!parsed.success) {
       setErrors(issuesOf(parsed.error));
       return;
@@ -65,8 +64,8 @@ export function InstructorCreateDialog() {
       Promise.resolve(envelope),
       (data) =>
         data.emailSent
-          ? `${data.name}'s account is ready and a welcome email is on its way to ${data.email}.`
-          : `${data.name}'s account is ready, but the welcome email could not be sent. Share the temporary password with ${data.email} directly.`,
+          ? `${data.name}'s account is ready. A link to set their password has been emailed to ${data.email} (valid for 24 hours).`
+          : `${data.name}'s account is ready, but the welcome email could not be sent. Use the "Welcome email" button to resend the link.`,
     );
     setPending(false);
     if (!ok) {
@@ -80,7 +79,6 @@ export function InstructorCreateDialog() {
     }
     setName("");
     setEmail("");
-    setPassword("");
     dialogRef.current?.close();
     router.refresh();
   }
@@ -160,27 +158,9 @@ export function InstructorCreateDialog() {
                 {errors.email ? <FieldError>{errors.email}</FieldError> : null}
               </div>
             </div>
-            <div className="min-w-0">
-              <Label htmlFor="instructor-password">Temporary password</Label>
-              <Input
-                id="instructor-password"
-                type="text"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="At least 10 characters"
-                autoComplete="new-password"
-                disabled={pending}
-                aria-invalid={Boolean(errors.password)}
-              />
-              {errors.password ? (
-                <FieldError>{errors.password}</FieldError>
-              ) : (
-                <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                  Share it with the instructor directly — the email never contains a password. They
-                  will be asked to choose their own the first time they sign in.
-                </p>
-              )}
-            </div>
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+              A one-time link (valid 24 hours) will be emailed to the instructor so they can set their own password.
+            </p>
             {serverError ? <Note tone="danger">{serverError}</Note> : null}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button

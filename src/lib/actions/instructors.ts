@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ObjectId } from "mongodb";
+import { z } from "zod";
 import { hashPassword } from "better-auth/crypto";
 import { actionClient, fail, succeeded } from "@/lib/action-client";
 import { audit, type Actor } from "@/lib/audit";
@@ -19,6 +20,7 @@ import {
   instructorUpdateSchema,
   instructorWelcomeSchema,
 } from "@/lib/validation/instructors";
+import { randomBytes } from "crypto";
 
 /**
  * Instructor account management for the programme office.
@@ -62,21 +64,20 @@ export type SaveInstructorResult = {
 };
 
 /**
- * Welcome mail deliberately carries no password — the shared standard forbids
- * emailing a plaintext one. The office shares the temporary password directly and
- * the first sign-in forces the instructor to replace it.
+ * Welcome mail carries a one-time link (24-hour expiry) for the instructor to set
+ * their own password. No password is ever created or emailed by the office.
  */
-async function sendInstructorWelcome(user: { id: string; name: string; email: string }) {
+async function sendInstructorWelcome(user: { id: string; name: string; email: string }, token: string) {
   return sendEmail({
     to: user.email,
     userId: user.id,
-    subject: "Your instructor account — School of Biodiversity",
+    subject: "Set your password — School of Biodiversity instructor account",
     template: "instructor_welcome",
     payload: { signInPath: "/instructor/sign-in" },
     react: InstructorWelcomeEmail({
       name: user.name,
       email: user.email,
-      signInUrl: `${appOrigin()}/instructor/sign-in`,
+      signInUrl: `${appOrigin()}/instructor/set-password?token=${token}`,
     }),
   });
 }
@@ -90,7 +91,7 @@ export const createInstructorAction = actionClient
     const rate = await limit(`instructor:${who.id}`, 30, "10 m");
     if (!rate.ok) return fail("rate_limited", "That is a lot of account changes at once. Give it a minute.");
 
-    const { users } = await collections();
+    const { users, verifications } = await collections();
     const existing = await users.findOne({ email: parsedInput.email });
     if (existing) {
       return fail(
@@ -100,7 +101,6 @@ export const createInstructorAction = actionClient
     }
 
     const db = await getDb();
-    const accounts = db.collection("account");
     const now = new Date();
     const userId = new ObjectId();
     const doc: UserDoc = {
@@ -109,7 +109,7 @@ export const createInstructorAction = actionClient
       email: parsedInput.email,
       emailVerified: true,
       role: "instructor",
-      mustChangePassword: true,
+      mustChangePassword: false,
       image: null,
       createdAt: now,
       updatedAt: now,
@@ -117,16 +117,6 @@ export const createInstructorAction = actionClient
 
     try {
       await users.insertOne(doc);
-      await accounts.insertOne({
-        _id: new ObjectId(),
-        // Better Auth matches credential rows by accountId === user.id (hex string).
-        accountId: userId.toHexString(),
-        providerId: "credential",
-        password: await hashPassword(parsedInput.password),
-        userId,
-        createdAt: now,
-        updatedAt: now,
-      });
     } catch (error) {
       const e = error as { code?: number };
       if (e?.code === 11000) {
@@ -136,11 +126,24 @@ export const createInstructorAction = actionClient
       return fail("storage", "The instructor account could not be created. Nothing was saved.");
     }
 
-    const mail = await sendInstructorWelcome({
-      id: String(userId),
-      name: parsedInput.name,
-      email: parsedInput.email,
+    // Generate a one-time token valid for 24 hours.
+    const token = randomBytes(32).toString("hex");
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    await verifications.insertOne({
+      _id: new ObjectId(),
+      identifier: `instructor-set-password:${token}`,
+      value: String(userId),
+      expiresAt,
     });
+
+    const mail = await sendInstructorWelcome(
+      {
+        id: String(userId),
+        name: parsedInput.name,
+        email: parsedInput.email,
+      },
+      token,
+    );
 
     await audit({
       actor: who.actor,
@@ -151,8 +154,7 @@ export const createInstructorAction = actionClient
         name: parsedInput.name,
         email: parsedInput.email,
         role: "instructor",
-        passwordSet: true,
-        mustChangePassword: true,
+        passwordSet: false,
         welcomeEmail: mail.ok ? "sent" : mail.skipped ? "skipped" : "failed",
       },
     });
@@ -176,18 +178,44 @@ export const sendInstructorWelcomeAction = actionClient
     const rate = await limit(`instructor:${who.id}`, 30, "10 m");
     if (!rate.ok) return fail("rate_limited", "That is a lot of account changes at once. Give it a minute.");
 
-    const { users } = await collections();
+    const { users, verifications } = await collections();
     const target = await users.findOne({ _id: new ObjectId(parsedInput.id) });
     if (!target) return fail("not_found", "That instructor account no longer exists.");
     if ((target.role ?? "student") !== "instructor") {
       return fail("forbidden", "That account is not an instructor account.");
     }
 
-    const mail = await sendInstructorWelcome({
-      id: String(target._id),
-      name: target.name,
-      email: target.email,
+    // Check if they already have an account row (password set).
+    const db = await getDb();
+    const accounts = db.collection("account");
+    const hasAccount = await accounts.findOne({ userId: target._id, providerId: "credential" });
+    if (hasAccount) {
+      return fail("forbidden", "This instructor has already set their password. Use the password reset flow instead.");
+    }
+
+    // Generate a fresh one-time token valid for 24 hours.
+    const { randomBytes } = await import("crypto");
+    const token = randomBytes(32).toString("hex");
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+    // Remove any existing tokens for this user.
+    await verifications.deleteMany({ identifier: `instructor-set-password:*`, value: String(target._id) });
+    await verifications.insertOne({
+      _id: new ObjectId(),
+      identifier: `instructor-set-password:${token}`,
+      value: String(target._id),
+      expiresAt,
     });
+
+    const mail = await sendInstructorWelcome(
+      {
+        id: String(target._id),
+        name: target.name,
+        email: target.email,
+      },
+      token,
+    );
 
     await audit({
       actor: who.actor,
@@ -363,4 +391,62 @@ export const deleteInstructorAction = actionClient
     });
     revalidateInstructors();
     return succeeded({ id, name: target.name });
+  });
+
+export const instructorSetPasswordAction = actionClient
+  .inputSchema(
+    z.object({
+      token: z.string().min(8).max(128),
+      password: z.string().min(10, "Use at least 10 characters.").max(200),
+    }),
+  )
+  .action(async ({ parsedInput }) => {
+    const { verifications, users } = await collections();
+    const doc = await verifications.findOne({ identifier: `instructor-set-password:${parsedInput.token}` });
+    if (!doc) return fail("invalid_token", "This link is no longer valid. It may have already been used or has expired.");
+
+    if (!(doc.expiresAt instanceof Date) || doc.expiresAt.getTime() < Date.now()) {
+      return fail("expired", "This link has expired. Ask the programme office for a new one.");
+    }
+
+    const userId = new ObjectId(doc.value);
+    const user = await users.findOne({ _id: userId });
+    if (!user || user.role !== "instructor") {
+      return fail("not_found", "This account no longer exists.");
+    }
+
+    const db = await getDb();
+    const accounts = db.collection("account");
+
+    try {
+      await accounts.insertOne({
+        _id: new ObjectId(),
+        accountId: userId.toHexString(),
+        providerId: "credential",
+        password: await hashPassword(parsedInput.password),
+        userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      // Delete the used token.
+      await verifications.deleteOne({ _id: doc._id });
+
+      await audit({
+        actor: { user: { id: String(userId), email: user.email, role: "instructor" } },
+        action: "instructor.set_password",
+        entity: "user",
+        entityId: String(userId),
+        after: { passwordSet: true },
+      });
+
+      return succeeded({ id: String(userId), email: user.email });
+    } catch (error) {
+      const e = error as { code?: number };
+      if (e?.code === 11000) {
+        return fail("duplicate", "A password has already been set for this account.");
+      }
+      console.error("[instructor] set password failed", error);
+      return fail("storage", "The password could not be saved. Try again.");
+    }
   });
