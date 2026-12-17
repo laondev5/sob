@@ -208,12 +208,22 @@ export function SessionEditor({
       ...(hostOptions && draft.hostUserId ? { hostUserId: draft.hostUserId } : {}),
     };
 
-    const envelope = await upsertSessionAction(payload).catch(() => null);
-    const ok = await reportAction(Promise.resolve(envelope), null);
+    const run = upsertSessionAction(payload).catch(() => null);
+    const ok = await reportAction(run, null);
+    const envelope = await run;
     setPending(false);
     if (!ok) {
+      const result = envelope?.data;
+      /* A schema rejection arrives as flattened field errors, not as `message`, and it is
+         the one failure a retry cannot fix. Showing "press save again" for it would send
+         the instructor round in circles, so the server's own sentence goes in the banner. */
+      const rejected = envelope?.validationErrors as
+        | { formErrors?: string[]; fieldErrors?: Record<string, string[]> }
+        | undefined;
       const message =
-        (envelope?.data && !envelope.data.ok && envelope.data.message) ||
+        (result && !result.ok && result.message) ||
+        rejected?.formErrors?.[0] ||
+        Object.values(rejected?.fieldErrors ?? {})[0]?.[0] ||
         "The save did not go through. Nothing you typed is lost — press save again.";
       setServerError(message);
       return;
