@@ -10,7 +10,7 @@ import {
   saveMaterialAction,
 } from "@/lib/actions/modules";
 import { reportAction, successToast, warnToast } from "@/lib/toast";
-import { FILE_RULES } from "@/lib/storage/files";
+import { FILE_RULES } from "@/lib/storage/rules";
 import { cn } from "@/lib/utils";
 
 /**
