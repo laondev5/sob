@@ -88,6 +88,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     items: [
       { href: "/admin/news", label: "News & publications", icon: Megaphone },
       { href: "/admin/modules", label: "Modules & materials", icon: BookOpen },
+      { href: "/admin/materials", label: "Materials library", icon: FileText },
     ],
   },
   {
@@ -122,6 +123,7 @@ export const INSTRUCTOR_NAV: readonly NavGroup[] = [
       { href: "/instructor/timetable", label: "Timetable & online classes", icon: CalendarDays },
       { href: "/instructor/assessments", label: "Assessments & papers", icon: ClipboardCheck },
       { href: "/instructor/assignments", label: "Assignment marking", icon: FileText },
+      { href: "/instructor/materials", label: "Materials", icon: FileText },
     ],
   },
 ] as const;

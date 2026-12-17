@@ -576,3 +576,78 @@ export const reserveMaterialAction = actionClient
       return fail("storage", "We could not open an upload slot right now. Please try again.");
     }
   });
+
+/**
+ * Lists materials for the admin/instructor materials page. Staff see everything;
+ * instructors see only materials on months they own. Pagination happens in Mongo
+ * because the collection grows with every cohort.
+ */
+export const listMaterialsAction = actionClient
+  .inputSchema(
+    z.object({
+      page: z.coerce.number().int().min(1).max(1000).default(1),
+      pageSize: z.coerce.number().int().min(10).max(100).default(20),
+      search: z.string().trim().max(200).optional(),
+      moduleId: z.string().optional(),
+    }),
+  )
+  .action(async ({ parsedInput }) => {
+    const who = await teaching();
+    if (!who) return fail("forbidden", "Sign in to list materials.");
+
+    const { materials, modules } = await collections();
+    const filter: Record<string, unknown> = {};
+
+    // Instructors only see materials on their own months.
+    if (!who.isStaff) {
+      const ownedModules = await modules
+        .find({ instructorId: who.id }, { projection: { _id: 1 } })
+        .toArray();
+      const moduleIds = ownedModules.map((m) => m._id).filter(Boolean);
+      if (moduleIds.length === 0) {
+        return succeeded({ rows: [], page: 1, pages: 1, total: 0, pageSize: parsedInput.pageSize });
+      }
+      filter.moduleId = { $in: moduleIds };
+    }
+
+    // Optional module filter (for the "materials for this month" view).
+    if (parsedInput.moduleId && ObjectId.isValid(parsedInput.moduleId)) {
+      filter.moduleId = new ObjectId(parsedInput.moduleId);
+    }
+
+    // Optional text search on title.
+    if (parsedInput.search) {
+      filter.title = { $regex: parsedInput.search, $options: "i" };
+    }
+
+    const total = await materials.countDocuments(filter);
+    const pageSize = Math.min(parsedInput.pageSize, 100);
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(Math.max(1, parsedInput.page), pages);
+
+    const rows = await materials
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .toArray();
+
+    return succeeded({
+      rows: rows.map((row) => ({
+        id: String(row._id),
+        moduleId: String(row.moduleId),
+        title: row.title,
+        kind: row.kind,
+        url: row.url ?? null,
+        note: row.note ?? null,
+        filename: row.filename ?? null,
+        bytes: row.bytes ?? null,
+        published: row.published,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      page,
+      pages,
+      total,
+      pageSize,
+    });
+  });
