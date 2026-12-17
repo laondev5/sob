@@ -107,6 +107,23 @@ export async function findInstructor(id: string): Promise<InstructorOption | nul
   return { id: String(row._id), name: row.name, email: row.email };
 }
 
+/** The months a material can attach to: every month for staff, only owned months for an instructor. */
+export async function materialModuleOptions(
+  who: { id: string; role: Role },
+): Promise<Array<{ id: string; label: string }>> {
+  const { modules } = await collections();
+  const filter = isStaff(who.role) ? {} : { instructorId: who.id };
+  const rows = await modules
+    .find(filter, { projection: { _id: 1, position: 1, title: 1, cohortId: 1 } })
+    .sort({ position: 1, cohortId: 1 })
+    .limit(300)
+    .toArray();
+  return rows.map((row) => ({
+    id: String(row._id),
+    label: `Month ${String(row.position).padStart(2, "0")} · ${row.title}${row.cohortId ? " (cohort copy)" : ""}`,
+  }));
+}
+
 /** Every account allowed to host a class, with whether its Google is connected. */
 export async function teachingHosts(): Promise<
   Array<InstructorOption & { role: Role; connected: boolean; googleEmail: string | null }>

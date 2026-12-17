@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CircleX, FileText, Link, LoaderCircle, Paperclip, Trash2, Upload } from "lucide-react";
-import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Note } from "@/components/ui/empty";
 import {
   deleteMaterialAction,
@@ -50,14 +50,19 @@ const EMPTY: Omit<MaterialDraft, "moduleId"> = {
   published: true,
 };
 
+export type ModuleOption = { id: string; label: string };
+
 export function MaterialEditor({
   initial,
   moduleId,
+  modules,
   onCancel,
   onSaved,
 }: {
   initial: MaterialDraft | null;
   moduleId: string;
+  /** When given, a new material picks its month here instead of inheriting one. */
+  modules?: ModuleOption[];
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -71,7 +76,8 @@ export function MaterialEditor({
   const fileInput = useRef<HTMLInputElement>(null);
 
   const isLink = draft.kind === "link";
-  const hasFile = Boolean(draft.uploadKey);
+  // An edit that keeps its stored file sends no key; the server keeps the stored one.
+  const hasFile = Boolean(draft.uploadKey || (draft.id && draft.filename));
 
   function set<K extends keyof MaterialDraft>(key: K, value: MaterialDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -169,6 +175,10 @@ export function MaterialEditor({
   }
 
   async function submit() {
+    if (!draft.moduleId) {
+      setServerError("Choose the month this material belongs to.");
+      return;
+    }
     if (!draft.title.trim()) {
       setServerError("Give the material a title.");
       return;
@@ -234,6 +244,29 @@ export function MaterialEditor({
           <CircleX className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         </button>
       </div>
+
+      {modules && !draft.id ? (
+        <div className="mt-4">
+          <Label htmlFor="mat-module">Month</Label>
+          <Select
+            id="mat-module"
+            value={draft.moduleId}
+            onChange={(event) => set("moduleId", event.target.value)}
+          >
+            <option value="">Choose a month…</option>
+            {modules.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+          {modules.length === 0 ? (
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
+              No months are assigned to you yet. Ask the programme office to assign one.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="mt-4">
         <Label htmlFor="mat-title">Title</Label>
@@ -413,12 +446,14 @@ export function MaterialEditor({
 export function MaterialEditorModal({
   initial,
   moduleId,
+  modules,
   open,
   onClose,
   onSaved,
 }: {
   initial: MaterialDraft | null;
   moduleId: string;
+  modules?: ModuleOption[];
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -456,6 +491,7 @@ export function MaterialEditorModal({
       <MaterialEditor
         initial={initial}
         moduleId={moduleId}
+        modules={modules}
         onCancel={onClose}
         onSaved={onSaved}
       />

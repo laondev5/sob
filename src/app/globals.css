@@ -346,6 +346,13 @@
     color: inherit;
   }
 
+  /* Preflight's `* { margin: 0 }` strips the UA `margin: auto` that centres a
+     modal dialog, pinning every `showModal()` to the top-left corner. */
+  dialog:modal {
+    margin: auto;
+    max-height: calc(100dvh - 2rem);
+  }
+
   ::selection {
     background: var(--accent-soft);
     color: var(--fg-heading);
