@@ -451,7 +451,7 @@ export function MaterialEditorModal({
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+      className="w-[min(92vw,42rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
     >
       <MaterialEditor
         initial={initial}

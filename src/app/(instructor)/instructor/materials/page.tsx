@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { useState } from "react";
 import { FileText, Link as LinkIcon, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { cn, formatWat } from "@/lib/utils";
 import { requireTeaching } from "@/lib/session";
 import { listMaterialsAction } from "@/lib/actions/modules";
 import { pageOf } from "@/lib/pagination";
+import { MaterialEditorModal, type MaterialDraft } from "@/components/admin/material-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +62,54 @@ export default async function InstructorMaterialsPage({
   }
 
   return (
+    <InstructorMaterialsClient
+      rows={rows}
+      pages={pages}
+      total={total}
+      page={page}
+      view={view}
+      search={search}
+      moduleId={moduleId}
+      hrefForPage={hrefForPage}
+      hrefForView={hrefForView}
+    />
+  );
+}
+
+function InstructorMaterialsClient({
+  rows,
+  pages,
+  total,
+  page,
+  view,
+  search,
+  moduleId,
+  hrefForPage,
+  hrefForView,
+}: {
+  rows: Array<{
+    id: string;
+    title: string;
+    kind: string;
+    url: string | null;
+    note: string | null;
+    filename: string | null;
+    bytes: number | null;
+    published: boolean;
+    createdAt: string;
+  }>;
+  pages: number;
+  total: number;
+  page: number;
+  view: ViewMode;
+  search?: string;
+  moduleId?: string;
+  hrefForPage: (p: number) => string;
+  hrefForView: (v: ViewMode) => string;
+}) {
+  const [editorOpen, setEditorOpen] = useState(false);
+
+  return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -70,13 +120,14 @@ export default async function InstructorMaterialsPage({
         </div>
         <div className="flex items-center gap-2">
           <ViewToggle view={view} hrefFor={hrefForView} />
-          <Link
-            href="/instructor/materials/new"
+          <button
+            type="button"
+            onClick={() => setEditorOpen(true)}
             className="press inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-contrast"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
             Add material
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -187,6 +238,17 @@ export default async function InstructorMaterialsPage({
       )}
 
       <Pager page={page} pages={pages} total={total} noun="material" hrefFor={hrefForPage} />
+
+      <MaterialEditorModal
+        open={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        onSaved={() => {
+          setEditorOpen(false);
+          window.location.reload();
+        }}
+        initial={null}
+        moduleId=""
+      />
     </div>
   );
 }

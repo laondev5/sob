@@ -611,7 +611,7 @@ export function NewMonthButton({
       <dialog
         ref={dialogRef}
         onClose={() => setOpen(false)}
-        className="w-full max-w-[42rem] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+        className="w-[min(92vw,42rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
       >
         <ModuleEditor
           initial={{ cohortId, ...EMPTY, position: nextPosition }}
@@ -654,7 +654,7 @@ export function EditModuleButton({
       <dialog
         ref={dialogRef}
         onClose={() => setOpen(false)}
-        className="w-full max-w-[42rem] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+        className="w-[min(92vw,42rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
       >
         <ModuleEditor
           initial={draft}
